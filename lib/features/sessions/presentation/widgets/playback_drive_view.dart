@@ -191,15 +191,6 @@ class PlaybackDriveView extends StatelessWidget {
       unit: unit,
     );
 
-    final double shown = speed.displayValue(
-      lap.valueAt(speed.id, seconds) ?? 0,
-      units,
-    );
-    final int top = SpeedDial.topFor(
-      speed.displayValue(lap.peakOf(speed.id), units),
-      _speedStep,
-    );
-    final int topRpm = SpeedDial.topFor(lap.peakOf(revs), _revStep);
     final NumberFormat whole = NumberFormat.decimalPattern(strings.localeName);
     return DriveDials(
       size: size,
@@ -209,8 +200,11 @@ class PlaybackDriveView extends StatelessWidget {
           final double? v = lap.valueAt(speed.id, seconds);
           return v == null ? null : playbackReading(speed, v, units);
         }),
-        share: shown / top,
-        steps: top ~/ _speedStep,
+        at: speed.displayValue(lap.valueAt(speed.id, seconds) ?? 0, units),
+        scale: GaugeScale.past(
+          speed.displayValue(lap.peakOf(speed.id), units),
+          steps: const <int>[10, 20, 40, 50, 100],
+        ),
       ),
       revs: revs == null
           ? null
@@ -223,8 +217,12 @@ class PlaybackDriveView extends StatelessWidget {
                 final double? v = id == null ? null : lap.valueAt(id, seconds);
                 return v == null ? null : whole.format(v.round());
               }),
-              share: (lap.valueAt(revs, seconds) ?? 0) / topRpm,
-              steps: topRpm ~/ _revStep,
+              at: lap.valueAt(revs, seconds) ?? 0,
+              scale: GaugeScale.past(
+                lap.peakOf(revs),
+                steps: const <int>[1000, 2000, 4000, 5000],
+                unit: 1000,
+              ),
             ),
       load: lap.loads == null
           ? null
@@ -242,9 +240,6 @@ class PlaybackDriveView extends StatelessWidget {
             ),
     );
   }
-
-  static const int _speedStep = 20;
-  static const int _revStep = 1000;
 
   static String? _revsOf(DriveLap lap) => lap.values.keys
       .where(

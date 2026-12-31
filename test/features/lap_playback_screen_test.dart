@@ -1225,10 +1225,10 @@ void main() {
       final RevDial revs = tester.widget<RevDial>(find.byType(RevDial));
       final int rpm = int.parse(revs.reading.value.replaceAll(',', ''));
       expect(rpm, greaterThanOrEqualTo(3200));
-      // Of the next thousand past the 5,400 it reached.
-      expect(revs.steps, 6);
-      expect(revs.share, closeTo(rpm / 6000, 0.001));
-      // One lap has one figure to a dial, and the scale has none.
+      expect(revs.at.round(), rpm);
+      // Past the 5,400 it reached.
+      expect(revs.scale.figures, <String>['0', '2', '4', '6']);
+      // One lap has one figure to a dial.
       final Finder figures = find.descendant(
         of: find.byType(SpeedDial),
         matching: find.byType(Text),

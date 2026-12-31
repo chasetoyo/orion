@@ -16,7 +16,7 @@ typedef DialValue = ({String value, String? other, String unit});
 /// smaller on either side.
 ///
 /// One number to a dial, and one more, small and in its own colour, for a
-/// compared lap. Scales with figures on them were too much to read at speed.
+/// compared lap.
 class DriveDials extends StatelessWidget {
   const DriveDials({
     required this.speed,
@@ -77,23 +77,16 @@ class DriveDials extends StatelessWidget {
 class SpeedDial extends StatelessWidget {
   const SpeedDial({
     required this.reading,
-    required this.share,
-    required this.steps,
+    required this.at,
+    required this.scale,
     super.key,
   });
 
   final DialValue reading;
 
-  /// How far round the arc is, 0 to 1.
-  final double share;
-
-  /// How many of [topFor]'s steps the arc is marked in.
-  final int steps;
-
-  /// The end of an arc for a car that reached [peak]: the next whole [step]
-  /// past it, so that the arc is never quite full.
-  static int topFor(double peak, int step) =>
-      (math.max(0, peak) ~/ step + 1) * step;
+  /// Where the arc has got to on its [scale].
+  final double at;
+  final GaugeScale scale;
 
   @override
   Widget build(BuildContext context) {
@@ -103,15 +96,16 @@ class SpeedDial extends StatelessWidget {
       label: context.strings.driveSpeedDial,
       child: _Ground(
         child: CustomPaint(
-          painter: _TickedArcPainter(
-            share: share,
-            steps: steps,
+          painter: _GaugePainter(
+            at: at,
+            scale: scale,
             palette: palette,
+            style: context.typography.bodySmall!,
           ),
           child: Center(
             child: FractionallySizedBox(
-              widthFactor: 0.62,
-              heightFactor: 0.62,
+              widthFactor: 0.58,
+              heightFactor: 0.58,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Column(
@@ -149,35 +143,34 @@ class SpeedDial extends StatelessWidget {
   }
 }
 
-/// The revs as a car's own tachometer has them, a needle on a marked ring.
+/// The revs as a car's own tachometer has them, a needle on a scale.
 ///
 /// There is no red end on it, because nothing recorded says where this
 /// engine's is.
 class RevDial extends StatelessWidget {
   const RevDial({
     required this.reading,
-    required this.share,
-    required this.steps,
+    required this.at,
+    required this.scale,
     super.key,
   });
 
   final DialValue reading;
 
-  /// How far round the needle is, 0 to 1.
-  final double share;
-
-  /// How many thousands the ring is marked in.
-  final int steps;
+  /// Where the needle is on its [scale], in revs.
+  final double at;
+  final GaugeScale scale;
 
   @override
   Widget build(BuildContext context) => SideDial(
     semanticLabel: context.strings.driveRevDial,
     reading: reading,
-    painter: _TickedArcPainter(
-      share: share,
-      steps: steps,
+    painter: _GaugePainter(
+      at: at,
+      scale: scale,
       needle: true,
       palette: context.palette,
+      style: context.typography.bodySmall!,
     ),
   );
 }
@@ -309,68 +302,172 @@ class _Ground extends StatelessWidget {
   );
 }
 
-/// A closed ring like the G meter's, filled round to a reading and marked at
-/// each step and halfway.
-class _TickedArcPainter extends CustomPainter {
-  const _TickedArcPainter({
-    required this.share,
-    required this.steps,
+/// What a gauge runs to, and the figures around it.
+class GaugeScale {
+  const GaugeScale._(this.top, this.step, this.unit);
+
+  /// For a car that reached [peak]. It ends on a figure, past the peak so that
+  /// the gauge is never quite full, with as few figures as [steps] allows.
+  factory GaugeScale.past(
+    double peak, {
+    required List<int> steps,
+    int unit = 1,
+  }) {
+    int topFor(int step) => (math.max(0, peak) ~/ step + 1) * step;
+    final int step = steps.firstWhere(
+      (int step) => topFor(step) ~/ step <= _most,
+      orElse: () => steps.last,
+    );
+    return GaugeScale._(topFor(step), step, unit);
+  }
+
+  static const int _most = 5;
+
+  final int top;
+  final int step;
+
+  /// What the figures count in, 1000 on a tachometer.
+  final int unit;
+
+  List<String> get figures => <String>[
+    for (int v = 0; v <= top; v += step) '${v ~/ unit}',
+  ];
+
+  @override
+  bool operator ==(Object other) =>
+      other is GaugeScale &&
+      other.top == top &&
+      other.step == step &&
+      other.unit == unit;
+
+  @override
+  int get hashCode => Object.hash(top, step, unit);
+}
+
+/// Where a gauge's arc and figures go in a box: the widest arc that leaves its
+/// figures room outside it.
+class GaugeLayout {
+  factory GaugeLayout(Size box, List<Size> figures) {
+    final Offset half = box.center(Offset.zero);
+    double radius = box.shortestSide / 2 - AppSpacing.xs;
+    final List<Offset> ways = <Offset>[
+      for (int i = 0; i < figures.length; i++)
+        Offset.fromDirection(from + sweep * i / (figures.length - 1)),
+    ];
+    // How far a figure's middle is from the arc, for its corner to clear it.
+    double off(int i) => figures[i].bottomRight(Offset.zero).distance / 2 + gap;
+    double reach(double half, double size, double way) =>
+        way.abs() < 0.01 ? double.infinity : (half - size / 2) / way.abs();
+    for (int i = 0; i < figures.length; i++) {
+      radius = math.min(
+        radius,
+        math.min(
+              reach(half.dx, figures[i].width, ways[i].dx),
+              reach(half.dy, figures[i].height, ways[i].dy),
+            ) -
+            off(i),
+      );
+    }
+    return GaugeLayout._(half, radius, <Rect>[
+      for (int i = 0; i < figures.length; i++)
+        Rect.fromCenter(
+          center: half + ways[i] * (radius + off(i)),
+          width: figures[i].width,
+          height: figures[i].height,
+        ),
+    ]);
+  }
+
+  const GaugeLayout._(this.centre, this.radius, this.figures);
+
+  /// Three quarters of a circle, open at the foot.
+  static const double from = math.pi * 0.75;
+  static const double sweep = math.pi * 1.5;
+
+  /// From the middle of the arc's stroke to a figure.
+  static const double gap = AppSpacing.xs;
+
+  final Offset centre;
+  final double radius;
+  final List<Rect> figures;
+}
+
+/// Three quarters of a ring, filled round to a reading, with its scale around
+/// the outside.
+class _GaugePainter extends CustomPainter {
+  const _GaugePainter({
+    required this.at,
+    required this.scale,
     required this.palette,
+    required this.style,
     this.needle = false,
   });
 
-  final double share;
-  final int steps;
+  final double at;
+  final GaugeScale scale;
   final bool needle;
   final AppPalette palette;
-
-  static const double _from = math.pi * 0.75;
-  static const double _sweep = math.pi * 1.5;
+  final TextStyle style;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Offset centre = size.center(Offset.zero);
-    final double radius = size.shortestSide / 2 - AppSpacing.xs;
+    final TextStyle figure = style.copyWith(
+      color: palette.inkMuted,
+      fontSize: (size.shortestSide * 0.08).clamp(10, 12),
+      fontWeight: FontWeight.w600,
+      height: 1,
+      letterSpacing: 0,
+    );
+    final List<TextPainter> texts = <TextPainter>[
+      for (final String text in scale.figures)
+        TextPainter(
+          text: TextSpan(text: text, style: figure),
+          textDirection: TextDirection.ltr,
+        )..layout(),
+    ];
+    final GaugeLayout layout = GaugeLayout(size, <Size>[
+      for (final TextPainter text in texts) text.size,
+    ]);
+    for (int i = 0; i < texts.length; i++) {
+      texts[i]
+        ..paint(canvas, layout.figures[i].topLeft)
+        ..dispose();
+    }
+
     Paint stroke(Color color, double width) => Paint()
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = width
       ..strokeCap = StrokeCap.round;
-    Offset at(double share, double reach) =>
-        centre + Offset.fromDirection(_from + _sweep * share, radius * reach);
-
-    canvas.drawCircle(centre, radius, stroke(palette.dataRest, 3));
-    for (int i = 0; i <= steps * 2; i++) {
-      final bool whole = i.isEven;
-      final double mark = i / (steps * 2);
-      canvas.drawLine(
-        at(mark, 0.89),
-        at(mark, whole ? 0.8 : 0.85),
-        stroke(whole ? palette.inkMuted : palette.inkFaint, whole ? 2 : 1),
-      );
-    }
-    // A dot rather than nothing at zero, so the arc has a start.
-    final double shown = share.clamp(0.001, 1);
-    canvas.drawArc(
-      Rect.fromCircle(center: centre, radius: radius),
-      _from,
-      _sweep * shown,
+    void arc(double share, Color color) => canvas.drawArc(
+      Rect.fromCircle(center: layout.centre, radius: layout.radius),
+      GaugeLayout.from,
+      GaugeLayout.sweep * share,
       false,
-      stroke(palette.ink, needle ? 4 : 5),
+      stroke(color, needle ? 4 : 5),
     );
+    // A dot rather than nothing at zero, so the arc has a start.
+    final double share = (at / scale.top).clamp(0.001, 1);
+    arc(1, palette.dataRest);
+    arc(share, palette.ink);
     if (needle) {
+      final Offset tip = Offset.fromDirection(
+        GaugeLayout.from + GaugeLayout.sweep * share,
+        layout.radius * 0.78,
+      );
       canvas
-        ..drawLine(centre, at(shown, 0.72), stroke(palette.ink, 2.5))
-        ..drawCircle(centre, 4, Paint()..color = palette.ink);
+        ..drawLine(layout.centre, layout.centre + tip, stroke(palette.ink, 2.5))
+        ..drawCircle(layout.centre, 4, Paint()..color = palette.ink);
     }
   }
 
   @override
-  bool shouldRepaint(_TickedArcPainter old) =>
-      old.share != share ||
-      old.steps != steps ||
+  bool shouldRepaint(_GaugePainter old) =>
+      old.at != at ||
+      old.scale != scale ||
       old.needle != needle ||
-      old.palette != palette;
+      old.palette != palette ||
+      old.style != style;
 }
 
 class _GPainter extends CustomPainter {

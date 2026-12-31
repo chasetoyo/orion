@@ -115,10 +115,46 @@ void main() {
     expect(two[0].top, two[1].top);
   });
 
-  test('a dial ends at the next round figure past the peak', () {
-    expect(SpeedDial.topFor(7079, 1000), 8000);
-    expect(SpeedDial.topFor(7000, 1000), 8000);
-    expect(SpeedDial.topFor(119.7, 20), 120);
-    expect(SpeedDial.topFor(0, 1000), 1000);
+  test('a gauge has a few figures, and ends on one past the peak', () {
+    List<String> revs(double peak) => GaugeScale.past(
+      peak,
+      steps: const <int>[1000, 2000, 4000, 5000],
+      unit: 1000,
+    ).figures;
+    expect(revs(7079), <String>['0', '2', '4', '6', '8']);
+    expect(revs(8000), <String>['0', '2', '4', '6', '8', '10']);
+    expect(revs(4200), <String>['0', '1', '2', '3', '4', '5']);
+    expect(revs(15200), <String>['0', '4', '8', '12', '16']);
+    expect(revs(0), <String>['0', '1']);
+  });
+
+  test('the figures round a gauge stay in its box and off its arc', () {
+    // The small gauges are revs, of two digits at most, and the big one speed.
+    for (final (double side, Size text) in <(double, Size)>[
+      (74, const Size(13, 10)),
+      (99, const Size(13, 10)),
+      (156, const Size(22, 12)),
+    ]) {
+      for (int count = 2; count <= 6; count++) {
+        final GaugeLayout gauge = GaugeLayout(
+          Size.square(side),
+          List<Size>.filled(count, text),
+        );
+        final Rect box = (Offset.zero & Size.square(side)).inflate(0.01);
+        expect(gauge.radius, greaterThan(side * 0.24));
+        for (final (int i, Rect figure) in gauge.figures.indexed) {
+          expect(box.expandToInclude(figure), box);
+          final Offset near = Offset(
+            gauge.centre.dx.clamp(figure.left, figure.right),
+            gauge.centre.dy.clamp(figure.top, figure.bottom),
+          );
+          // Clear of the stroke, which is 5 wide.
+          expect((near - gauge.centre).distance, greaterThan(gauge.radius + 3));
+          for (final Rect other in gauge.figures.skip(i + 1)) {
+            expect(figure.overlaps(other), isFalse);
+          }
+        }
+      }
+    }
   });
 }
