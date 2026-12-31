@@ -90,6 +90,10 @@ class SpringBluetoothService implements BluetoothService {
   final StreamController<Map<String, DeviceLinkState>> _linkStates =
       StreamController<Map<String, DeviceLinkState>>.broadcast();
 
+  final Map<String, bool> _carAnswers = <String, bool>{};
+  final StreamController<Map<String, bool>> _carAnswerStates =
+      StreamController<Map<String, bool>>.broadcast();
+
   /// One live feed of fixes per GPS device, shared by everything watching it.
   ///
   /// See [SharedDeviceFeed] for why the link outlives its subscribers. Keyed
@@ -443,6 +447,75 @@ class SpringBluetoothService implements BluetoothService {
     _setLink(hardwareId, DeviceLinkState.connected);
     _watchLink(hardwareId, connection);
     unawaited(_readDeviceInformation(hardwareId, connection, type));
+    if (type == ApiDeviceType.veepeak) {
+      unawaited(_warmObd(hardwareId, connection));
+    }
+  }
+
+  /// Sets the adapter up as soon as it links, so that a driver does not wait
+  /// at the start line for it. A poll that arrives meanwhile joins this setup.
+  Future<void> _warmObd(String hardwareId, BleConnection connection) async {
+    try {
+      await _obdSession(hardwareId, connection);
+    } catch (error) {
+      // The next poll tries again, and reports its own failure.
+      debugPrint('Orion: could not set up the OBD adapter early: $error');
+      _setCarAnswers(hardwareId, false);
+    }
+  }
+
+  @override
+  Stream<Map<String, bool>> carAnswers() async* {
+    yield currentCarAnswers;
+    yield* _carAnswerStates.stream;
+  }
+
+  @override
+  Map<String, bool> get currentCarAnswers =>
+      Map<String, bool>.unmodifiable(_carAnswers);
+
+  @override
+  Future<void> checkCar(String hardwareId) async {
+    final BleConnection? connection = _connections[hardwareId];
+    if (connection == null) return;
+    final _ObdSession? session = _obdSessions[hardwareId];
+    if (session == null) return _warmObd(hardwareId, connection);
+    if (session.setup != null || session.polls > 0 || session.checking) return;
+    session.checking = true;
+    try {
+      await _askCar(hardwareId, session.client);
+    } catch (error) {
+      debugPrint('Orion: could not ask the car: $error');
+      await _closeObdSession(hardwareId, session);
+      _setCarAnswers(hardwareId, false);
+    } finally {
+      session.checking = false;
+    }
+  }
+
+  /// Asks which PIDs the car supports, which every car answers.
+  Future<void> _askCar(String hardwareId, Elm327Client client) async {
+    bool answers = false;
+    try {
+      final String reply = await client.sendRawCommand('0100');
+      answers = reply.replaceAll(' ', '').contains('4100');
+    } on Elm327Exception {
+      // The car is off.
+    }
+    _setCarAnswers(hardwareId, answers);
+  }
+
+  void _setCarAnswers(String hardwareId, bool answers) {
+    // A reply can land after its link has gone.
+    if (_links[hardwareId] != DeviceLinkState.connected) return;
+    if (_carAnswers[hardwareId] == answers) return;
+    _carAnswers[hardwareId] = answers;
+    _publishCarAnswers();
+  }
+
+  void _publishCarAnswers() {
+    if (_carAnswerStates.isClosed) return;
+    _carAnswerStates.add(currentCarAnswers);
   }
 
   /// Opens a link to a paired device, or returns null when a scan finds
@@ -886,6 +959,7 @@ class SpringBluetoothService implements BluetoothService {
       int skippedCount = 0;
       await for (final ObdReading reading in poller.readings()) {
         readings++;
+        _setCarAnswers(hardwareId, true);
         values[reading.name] = reading.value.toDouble();
         final List<String> retired = <String>[
           for (final PidDefinition pid in poller.retired) pid.name,
@@ -930,6 +1004,7 @@ class SpringBluetoothService implements BluetoothService {
       // The car may be off, or the adapter lost its settings. Not when someone
       // else is polling: then it was only these channels that were refused.
       if (session.polls == 1) session.needsSetup = true;
+      _setCarAnswers(hardwareId, false);
     } catch (error) {
       debugPrint('Orion: OBD poll failed: $error');
       // A command that was never answered leaves the client waiting for it, so
@@ -937,6 +1012,7 @@ class SpringBluetoothService implements BluetoothService {
       if (session != null) await _closeObdSession(hardwareId, session);
       // Nobody is left to hear why.
       if (stop.requested) return;
+      _setCarAnswers(hardwareId, false);
       rethrow;
     } finally {
       // The link and the adapter's setup both stay, so the next poll starts
@@ -997,6 +1073,9 @@ class SpringBluetoothService implements BluetoothService {
     if (_isDauntless(_advertisedNames[hardwareId])) {
       await startDauntlessSession(session.client);
     }
+    // The adapter finds the car's protocol on its first request, which takes
+    // seconds. One request here gets that over with.
+    await _askCar(hardwareId, session.client);
     session.needsSetup = false;
   }
 
@@ -1354,6 +1433,7 @@ class SpringBluetoothService implements BluetoothService {
     _deviceInformation.clear();
     await _backend.dispose();
     await _linkStates.close();
+    await _carAnswerStates.close();
     await _batteryStates.close();
     await _gpsSignalStates.close();
     await _deviceInformationStates.close();
@@ -1613,6 +1693,12 @@ class SpringBluetoothService implements BluetoothService {
   }
 
   void _publish() {
+    // What a car said over a link says nothing once that link is gone.
+    final int known = _carAnswers.length;
+    _carAnswers.removeWhere(
+      (String id, _) => _links[id] != DeviceLinkState.connected,
+    );
+    if (_carAnswers.length != known) _publishCarAnswers();
     if (_linkStates.isClosed) return;
     _linkStates.add(currentLinkStates);
   }
@@ -1702,6 +1788,9 @@ class _ObdSession {
 
   /// How many polls are reading from the car.
   int polls = 0;
+
+  /// Whether the car is being asked outside a poll.
+  bool checking = false;
 }
 
 /// Ends one OBD poll from outside its generator, polling yet or not.

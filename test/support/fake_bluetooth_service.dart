@@ -273,6 +273,37 @@ class FakeBluetoothService implements BluetoothService {
   Map<String, DeviceLinkState> get currentLinkStates =>
       Map<String, DeviceLinkState>.unmodifiable(_links);
 
+  final StreamController<Map<String, bool>> _carAnswerStates =
+      StreamController<Map<String, bool>>.broadcast();
+  final Map<String, bool?> _cars = <String, bool?>{};
+
+  /// Every adapter whose car was asked, in order.
+  final List<String> checkedCars = <String>[];
+
+  @override
+  Stream<Map<String, bool>> carAnswers() async* {
+    yield currentCarAnswers;
+    yield* _carAnswerStates.stream;
+  }
+
+  /// A linked adapter has an answering car unless a test says otherwise.
+  @override
+  Map<String, bool> get currentCarAnswers => <String, bool>{
+    for (final MapEntry<String, DeviceLinkState> link in _links.entries)
+      if (link.value == DeviceLinkState.connected &&
+          (!_cars.containsKey(link.key) || _cars[link.key] != null))
+        link.key: _cars[link.key] ?? true,
+  };
+
+  @override
+  Future<void> checkCar(String hardwareId) async => checkedCars.add(hardwareId);
+
+  /// What the car behind [hardwareId] says; null is not asked yet.
+  void setCarAnswers(String hardwareId, bool? answers) {
+    _cars[hardwareId] = answers;
+    _carAnswerStates.add(currentCarAnswers);
+  }
+
   @override
   Stream<Map<String, DeviceBattery>> batteryLevels() async* {
     yield currentBatteryLevels;
@@ -324,6 +355,7 @@ class FakeBluetoothService implements BluetoothService {
     disposed = true;
     await _linkStates.close();
     await _batteryStates.close();
+    await _carAnswerStates.close();
     await _gpsSignalStates.close();
     await _deviceInformationStates.close();
     if (!obdController.isClosed) await obdController.close();
@@ -345,6 +377,7 @@ class FakeBluetoothService implements BluetoothService {
   void _publish() {
     if (_linkStates.isClosed) return;
     _linkStates.add(currentLinkStates);
+    _carAnswerStates.add(currentCarAnswers);
   }
 }
 

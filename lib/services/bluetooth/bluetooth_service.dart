@@ -155,6 +155,17 @@ abstract interface class BluetoothService {
   /// The most recent link states, for a synchronous first build.
   Map<String, DeviceLinkState> get currentLinkStates;
 
+  /// Whether the car behind each linked OBD adapter is answering, keyed by
+  /// hardware identifier. No entry means it has not been asked yet: a link to
+  /// the adapter says nothing about the car.
+  Stream<Map<String, bool>> carAnswers();
+
+  Map<String, bool> get currentCarAnswers;
+
+  /// Asks the car once. Does nothing without a link, or while a poll is
+  /// already asking.
+  Future<void> checkCar(String hardwareId);
+
   /// Battery level for every connected device that reports one, keyed by
   /// hardware identifier.
   ///

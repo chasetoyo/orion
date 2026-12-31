@@ -1077,6 +1077,9 @@ class AppStringsEn extends AppStrings {
   String get timerReadyNoFix => 'No GPS fix yet';
 
   @override
+  String get timerReadyNoCarData => 'Turn on the ignition';
+
+  @override
   String get timerReadyTapToConnect => 'Tap to connect';
 
   @override
@@ -1147,6 +1150,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get preflightWaitingCar => 'Waiting for the car';
+
+  @override
+  String get preflightCheckIgnition => 'No answer yet. Is the ignition on?';
 
   @override
   String get preflightSkipped => 'Skipped';

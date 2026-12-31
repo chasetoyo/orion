@@ -28,7 +28,7 @@ enum ReadySlotState {
   connecting,
 
   /// Linked, but nothing usable has come out of it yet — a receiver with no
-  /// fix. The state that used to be discovered as "Waiting for GPS…" *after*
+  /// fix, or an adapter whose car is not answering. The state that used to be discovered as "Waiting for GPS…" *after*
   /// the driver had committed to a session.
   acquiring,
 
@@ -218,6 +218,7 @@ SessionReadiness resolveReadiness({
   required PairedGpsDevice? gpsDevice,
   required String? obdId,
   required Map<String, DeviceLinkState> links,
+  required Map<String, bool> carAnswers,
   required Map<String, DeviceBattery> batteries,
   required LocationAvailability? location,
   required BluetoothAvailability? bluetooth,
@@ -237,6 +238,7 @@ SessionReadiness resolveReadiness({
     vehicle: _vehicleSlot(
       obdId: _normalise(obdId),
       links: links,
+      carAnswers: carAnswers,
       batteries: batteries,
       bluetooth: bluetooth,
     ),
@@ -318,6 +320,7 @@ ReadySlot _gpsSlot({
 ReadySlot _vehicleSlot({
   required String? obdId,
   required Map<String, DeviceLinkState> links,
+  required Map<String, bool> carAnswers,
   required Map<String, DeviceBattery> batteries,
   required BluetoothAvailability? bluetooth,
 }) {
@@ -343,7 +346,12 @@ ReadySlot _vehicleSlot({
   if (radio != null) return slot(ReadySlotState.blocked, blocker: radio);
 
   return switch (links[obdId] ?? DeviceLinkState.disconnected) {
-    DeviceLinkState.connected => slot(ReadySlotState.ready),
+    // Linked to the adapter is not ready: the car has to have answered.
+    DeviceLinkState.connected => slot(switch (carAnswers[obdId]) {
+      null => ReadySlotState.connecting,
+      true => ReadySlotState.ready,
+      false => ReadySlotState.acquiring,
+    }),
     DeviceLinkState.connecting => slot(ReadySlotState.connecting),
     DeviceLinkState.disconnected => slot(
       ReadySlotState.blocked,
@@ -419,6 +427,8 @@ SessionReadiness _readiness(
     links:
         ref.watch(deviceLinkStatesProvider).valueOrNull ??
         const <String, DeviceLinkState>{},
+    carAnswers:
+        ref.watch(carAnswersProvider).valueOrNull ?? const <String, bool>{},
     batteries:
         ref.watch(deviceBatteryProvider).valueOrNull ??
         const <String, DeviceBattery>{},

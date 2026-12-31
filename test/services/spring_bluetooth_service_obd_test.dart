@@ -59,6 +59,39 @@ void main() {
   });
 
   group('SpringBluetoothService.obdReadings', () {
+    test('a new link finds the car before anything polls', () async {
+      final FakeBleBackend backend = _backendWithAdapter();
+      final SpringBluetoothService service = SpringBluetoothService(backend);
+      addTearDown(service.dispose);
+
+      await service.connect(_adapterId, ApiDeviceType.veepeak);
+      await pumpEventQueue();
+
+      final List<String> sent = <String>[
+        for (final List<int> bytes in backend.connections[_adapterId]!.written)
+          String.fromCharCodes(bytes).trim(),
+      ];
+      expect(sent.first, 'ATZ');
+      expect(sent.last, '0100');
+      expect(service.currentCarAnswers, <String, bool>{_adapterId: false});
+    });
+
+    test('asking again finds a car that has been switched on', () async {
+      final FakeBleBackend backend = _backendWithAdapter();
+      final SpringBluetoothService service = SpringBluetoothService(backend);
+      addTearDown(service.dispose);
+      await service.connect(_adapterId, ApiDeviceType.veepeak);
+      await pumpEventQueue();
+
+      backend.connections[_adapterId]!.elm327Replies = const <String, String>{
+        '0100': '41 00 BE 3E B8 13',
+        'ATI': 'ELM327 v2.2',
+      };
+      await service.checkCar(_adapterId);
+
+      expect(service.currentCarAnswers, <String, bool>{_adapterId: true});
+    });
+
     test('rides the standby link instead of dropping it', () async {
       // The bug this exists for: pressing Start disconnected the adapter the
       // devices screen had just shown as connected, because the OBD stream
@@ -157,7 +190,7 @@ void main() {
       final FakeBleBackend backend = _backendWithAdapter();
       final FakeBleConnection adapter = backend.connections[_adapterId]!
         // Through setup, leaving the first PID in flight.
-        ..answersBeforeSilence = 6;
+        ..answersBeforeSilence = 7;
       final SpringBluetoothService service = SpringBluetoothService(backend);
       addTearDown(service.dispose);
 
@@ -165,13 +198,13 @@ void main() {
           .obdReadings(_adapterId, _channels)
           .listen((_) {});
       await pumpEventQueue();
-      expect(adapter.written, hasLength(7));
+      expect(adapter.written, hasLength(8));
 
       final Future<void> cancelled = session.cancel();
       adapter.emit('NO DATA\r\r>'.codeUnits);
       await cancelled.timeout(const Duration(seconds: 1));
 
-      expect(adapter.written, hasLength(7));
+      expect(adapter.written, hasLength(8));
     });
 
     test('ending a session during setup never starts polling', () async {
@@ -184,14 +217,14 @@ void main() {
 
       expect(
         backend.connections[_adapterId]!.written.map(String.fromCharCodes),
-        everyElement(startsWith('AT')),
+        everyElement(anyOf(startsWith('AT'), startsWith('0100'))),
       );
     });
 
     test('an adapter that stops answering mid-poll ends the stream', () async {
       final FakeBleBackend backend = _backendWithAdapter();
-      // Through the six setup commands, then nothing for the first PID.
-      backend.connections[_adapterId]!.answersBeforeSilence = 6;
+      // Through the seven setup commands, then nothing for the first PID.
+      backend.connections[_adapterId]!.answersBeforeSilence = 7;
       final SpringBluetoothService service = SpringBluetoothService(
         backend,
         obdInitTimeout: const Duration(milliseconds: 20),

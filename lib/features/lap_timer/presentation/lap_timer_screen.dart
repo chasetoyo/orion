@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +14,7 @@ import '../../../core/units/measurements.dart';
 import '../../../core/units/position_fix.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_session.dart';
+import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/location/location_providers.dart';
 import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_button.dart';
@@ -544,13 +547,53 @@ Future<void> _openSlot(BuildContext context, ReadySlot slot) async {
 }
 
 /// The two things a session records from, side by side.
-class _ReadyRow extends ConsumerWidget {
+class _ReadyRow extends ConsumerStatefulWidget {
   const _ReadyRow({required this.overMap});
 
   final bool overMap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ReadyRow> createState() => _ReadyRowState();
+}
+
+class _ReadyRowState extends ConsumerState<_ReadyRow> {
+  static const Duration _carCheckEvery = Duration(seconds: 5);
+
+  late final Timer _carCheck;
+  bool _wasShown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _carCheck = Timer.periodic(_carCheckEvery, (_) => _checkCar());
+  }
+
+  @override
+  void dispose() {
+    _carCheck.cancel();
+    super.dispose();
+  }
+
+  /// Asks the car again while it is silent, and once on coming back to the
+  /// tab, since it may have been switched off. Never from out of sight.
+  void _checkCar() {
+    final AppLifecycleState? app = WidgetsBinding.instance.lifecycleState;
+    final bool shown =
+        (app == null || app == AppLifecycleState.resumed) &&
+        ref.read(shellTabProvider) == ShellTab.lapTimer &&
+        (ModalRoute.of(context)?.isCurrent ?? true);
+    final bool returned = shown && !_wasShown;
+    _wasShown = shown;
+    final ReadySlot vehicle = ref.read(sessionReadinessProvider).vehicle;
+    final String? adapter = vehicle.hardwareId;
+    if (!shown || adapter == null) return;
+    if (returned || vehicle.state == ReadySlotState.acquiring) {
+      unawaited(ref.read(bluetoothServiceProvider).checkCar(adapter));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     // The reconnect sweep, kept alive for as long as the checklist is on
     // screen. Without it a pre-flight check reports "not answering" about a
     // RaceBox nobody has tried to reach, which is a checklist that fails
@@ -567,7 +610,7 @@ class _ReadyRow extends ConsumerWidget {
           Expanded(
             child: ReadyTile(
               slot: slot,
-              overMap: overMap,
+              overMap: widget.overMap,
               onTap: () => _openSlot(context, slot),
             ),
           ),

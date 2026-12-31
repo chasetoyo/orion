@@ -225,7 +225,10 @@ String? readySlotStatusLine(AppStrings strings, ReadySlot slot) =>
     switch (slot.state) {
       ReadySlotState.ready => null,
       ReadySlotState.connecting => strings.timerReadyConnecting,
-      ReadySlotState.acquiring => strings.timerReadyNoFix,
+      ReadySlotState.acquiring => switch (slot.kind) {
+        ReadySlotKind.gps => strings.timerReadyNoFix,
+        ReadySlotKind.vehicle => strings.timerReadyNoCarData,
+      },
       ReadySlotState.absent => strings.timerReadyTapToPair,
       ReadySlotState.blocked => switch (slot.blocker) {
         ReadyBlocker.bluetoothOff => strings.timerReadyBluetoothOff,

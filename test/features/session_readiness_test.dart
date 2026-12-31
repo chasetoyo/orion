@@ -33,6 +33,7 @@ SessionReadiness _resolve({
   BluetoothAvailability? bluetooth = BluetoothAvailability.ready,
   bool usePhoneGps = false,
   GpsQuality? quality = _fix,
+  Map<String, bool> cars = const <String, bool>{'obd-1': true},
 }) {
   return resolveReadiness(
     gpsDevice: raceBoxId == null
@@ -43,6 +44,7 @@ SessionReadiness _resolve({
           ),
     obdId: obdId,
     links: links,
+    carAnswers: cars,
     batteries: batteries,
     location: location,
     bluetooth: bluetooth,
@@ -197,7 +199,23 @@ void main() {
   });
 
   group('vehicle slot', () {
-    test('a connected adapter is ready', () {
+    test('a linked adapter whose car has not answered is not ready', () {
+      ReadySlotState stateOf(Map<String, bool> cars) => _resolve(
+        obdId: 'obd-1',
+        links: const <String, DeviceLinkState>{
+          'obd-1': DeviceLinkState.connected,
+        },
+        cars: cars,
+      ).vehicle.state;
+
+      expect(stateOf(const <String, bool>{}), ReadySlotState.connecting);
+      expect(
+        stateOf(const <String, bool>{'obd-1': false}),
+        ReadySlotState.acquiring,
+      );
+    });
+
+    test('a connected adapter with an answering car is ready', () {
       final ReadySlot vehicle = _resolve(
         obdId: 'obd-1',
         links: const <String, DeviceLinkState>{

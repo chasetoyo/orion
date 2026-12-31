@@ -60,14 +60,20 @@ class _PreflightScreenState extends ConsumerState<PreflightScreen> {
     ref.read(obdChannelsProvider),
   );
 
+  /// How long the car may stay quiet before the ignition is worth mentioning.
+  static const Duration _carPatience = Duration(seconds: 10);
+
   bool _skipObd = false;
+  bool _carIsLate = false;
   Timer? _hold;
+  Timer? _patience;
 
   SessionRecorder get _recorder => ref.read(sessionRecorderProvider.notifier);
 
   @override
   void initState() {
     super.initState();
+    _patience = Timer(_carPatience, () => setState(() => _carIsLate = true));
     final SessionReadiness shown = ref.read(sessionReadinessProvider);
     debugPrint(
       'Orion: Start pressed, timer showed GPS ${shown.gps.state.name}, '
@@ -82,6 +88,7 @@ class _PreflightScreenState extends ConsumerState<PreflightScreen> {
   @override
   void dispose() {
     _hold?.cancel();
+    _patience?.cancel();
     super.dispose();
   }
 
@@ -184,6 +191,7 @@ class _PreflightScreenState extends ConsumerState<PreflightScreen> {
                                     strings,
                                     vehicle,
                                     isLive: obdLive,
+                                    carIsLate: _carIsLate,
                                   ),
                             signal: obdLive
                                 ? _Signal.live
@@ -238,14 +246,17 @@ class _PreflightScreenState extends ConsumerState<PreflightScreen> {
     AppStrings strings,
     ReadySlot slot, {
     required bool isLive,
+    bool carIsLate = false,
   }) {
     if (isLive) return strings.preflightReceiving;
+    final String waitingCar = carIsLate
+        ? strings.preflightCheckIgnition
+        : strings.preflightWaitingCar;
     return switch (slot.state) {
-      ReadySlotState.acquiring => strings.timerReadyNoFix,
       // Linked, and nothing has come through it.
-      ReadySlotState.ready =>
+      ReadySlotState.acquiring || ReadySlotState.ready =>
         slot.kind == ReadySlotKind.vehicle
-            ? strings.preflightWaitingCar
+            ? waitingCar
             : strings.timerReadyNoFix,
       // The recorder keeps trying a device it cannot reach.
       ReadySlotState.blocked
