@@ -521,7 +521,7 @@ void main() {
       );
       // The other lap's speed is on the dial, and again under its preset.
       final String other = tester
-          .widget<SpeedDial>(find.byType(SpeedDial))
+          .widget<ArcDial>(find.byKey(PlaybackDriveView.speedDialKey))
           .reading
           .other!;
       // Its own speed, the unit and the other lap's.
@@ -529,7 +529,7 @@ void main() {
         tester
             .widgetList<Text>(
               find.descendant(
-                of: find.byType(SpeedDial),
+                of: find.byKey(PlaybackDriveView.speedDialKey),
                 matching: find.byType(Text),
               ),
             )
@@ -1222,7 +1222,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.byType(PlaybackDriveView), findsOneWidget);
-      final RevDial revs = tester.widget<RevDial>(find.byType(RevDial));
+      final ArcDial revs = tester.widget<ArcDial>(
+        find.byKey(PlaybackDriveView.revDialKey),
+      );
       final int rpm = int.parse(revs.reading.value.replaceAll(',', ''));
       expect(rpm, greaterThanOrEqualTo(3200));
       expect(revs.at.round(), rpm);
@@ -1230,14 +1232,16 @@ void main() {
       expect(revs.scale.figures, <String>['0', '2', '4', '6']);
       // One lap has one figure to a dial.
       final Finder figures = find.descendant(
-        of: find.byType(SpeedDial),
+        of: find.byKey(PlaybackDriveView.speedDialKey),
         matching: find.byType(Text),
       );
       expect(figures, findsNWidgets(2));
       expect(revs.reading.other, isNull);
       expect(
-        tester.getSize(find.byType(SpeedDial)).width,
-        moreOrLessEquals(tester.getSize(find.byType(RevDial)).width),
+        tester.getSize(find.byKey(PlaybackDriveView.speedDialKey)).width,
+        moreOrLessEquals(
+          tester.getSize(find.byKey(PlaybackDriveView.revDialKey)).width,
+        ),
         reason: 'two dials are one size',
       );
 
@@ -1261,7 +1265,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(tester.takeException(), isNull);
-      expect(find.byType(RevDial), findsNothing);
+      expect(find.byKey(PlaybackDriveView.revDialKey), findsNothing);
       expect(find.byType(GMeter), findsNothing);
       // Under the presets, even though the dial has it too.
       expect(find.text('Speed'), findsOneWidget);
@@ -1285,7 +1289,9 @@ void main() {
           (Widget w) => w is Semantics && w.properties.label == 'Lap time',
         ),
       );
-      final Rect dial = tester.getRect(find.byType(SpeedDial));
+      final Rect dial = tester.getRect(
+        find.byKey(PlaybackDriveView.speedDialKey),
+      );
       expect(time.bottom, lessThan(dial.top));
     });
 

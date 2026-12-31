@@ -56,7 +56,24 @@ class DriveDials extends StatelessWidget {
             : CrossAxisAlignment.start,
         spacing: all ? AppSpacing.sm : 0,
         children: <Widget>[
-          if (revs case final Widget revs) Flexible(child: _sized(side, revs)),
+          if (revs case final Widget revs)
+            Flexible(
+              child: _sized(
+                side,
+                // Level with the G meter, which has its figures under it.
+                all
+                    ? AspectRatio(
+                        aspectRatio:
+                            1 /
+                            (1 + SideDial.captionRoom(comparing: comparing)),
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: revs,
+                        ),
+                      )
+                    : revs,
+              ),
+            ),
           SizedBox.square(
             dimension: all || (revs ?? load) == null ? size : side,
             child: speed,
@@ -73,15 +90,21 @@ class DriveDials extends StatelessWidget {
   );
 }
 
-/// Speed as a figure inside an arc of it.
-class SpeedDial extends StatelessWidget {
-  const SpeedDial({
+/// A reading inside an arc of it, three quarters of a circle round. Speed and
+/// revs are both drawn as one.
+///
+/// There is no red end on the revs, because nothing recorded says where this
+/// engine's is.
+class ArcDial extends StatelessWidget {
+  const ArcDial({
+    required this.semanticLabel,
     required this.reading,
     required this.at,
     required this.scale,
     super.key,
   });
 
+  final String semanticLabel;
   final DialValue reading;
 
   /// Where the arc has got to on its [scale].
@@ -93,48 +116,48 @@ class SpeedDial extends StatelessWidget {
     final AppPalette palette = context.palette;
     return Semantics(
       container: true,
-      label: context.strings.driveSpeedDial,
-      child: _Ground(
-        child: CustomPaint(
-          painter: _GaugePainter(
-            at: at,
-            scale: scale,
-            palette: palette,
-            style: context.typography.bodySmall!,
-          ),
-          child: Center(
-            child: FractionallySizedBox(
-              widthFactor: 0.58,
-              heightFactor: 0.58,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      reading.value,
-                      style: AppTypography.numeric(
-                        size: 50,
-                        color: palette.ink,
-                      ).copyWith(height: 1.05),
-                    ),
-                    Text(
-                      reading.unit,
-                      style: context.typography.bodySmall?.copyWith(
-                        color: palette.inkMuted,
-                      ),
-                    ),
-                    if (reading.other case final String other)
-                      Text(
-                        other,
-                        style: AppTypography.numeric(
-                          size: 22,
-                          color: palette.compareLap,
-                        ).copyWith(height: 1.2),
-                      ),
-                  ],
+      label: semanticLabel,
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: _Ground(
+          child: CustomPaint(
+            painter: _GaugePainter(
+              at: at,
+              scale: scale,
+              palette: palette,
+              style: context.typography.bodySmall!,
+            ),
+            // Each line is fitted by itself, so that revs, being long, don't
+            // shrink the rest with them.
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                _Line(
+                  height: 0.29,
+                  child: Text(
+                    reading.value,
+                    style: _bold(palette.ink, 40).copyWith(height: 1),
+                  ),
                 ),
-              ),
+                _Line(
+                  height: 0.14,
+                  child: Text(
+                    reading.unit,
+                    style: context.typography.bodySmall?.copyWith(
+                      color: palette.inkMuted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (reading.other case final String other)
+                  _Line(
+                    height: 0.16,
+                    child: Text(
+                      other,
+                      style: _bold(palette.compareLap, 20).copyWith(height: 1),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -143,34 +166,26 @@ class SpeedDial extends StatelessWidget {
   }
 }
 
-/// The revs as a car's own tachometer has them, a needle on a scale.
-///
-/// There is no red end on it, because nothing recorded says where this
-/// engine's is.
-class RevDial extends StatelessWidget {
-  const RevDial({
-    required this.reading,
-    required this.at,
-    required this.scale,
-    super.key,
-  });
+TextStyle _bold(Color color, double size) => AppTypography.numeric(
+  size: size,
+  color: color,
+).copyWith(fontWeight: FontWeight.w900);
 
-  final DialValue reading;
+/// A line of text in a dial, as tall as [height] of it and clear of the arc.
+class _Line extends StatelessWidget {
+  const _Line({required this.height, required this.child});
 
-  /// Where the needle is on its [scale], in revs.
-  final double at;
-  final GaugeScale scale;
+  final double height;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) => SideDial(
-    semanticLabel: context.strings.driveRevDial,
-    reading: reading,
-    painter: _GaugePainter(
-      at: at,
-      scale: scale,
-      needle: true,
-      palette: context.palette,
-      style: context.typography.bodySmall!,
+  Widget build(BuildContext context) => Flexible(
+    child: LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints box) => SizedBox(
+        width: box.maxWidth * 0.64,
+        height: box.maxWidth * height,
+        child: FittedBox(child: child),
+      ),
     ),
   );
 }
@@ -264,19 +279,13 @@ class SideDial extends StatelessWidget {
                       ),
                     ],
                   ),
-                  style: AppTypography.numeric(size: 18, color: palette.ink),
+                  style: _bold(palette.ink, 18),
                 ),
               ),
               if (reading.other case final String other)
                 line(
                   _otherRoom,
-                  Text(
-                    other,
-                    style: AppTypography.numeric(
-                      size: 18,
-                      color: palette.compareLap,
-                    ),
-                  ),
+                  Text(other, style: _bold(palette.compareLap, 18)),
                 ),
             ],
           );
@@ -304,33 +313,28 @@ class _Ground extends StatelessWidget {
 
 /// What a gauge runs to, and the figures around it.
 class GaugeScale {
-  const GaugeScale._(this.top, this.step, this.unit);
+  const GaugeScale._(this.top, this.step, this.counting);
 
-  /// For a car that reached [peak]. It ends on a figure, past the peak so that
-  /// the gauge is never quite full, with as few figures as [steps] allows.
-  factory GaugeScale.past(
-    double peak, {
-    required List<int> steps,
-    int unit = 1,
-  }) {
-    int topFor(int step) => (math.max(0, peak) ~/ step + 1) * step;
-    final int step = steps.firstWhere(
-      (int step) => topFor(step) ~/ step <= _most,
-      orElse: () => steps.last,
-    );
-    return GaugeScale._(topFor(step), step, unit);
+  /// For a car that reached [peak], in whole numbers of [unit]. It ends past
+  /// the peak, so that the gauge is never quite full.
+  ///
+  /// Always in thirds. Four figures round three quarters of a circle fall in
+  /// the corners of its box, where they take no room from the arc.
+  factory GaugeScale.past(double peak, {required int unit, int counting = 1}) {
+    final int step = (math.max(0, peak) ~/ (unit * _parts) + 1) * unit;
+    return GaugeScale._(step * _parts, step, counting);
   }
 
-  static const int _most = 5;
+  static const int _parts = 3;
 
   final int top;
   final int step;
 
   /// What the figures count in, 1000 on a tachometer.
-  final int unit;
+  final int counting;
 
   List<String> get figures => <String>[
-    for (int v = 0; v <= top; v += step) '${v ~/ unit}',
+    for (int v = 0; v <= top; v += step) '${v ~/ counting}',
   ];
 
   @override
@@ -338,18 +342,20 @@ class GaugeScale {
       other is GaugeScale &&
       other.top == top &&
       other.step == step &&
-      other.unit == unit;
+      other.counting == counting;
 
   @override
-  int get hashCode => Object.hash(top, step, unit);
+  int get hashCode => Object.hash(top, step, counting);
 }
 
 /// Where a gauge's arc and figures go in a box: the widest arc that leaves its
 /// figures room outside it.
 class GaugeLayout {
   factory GaugeLayout(Size box, List<Size> figures) {
+    final double stroke = box.shortestSide * weight;
+    final double gap = stroke / 2 + AppSpacing.xxs;
     final Offset half = box.center(Offset.zero);
-    double radius = box.shortestSide / 2 - AppSpacing.xs;
+    double radius = (box.shortestSide - stroke) / 2;
     final List<Offset> ways = <Offset>[
       for (int i = 0; i < figures.length; i++)
         Offset.fromDirection(from + sweep * i / (figures.length - 1)),
@@ -368,7 +374,7 @@ class GaugeLayout {
             off(i),
       );
     }
-    return GaugeLayout._(half, radius, <Rect>[
+    return GaugeLayout._(half, radius, stroke, <Rect>[
       for (int i = 0; i < figures.length; i++)
         Rect.fromCenter(
           center: half + ways[i] * (radius + off(i)),
@@ -378,17 +384,18 @@ class GaugeLayout {
     ]);
   }
 
-  const GaugeLayout._(this.centre, this.radius, this.figures);
+  const GaugeLayout._(this.centre, this.radius, this.stroke, this.figures);
 
   /// Three quarters of a circle, open at the foot.
   static const double from = math.pi * 0.75;
   static const double sweep = math.pi * 1.5;
 
-  /// From the middle of the arc's stroke to a figure.
-  static const double gap = AppSpacing.xs;
+  /// How thick the arc is, as a share of the box.
+  static const double weight = 0.075;
 
   final Offset centre;
   final double radius;
+  final double stroke;
   final List<Rect> figures;
 }
 
@@ -400,12 +407,10 @@ class _GaugePainter extends CustomPainter {
     required this.scale,
     required this.palette,
     required this.style,
-    this.needle = false,
   });
 
   final double at;
   final GaugeScale scale;
-  final bool needle;
   final AppPalette palette;
   final TextStyle style;
 
@@ -414,7 +419,7 @@ class _GaugePainter extends CustomPainter {
     final TextStyle figure = style.copyWith(
       color: palette.inkMuted,
       fontSize: (size.shortestSide * 0.08).clamp(10, 12),
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       height: 1,
       letterSpacing: 0,
     );
@@ -434,38 +439,26 @@ class _GaugePainter extends CustomPainter {
         ..dispose();
     }
 
-    Paint stroke(Color color, double width) => Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width
-      ..strokeCap = StrokeCap.round;
+    // Square ends, so a thick arc stops at its reading and not past it.
     void arc(double share, Color color) => canvas.drawArc(
       Rect.fromCircle(center: layout.centre, radius: layout.radius),
       GaugeLayout.from,
       GaugeLayout.sweep * share,
       false,
-      stroke(color, needle ? 4 : 5),
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = layout.stroke,
     );
-    // A dot rather than nothing at zero, so the arc has a start.
-    final double share = (at / scale.top).clamp(0.001, 1);
     arc(1, palette.dataRest);
-    arc(share, palette.ink);
-    if (needle) {
-      final Offset tip = Offset.fromDirection(
-        GaugeLayout.from + GaugeLayout.sweep * share,
-        layout.radius * 0.78,
-      );
-      canvas
-        ..drawLine(layout.centre, layout.centre + tip, stroke(palette.ink, 2.5))
-        ..drawCircle(layout.centre, 4, Paint()..color = palette.ink);
-    }
+    // A sliver rather than nothing at zero, so the arc has a start.
+    arc((at / scale.top).clamp(0.005, 1), palette.ink);
   }
 
   @override
   bool shouldRepaint(_GaugePainter old) =>
       old.at != at ||
       old.scale != scale ||
-      old.needle != needle ||
       old.palette != palette ||
       old.style != style;
 }
@@ -487,7 +480,8 @@ class _GPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final double radius = size.shortestSide / 2 - AppSpacing.xs;
+    final double rim = size.shortestSide * GaugeLayout.weight * 0.6;
+    final double radius = (size.shortestSide - rim) / 2;
     final Offset centre = size.center(Offset.zero);
     Offset at(Offset g) => centre + Offset(g.dx, -g.dy) * (radius / fullG);
     Paint stroke(Color color, double width) => Paint()
@@ -499,7 +493,7 @@ class _GPainter extends CustomPainter {
 
     final Paint hair = stroke(palette.dataRest, 1);
     canvas
-      ..drawCircle(centre, radius, stroke(palette.dataRest, 3))
+      ..drawCircle(centre, radius, stroke(palette.dataRest, rim))
       ..drawCircle(centre, radius / 2, stroke(palette.dataRest, 1.5))
       ..drawLine(
         centre.translate(-radius, 0),
@@ -527,10 +521,10 @@ class _GPainter extends CustomPainter {
             if (times[i] > seconds - _trailS) at(loads[i]),
           at(now),
         ], false),
-        stroke(palette.inkMuted, 2),
+        stroke(palette.inkMuted, 3),
       )
-      ..drawCircle(at(now), 8, Paint()..color = palette.surface)
-      ..drawCircle(at(now), 6, Paint()..color = palette.ink);
+      ..drawCircle(at(now), 9, Paint()..color = palette.surface)
+      ..drawCircle(at(now), 7, Paint()..color = palette.ink);
   }
 
   @override

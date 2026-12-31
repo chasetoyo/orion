@@ -47,6 +47,10 @@ class PlaybackDriveView extends StatelessWidget {
     super.key,
   });
 
+  /// The two dials drawn alike, told apart.
+  static const Key speedDialKey = Key('drive-speed-dial');
+  static const Key revDialKey = Key('drive-rev-dial');
+
   final DriveLap lap;
   final double seconds;
   final List<DrivePhase>? phases;
@@ -195,7 +199,9 @@ class PlaybackDriveView extends StatelessWidget {
     return DriveDials(
       size: size,
       comparing: rival != null,
-      speed: SpeedDial(
+      speed: ArcDial(
+        key: speedDialKey,
+        semanticLabel: strings.driveSpeedDial,
         reading: read(speed.unitFor(units), (DriveLap lap, double seconds) {
           final double? v = lap.valueAt(speed.id, seconds);
           return v == null ? null : playbackReading(speed, v, units);
@@ -203,12 +209,14 @@ class PlaybackDriveView extends StatelessWidget {
         at: speed.displayValue(lap.valueAt(speed.id, seconds) ?? 0, units),
         scale: GaugeScale.past(
           speed.displayValue(lap.peakOf(speed.id), units),
-          steps: const <int>[10, 20, 40, 50, 100],
+          unit: 10,
         ),
       ),
       revs: revs == null
           ? null
-          : RevDial(
+          : ArcDial(
+              key: revDialKey,
+              semanticLabel: strings.driveRevDial,
               reading: read(strings.unitRpmShort, (
                 DriveLap lap,
                 double seconds,
@@ -220,8 +228,8 @@ class PlaybackDriveView extends StatelessWidget {
               at: lap.valueAt(revs, seconds) ?? 0,
               scale: GaugeScale.past(
                 lap.peakOf(revs),
-                steps: const <int>[1000, 2000, 4000, 5000],
                 unit: 1000,
+                counting: 1000,
               ),
             ),
       load: lap.loads == null

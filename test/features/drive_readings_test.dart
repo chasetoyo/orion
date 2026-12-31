@@ -105,7 +105,8 @@ void main() {
       Key('load'),
     ]);
     expect(three[1].width, 150);
-    expect(three[0].size, three[2].size);
+    expect(three[0].width, moreOrLessEquals(three[2].width));
+    expect(three[0].width, moreOrLessEquals(three[0].height));
     expect(three[0].width, lessThan(three[1].width));
     expect(three[1].center.dx, moreOrLessEquals(400));
 
@@ -116,16 +117,19 @@ void main() {
   });
 
   test('a gauge has a few figures, and ends on one past the peak', () {
-    List<String> revs(double peak) => GaugeScale.past(
-      peak,
-      steps: const <int>[1000, 2000, 4000, 5000],
-      unit: 1000,
-    ).figures;
-    expect(revs(7079), <String>['0', '2', '4', '6', '8']);
-    expect(revs(8000), <String>['0', '2', '4', '6', '8', '10']);
-    expect(revs(4200), <String>['0', '1', '2', '3', '4', '5']);
-    expect(revs(15200), <String>['0', '4', '8', '12', '16']);
-    expect(revs(0), <String>['0', '1']);
+    List<String> revs(double peak) =>
+        GaugeScale.past(peak, unit: 1000, counting: 1000).figures;
+    expect(revs(7079), <String>['0', '3', '6', '9']);
+    expect(revs(9000), <String>['0', '4', '8', '12']);
+    expect(revs(5400), <String>['0', '2', '4', '6']);
+    expect(revs(15200), <String>['0', '6', '12', '18']);
+    expect(revs(0), <String>['0', '1', '2', '3']);
+    expect(GaugeScale.past(119.7, unit: 10).figures, <String>[
+      '0',
+      '40',
+      '80',
+      '120',
+    ]);
   });
 
   test('the figures round a gauge stay in its box and off its arc', () {
@@ -135,24 +139,24 @@ void main() {
       (99, const Size(13, 10)),
       (156, const Size(22, 12)),
     ]) {
-      for (int count = 2; count <= 6; count++) {
-        final GaugeLayout gauge = GaugeLayout(
-          Size.square(side),
-          List<Size>.filled(count, text),
+      final GaugeLayout gauge = GaugeLayout(
+        Size.square(side),
+        List<Size>.filled(4, text),
+      );
+      final Rect box = (Offset.zero & Size.square(side)).inflate(0.01);
+      expect(gauge.radius, greaterThan(side * 0.4));
+      for (final (int i, Rect figure) in gauge.figures.indexed) {
+        expect(box.expandToInclude(figure), box);
+        final Offset near = Offset(
+          gauge.centre.dx.clamp(figure.left, figure.right),
+          gauge.centre.dy.clamp(figure.top, figure.bottom),
         );
-        final Rect box = (Offset.zero & Size.square(side)).inflate(0.01);
-        expect(gauge.radius, greaterThan(side * 0.24));
-        for (final (int i, Rect figure) in gauge.figures.indexed) {
-          expect(box.expandToInclude(figure), box);
-          final Offset near = Offset(
-            gauge.centre.dx.clamp(figure.left, figure.right),
-            gauge.centre.dy.clamp(figure.top, figure.bottom),
-          );
-          // Clear of the stroke, which is 5 wide.
-          expect((near - gauge.centre).distance, greaterThan(gauge.radius + 3));
-          for (final Rect other in gauge.figures.skip(i + 1)) {
-            expect(figure.overlaps(other), isFalse);
-          }
+        expect(
+          (near - gauge.centre).distance,
+          greaterThan(gauge.radius + gauge.stroke / 2 + 1),
+        );
+        for (final Rect other in gauge.figures.skip(i + 1)) {
+          expect(figure.overlaps(other), isFalse);
         }
       }
     }
