@@ -619,7 +619,7 @@
   },
   "settingsDeleteAccount": "Delete account",
   "settingsDeleteAccountSheetTitle": "Delete your account?",
-  "settingsDeleteAccountSheetBody": "This permanently removes your account.",
+  "settingsDeleteAccountSheetBody": "Your account, sessions and tracks are deleted, and you can’t get them back.",
   "settingsDeleteAccountConfirm": "Delete account",
 
   "settingsAbout": "About",

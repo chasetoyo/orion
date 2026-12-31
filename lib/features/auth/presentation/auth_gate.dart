@@ -56,8 +56,8 @@ class AuthGate extends ConsumerWidget {
         Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
       }
 
-      // Account deletion and a rejected session both end here without passing
-      // through sign-out, which does its own clearing and ignores this.
+      // A rejected session ends here without passing through sign-out, which
+      // does its own clearing and ignores this.
       if (previous.valueOrNull != null && next.valueOrNull == null) {
         unawaited(
           ref.read(signOutControllerProvider.notifier).clearAfterLostSession(),

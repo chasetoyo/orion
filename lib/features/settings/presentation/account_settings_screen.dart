@@ -95,12 +95,11 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
     if (confirmed != true || !mounted || _isBusy) return;
 
     setState(() => _running = _AccountAction.deleteAccount);
+    // A success needs nothing here: it ends in a sign-out, and AuthGate swaps
+    // the tree and unwinds back to it — this screen never navigates itself.
     final VoidResult result = await ref
-        .read(authServiceProvider)
+        .read(signOutControllerProvider.notifier)
         .deleteAccount();
-    // A success needs nothing here: deleting the account signs it out at
-    // the provider, `authStateChanges` emits null, and AuthGate swaps the
-    // tree and unwinds back to it — this screen never navigates itself.
     if (!mounted) return;
     setState(() => _running = null);
 

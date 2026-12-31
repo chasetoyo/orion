@@ -133,17 +133,6 @@ class FakeAuthService implements AuthService {
   }
 
   @override
-  Future<VoidResult> deleteAccount() async {
-    calls.add('deleteAccount');
-    final AppFailure? failure = _takeFailure();
-    if (failure != null) return Err<void>(failure);
-    // Mirrors Firebase: deleting the account signs it out too.
-    _user = null;
-    _controller.add(null);
-    return const Ok<void>(null);
-  }
-
-  @override
   Future<void> dispose() => _controller.close();
 
   Result<AuthUser> _authenticate(String email) {

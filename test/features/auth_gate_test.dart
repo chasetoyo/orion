@@ -123,7 +123,7 @@ void main() {
     expect(crashes.users, <String?>['uid-1', null]);
   });
 
-  testWidgets('clears the cached data when the account is deleted', (
+  testWidgets('clears the cached data when the session ends elsewhere', (
     WidgetTester tester,
   ) async {
     final FakeAuthService auth = FakeAuthService(initialUser: _driver);
@@ -134,7 +134,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(await tracks.allTracks(), isNotEmpty);
 
-    await auth.deleteAccount();
+    await auth.signOut();
     await tester.pumpAndSettle();
 
     expect(find.byType(SignInScreen), findsOneWidget);

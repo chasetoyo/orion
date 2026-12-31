@@ -56,9 +56,5 @@ class UnconfiguredAuthService implements AuthService {
       const Ok<String?>(null);
 
   @override
-  Future<VoidResult> deleteAccount() async =>
-      const Err<void>(ConfigurationFailure());
-
-  @override
   Future<void> dispose() => _controller.close();
 }

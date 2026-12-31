@@ -1556,7 +1556,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get settingsDeleteAccountSheetBody =>
-      'This permanently removes your account.';
+      'Your account, sessions and tracks are deleted, and you can’t get them back.';
 
   @override
   String get settingsDeleteAccountConfirm => 'Delete account';

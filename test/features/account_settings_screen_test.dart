@@ -7,11 +7,21 @@ import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/settings/presentation/account_settings_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/api/api_endpoints.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
+import 'package:orion/services/bluetooth/bluetooth_providers.dart';
+import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/services/media/media_providers.dart';
 import 'package:orion/widgets/rl_sheet.dart';
 
 import '../support/fake_auth_service.dart';
+import '../support/fake_bluetooth_service.dart';
+import '../support/fake_profile_photo_store.dart';
+import '../support/fake_session_store.dart';
+import '../support/fake_track_store.dart';
+import '../support/scripted_http_service.dart';
 
 const AuthUser _user = AuthUser(
   id: 'uid-1',
@@ -19,13 +29,25 @@ const AuthUser _user = AuthUser(
   isEmailVerified: true,
 );
 
-Widget _host({FakeAuthService? auth}) {
+const Map<String, Object?> _backendUser = <String, Object?>{
+  'id': 'user-1',
+  'firebase_auth_id': 'uid-1',
+};
+
+Widget _host({FakeAuthService? auth, ScriptedHttpService? http}) {
   return ProviderScope(
     overrides: <Override>[
       authServiceProvider.overrideWithValue(
         auth ?? FakeAuthService(initialUser: _user),
       ),
       keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+      httpServiceProvider.overrideWithValue(
+        http ?? ScriptedHttpService(<Object?>[]),
+      ),
+      trackStoreProvider.overrideWithValue(FakeTrackStore()),
+      sessionStoreProvider.overrideWithValue(FakeSessionStore()),
+      bluetoothServiceProvider.overrideWithValue(FakeBluetoothService()),
+      profilePhotoStoreProvider.overrideWithValue(FakeProfilePhotoStore()),
     ],
     child: MaterialApp(
       theme: AppTheme.light(),
@@ -113,60 +135,73 @@ void main() {
   });
 
   group('delete account', () {
+    late FakeAuthService auth;
+    setUp(() => auth = FakeAuthService(initialUser: _user));
+
+    Future<void> confirm(WidgetTester tester, ScriptedHttpService http) async {
+      await tester.pumpWidget(_host(auth: auth, http: http));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete account'));
+      await tester.pumpAndSettle();
+      await _tapInSheet(tester, 'Delete account');
+    }
+
     testWidgets('asks for confirmation before deleting anything', (
       WidgetTester tester,
     ) async {
-      final FakeAuthService auth = FakeAuthService(initialUser: _user);
-      await tester.pumpWidget(_host(auth: auth));
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[]);
+      await tester.pumpWidget(_host(auth: auth, http: http));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Delete account'));
       await tester.pumpAndSettle();
-
       expect(find.text('Delete your account?'), findsOneWidget);
-      expect(auth.calls, isNot(contains('deleteAccount')));
 
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 
-      expect(auth.calls, isNot(contains('deleteAccount')));
+      expect(http.paths, isEmpty);
+      expect(auth.currentUser, isNotNull);
     });
 
-    testWidgets('confirming deletes the account and signs it out', (
+    testWidgets('confirming deletes it on the server and signs out', (
       WidgetTester tester,
     ) async {
-      final FakeAuthService auth = FakeAuthService(initialUser: _user);
-      await tester.pumpWidget(_host(auth: auth));
-      await tester.pumpAndSettle();
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        _backendUser,
+        null,
+      ]);
+      await confirm(tester, http);
 
-      await tester.tap(find.text('Delete account'));
-      await tester.pumpAndSettle();
-
-      await _tapInSheet(tester, 'Delete account');
-
-      expect(auth.calls, contains('deleteAccount'));
+      expect(http.paths, <String>[
+        ApiEndpoints.currentUser,
+        ApiEndpoints.user('user-1'),
+      ]);
+      expect(http.writes.last.method, 'DELETE');
       expect(auth.currentUser, isNull);
     });
 
-    testWidgets('a session that is too old explains what to do', (
+    testWidgets('a failure is reported and changes nothing', (
       WidgetTester tester,
     ) async {
-      final FakeAuthService auth = FakeAuthService(
-        initialUser: _user,
-      )..nextFailure = const AuthFailure(AuthFailureReason.requiresRecentLogin);
-      await tester.pumpWidget(_host(auth: auth));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Delete account'));
-      await tester.pumpAndSettle();
-      await _tapInSheet(tester, 'Delete account');
-
-      expect(
-        find.text('For your security, sign out and back in, then try again.'),
-        findsOneWidget,
+      await confirm(
+        tester,
+        ScriptedHttpService(<Object?>[_backendUser, const NetworkFailure()]),
       );
-      // The account is still there — the failure only reported itself.
+
+      expect(find.text('Check your network and try again.'), findsOneWidget);
       expect(auth.currentUser, isNotNull);
+    });
+
+    testWidgets('an account that is already gone is signed out', (
+      WidgetTester tester,
+    ) async {
+      await confirm(
+        tester,
+        ScriptedHttpService(<Object?>[const NotFoundFailure()]),
+      );
+
+      expect(auth.currentUser, isNull);
     });
   });
 }
