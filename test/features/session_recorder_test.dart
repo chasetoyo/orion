@@ -1645,6 +1645,25 @@ void main() {
   });
 
   group('reset', () {
+    test('the next drive starts with no trail', () async {
+      final ProviderContainer container = containerWith();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+      await recorder.start(
+        const LapTimerSetup.untimed(sessionType: SessionType.freeDrive),
+        now: origin,
+      );
+      await drive(passAt(10));
+      await recorder.stop();
+      expect(recorder.route, isNotEmpty);
+
+      recorder.reset();
+      await recorder.prepare(now: origin);
+
+      expect(recorder.route, isEmpty);
+    });
+
     test('returns to idle after a finished session', () async {
       final ProviderContainer container = containerWith();
       final SessionRecorder recorder = container.read(
