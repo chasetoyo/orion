@@ -24,12 +24,12 @@ enum SharePicturePalette {
     hairline: AppColors.pictureBlueHairline,
   ),
   light(
-    background: AppColors.paper100,
+    background: AppColors.pictureLight,
     ink: AppColors.asphalt900,
-    inkMuted: AppColors.asphalt450,
-    line: AppColors.azure,
+    inkMuted: AppColors.pictureLightInkMuted,
+    line: AppColors.pictureLightLine,
     faster: AppColors.pictureLightFaster,
-    hairline: AppColors.paper200,
+    hairline: AppColors.pictureLightHairline,
   );
 
   const SharePicturePalette({

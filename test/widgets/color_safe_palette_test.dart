@@ -31,6 +31,25 @@ void main() {
     }
   });
 
+  test('light mode is easy on the eyes and still readable', () {
+    final AppPalette light = AppPalette.light();
+    for (final Color background in <Color>[
+      light.canvas,
+      light.surface,
+      light.surfaceRaised,
+    ]) {
+      expect(background, isNot(AppColors.white));
+      for (final Color type in <Color>[
+        light.ink,
+        light.inkMuted,
+        light.inkFaint,
+        light.accent,
+      ]) {
+        expect(_contrast(type, background), greaterThanOrEqualTo(4.5));
+      }
+    }
+  });
+
   test('the standard colors are unchanged by default', () {
     expect(AppPalette.light().success, AppColors.deltaFaster);
     expect(AppPalette.dark().danger, AppColors.deltaSlower);

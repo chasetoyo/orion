@@ -16,7 +16,7 @@ abstract final class AppColors {
   // and would sit at 2:1 on the light one. So light takes [azure], dark takes
   // [azureBright], and the pastel end of the ramp reaches the light theme
   // through the low-alpha washes in [AppGradients] instead of through type.
-  static const Color azure = Color(0xFF0E74AF);
+  static const Color azure = Color(0xFF0C6CA4);
   static const Color azureBright = Color(0xFF6FC3F2);
   static const Color azureSky = Color(0xFF3FA3DC);
   static const Color azureDeep = Color(0xFF0A5A8C);
@@ -54,33 +54,30 @@ abstract final class AppColors {
   /// this is the same hue taken nearly to black, which clears 9:1.
   static const Color azureInk = Color(0xFF06202F);
 
-  // The faint tier is the one place the ramp splits by theme. A single grey
-  // that clears 4.5:1 on near-black is already washed out on near-white and
-  // vice versa; the old shared step landed under the line on the dark canvas.
-  static const Color asphalt450 = Color(0xFF5F6B79);
+  /// Dark-theme faint ink. Light mode has [slate500].
   static const Color asphalt400 = Color(0xFF7B8794);
 
-  // The light ramp, twice revised and for two separate reasons.
+  // The light ramp. The page is a soft grey and nothing on it is pure white:
+  // a full screen of near-white under near-black type glares, which is what
+  // made this theme tiring to look at.
   //
-  // **Less blue.** These used to carry a six-point red-to-blue spread, which
-  // on a full screen of near-white does not read as a neutral with a hint of
-  // the brand — it reads as a screen that has been tinted. The cast belongs to
-  // the accent and to the things painted in it, not to the paper. Three points
-  // is enough to keep the neutral from going warm against a cerulean button
-  // and not enough to be seen as a colour.
-  //
-  // **Less distance between the tiers.** [paper050] on [paper100] was a nine
-  // point jump onto an already very light canvas, so every card, sheet and
-  // input read as a white rectangle stuck onto a grey page rather than as a
-  // surface lifted off it — and [white] for the raised tier had nowhere left
-  // to go above that. The ladder is now half as tall and starts lower, which
-  // lets a card separate by its hairline and its shadow, the way it was drawn
-  // to, instead of by sheer brightness.
-  static const Color paper100 = Color(0xFFF2F5F8);
-  static const Color paper050 = Color(0xFFFBFCFD);
+  // Barely blue, because on a whole screen even a small cast reads as a tint.
+  // The steps between page, card and raised card are small, so a card
+  // separates by its hairline and its shadow rather than by brightness.
+  static const Color paper100 = Color(0xFFEBEDEF);
+  static const Color paper050 = Color(0xFFF5F6F7);
+  static const Color paper000 = Color(0xFFFAFAFB);
 
-  static const Color paper200 = Color(0xFFE3E8ED);
-  static const Color paper300 = Color(0xFFD5DCE3);
+  static const Color paper200 = Color(0xFFDBDFE3);
+  static const Color paper300 = Color(0xFFCAD0D6);
+
+  /// Light-theme body ink: a deep slate rather than near-black, for the same
+  /// reason [mist050] is not white. Clears 13:1 on [paper100].
+  static const Color slate900 = Color(0xFF1C232B);
+
+  /// Light-theme secondary ink. Clears 5:1 on [paper100].
+  static const Color slate500 = Color(0xFF586371);
+
   static const Color white = Color(0xFFFFFFFF);
 
   // Delta semantics, fixed by the product spec: green faster, red slower,
@@ -180,8 +177,8 @@ abstract final class AppColors {
   static const Color mapWaterDark = Color(0xFF17303F);
   static const Color mapMajorRoadDark = Color(0xFF3A4857);
   static const Color mapMinorRoadDark = Color(0xFF232D38);
-  static const Color mapWaterLight = Color(0xFFC3DAE7);
-  static const Color mapMinorRoadLight = Color(0xFFF3F6F8);
+  static const Color mapWaterLight = Color(0xFFBBD2DF);
+  static const Color mapMinorRoadLight = Color(0xFFEDF0F2);
 
   // Full-bleed variants of the delta hues above, for the stopwatch
   // background. The same signal — ahead, behind, session best — just deeper,
@@ -221,6 +218,10 @@ abstract final class AppColors {
   static const Color pictureBlueInkMuted = Color(0xFFBFD9EA);
   static const Color pictureBlueHairline = Color(0xFF2F6A93);
   static const Color pictureBlueFaster = Color(0xFF86EBBB);
+  static const Color pictureLight = Color(0xFFF2F5F8);
+  static const Color pictureLightInkMuted = Color(0xFF5F6B79);
+  static const Color pictureLightLine = Color(0xFF0E74AF);
+  static const Color pictureLightHairline = Color(0xFFE3E8ED);
   static const Color pictureLightFaster = Color(0xFF17794F);
 
   // Other apps' own colours, for the buttons that open them. Theirs to
@@ -330,11 +331,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
     onAccent: AppColors.white,
     canvas: AppColors.paper100,
     surface: AppColors.paper050,
-    surfaceRaised: AppColors.white,
+    surfaceRaised: AppColors.paper000,
     hairline: AppColors.paper200,
-    ink: AppColors.asphalt900,
-    inkMuted: AppColors.asphalt450,
-    inkFaint: AppColors.asphalt450,
+    ink: AppColors.slate900,
+    inkMuted: AppColors.slate500,
+    inkFaint: AppColors.slate500,
     danger: AppColors.deltaSlower,
     success: AppColors.deltaFaster,
     best: AppColors.deltaBest,
@@ -360,7 +361,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     mapLabel: AppColors.mapLabel,
     mapLand: AppColors.paper200,
     mapWater: AppColors.mapWaterLight,
-    mapMajorRoad: AppColors.white,
+    mapMajorRoad: AppColors.paper000,
     mapMinorRoad: AppColors.mapMinorRoadLight,
     timerAhead: AppColors.timerAhead,
     timerBehind: AppColors.timerBehind,
@@ -373,17 +374,17 @@ class AppPalette extends ThemeExtension<AppPalette> {
     onDestructiveFill: AppColors.white,
     errorWash: AppColors.errorWash,
     errorInk: AppColors.errorInkLight,
-    glassFill: Color(0x9EFFFFFF),
+    glassFill: Color(0x9EFAFAFB),
     glassRim: Color(0x120B0F14),
     glassHighlight: Color(0x380B0F14),
     glassShadow: Color(0x1F0B0F14),
-    sheetFill: Color(0xE0FBFCFD),
+    sheetFill: Color(0xE0F5F6F7),
     pressWash: Color(0x0F0B0F14),
     quietFill: Color(0x140B0F14),
     selectedWash: Color(0x1A0B0F14),
-    accentWash: Color(0x290E74AF),
+    accentWash: Color(0x290C6CA4),
     sectorTones: <Color>[
-      Color(0xFF0E74AF),
+      Color(0xFF0C6CA4),
       Color(0xFF138A8A),
       Color(0xFFB8721F),
       Color(0xFF9C3F84),
@@ -511,7 +512,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
           : const <Color>[
               Color(0xFFA85C00),
               Color(0xFF0072B2),
-              Color(0xFF0B0F14),
+              Color(0xFF1C232B),
               Color(0xFF004466),
               Color(0xFF7B8794),
               Color(0xFF5C3A00),
@@ -539,10 +540,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
               Color(0xFFB8C4D0),
             ]
           : const <Color>[
-              Color(0xFF0E74AF),
-              Color(0xFF0B0F14),
+              Color(0xFF0C6CA4),
+              Color(0xFF1C232B),
               Color(0xFF3B6FB0),
-              Color(0xFF5F6B79),
+              Color(0xFF586371),
               Color(0xFF0A3F66),
               Color(0xFF7B8794),
             ],
