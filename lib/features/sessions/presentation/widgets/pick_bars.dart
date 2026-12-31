@@ -1,11 +1,14 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../application/lap_scale.dart';
+import 'graph_scale.dart';
 
 /// One bar of [PickBars].
 typedef PickBar = ({int number, int ms, String semanticLabel});
@@ -13,7 +16,7 @@ typedef PickBar = ({int number, int ms, String semanticLabel});
 /// Time lost as a row of numbered bars, one of them picked. Taller lost more.
 ///
 /// The bars share the width until they would be too thin to tap, and scroll
-/// from there.
+/// from there. The scale beside them stays put.
 class PickBars extends StatefulWidget {
   const PickBars({
     required this.bars,
@@ -45,8 +48,11 @@ class PickBars extends StatefulWidget {
 }
 
 class _PickBarsState extends State<PickBars> {
-  static const double _narrowest = 22;
+  static const double _narrowest = 20;
   static const double _shortest = 4;
+
+  /// Beside the bars, for the figures on the scale.
+  static const double _gutter = 30;
 
   /// Leaves the cut of a bar that is off the scale above all the others.
   static const double _inScaleShare = 0.75;
@@ -82,8 +88,37 @@ class _PickBarsState extends State<PickBars> {
     final double scaled = lost.any((int ms) => ms > top)
         ? widget.height * _inScaleShare
         : widget.height;
-    final double label = MediaQuery.textScalerOf(context).scale(22);
+    final TextScaler scaler = MediaQuery.textScalerOf(context);
+    final double label = scaler.scale(22);
 
+    return CustomPaint(
+      painter: _ScalePainter(
+        ticks: <(double, String)>[
+          for (final int ms in lossTicks(0, top.toDouble(), lines: 3))
+            (
+              widget.height - ms / top * scaled,
+              lossTickLabel(context.strings, ms),
+            ),
+        ],
+        gutter: scaler.scale(_gutter),
+        rule: palette.hairline,
+        style: graphScaleStyle(context),
+        scaler: scaler,
+        direction: Directionality.of(context),
+      ),
+      child: Padding(
+        padding: EdgeInsets.only(right: scaler.scale(_gutter)),
+        child: _bars(palette, top: top, scaled: scaled, label: label),
+      ),
+    );
+  }
+
+  Widget _bars(
+    AppPalette palette, {
+    required int top,
+    required double scaled,
+    required double label,
+  }) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints box) {
         final double share = box.maxWidth / widget.bars.length;
@@ -125,6 +160,52 @@ class _PickBarsState extends State<PickBars> {
       },
     );
   }
+}
+
+/// Lines across behind the bars, each with its time at the right.
+class _ScalePainter extends CustomPainter {
+  const _ScalePainter({
+    required this.ticks,
+    required this.gutter,
+    required this.rule,
+    required this.style,
+    required this.scaler,
+    required this.direction,
+  });
+
+  /// How far down each is, and what it says.
+  final List<(double, String)> ticks;
+  final double gutter;
+  final Color rule;
+  final TextStyle style;
+  final TextScaler scaler;
+  final TextDirection direction;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint line = Paint()
+      ..color = rule
+      ..strokeWidth = 1;
+    for (final (double at, String text) in ticks) {
+      canvas.drawLine(Offset(0, at), Offset(size.width - gutter, at), line);
+      final TextPainter label = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: direction,
+        textScaler: scaler,
+      )..layout();
+      label
+        ..paint(canvas, Offset(size.width - label.width, at - label.height / 2))
+        ..dispose();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ScalePainter old) =>
+      !listEquals(old.ticks, ticks) ||
+      old.gutter != gutter ||
+      old.rule != rule ||
+      old.style != style ||
+      old.scaler != scaler;
 }
 
 class _Bar extends StatelessWidget {

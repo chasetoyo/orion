@@ -1128,6 +1128,7 @@
   },
   "scoreNoLaps": "Not enough clean laps to chart.",
   "scorePaceChart": "Best lap by day",
+  "scorePaceChartBySession": "Best lap by session",
   "scoreSignedSeconds": "{delta}s",
   "@scoreSignedSeconds": {
     "placeholders": {
@@ -1198,6 +1199,9 @@
   },
   "timeLostSectorsMissing": "Not timed, best times add up to {best}",
   "@timeLostSectorsMissing": {"placeholders": {"best": {"type": "String"}}},
+  "timeLostPerLap": "Time lost per lap",
+  "timeLostAlongLap": "Time lost along the lap",
+  "timeLostPerTurn": "Time lost per turn",
   "timeLostBest": "Best",
   "timeLostChart": "Time lost along lap {number}",
   "@timeLostChart": {"placeholders": {"number": {"type": "int"}}},

@@ -190,6 +190,8 @@ void main() {
       );
       expect(find.text('Lap $best lost'), findsOneWidget);
       expect(find.byType(LossCurve), findsOneWidget);
+      expect(find.text('Time lost per lap'), findsOneWidget);
+      expect(find.text('Time lost along the lap'), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel(RegExp('^Lap 1 lost')));
       await tester.pumpAndSettle();
@@ -253,24 +255,16 @@ void main() {
   });
 
   group('Turns', () {
-    testWidgets('opens on the costliest, and fits one screen', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('opens on the costliest', (WidgetTester tester) async {
       await open(tester, SummaryRoutes.turns(sessionId));
       expect(find.byType(TurnsScreen), findsOneWidget);
       expect(find.text('Turn 4'), findsOneWidget);
       expect(find.text('46 mph'), findsOneWidget); // usual
       expect(find.text('52 mph'), findsOneWidget); // quickest
       expect(find.textContaining('Your quickest pass '), findsOneWidget);
+      expect(find.text('Speed, mph'), findsOneWidget);
+      expect(find.text('Time lost per turn'), findsOneWidget);
       expect(find.textContaining('carried 6 mph more'), findsOneWidget);
-      expect(
-        tester
-            .state<ScrollableState>(find.byType(Scrollable).first)
-            .position
-            .maxScrollExtent,
-        0,
-      );
-
       await tester.tap(find.bySemanticsLabel(RegExp('^Turn 2,')));
       await tester.pumpAndSettle();
       expect(find.text('Turn 2'), findsOneWidget);
@@ -278,6 +272,8 @@ void main() {
       expect(find.text('—'), findsNWidgets(6));
 
       // Their positions still say where to open the replay.
+      await tester.ensureVisible(find.text('See your line'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('See your line'));
       await tester.pumpAndSettle();
       expect(
@@ -311,6 +307,8 @@ void main() {
       WidgetTester tester,
     ) async {
       await open(tester, SummaryRoutes.turns(sessionId));
+      await tester.ensureVisible(find.text('See your line'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('See your line'));
       await tester.pumpAndSettle();
       final LapPlaybackScreen playback = tester.widget(

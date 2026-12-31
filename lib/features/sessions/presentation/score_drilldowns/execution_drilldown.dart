@@ -23,6 +23,7 @@ import '../../application/score_notes.dart';
 import '../../application/sector_times.dart';
 import '../../application/session_insights_providers.dart';
 import '../../application/session_time_lost.dart';
+import '../widgets/graph_title.dart';
 import '../widgets/score_readout.dart';
 import '../widgets/speed_chart.dart';
 import 'drilldown_parts.dart';
@@ -290,6 +291,13 @@ class _Speed extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        const SizedBox(height: AppSpacing.md),
+        GraphTitle(
+          strings.freeDriveSpeedIn(switch (units) {
+            UnitSystem.imperial => strings.unitMphShort,
+            UnitSystem.metric => strings.unitKphShort,
+          }),
+        ),
         SpeedChart(
           fromM: fromM,
           toM: toM,

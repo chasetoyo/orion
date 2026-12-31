@@ -19,6 +19,7 @@ import '../application/lap_trace_providers.dart';
 import '../application/retry_saved_session.dart';
 import '../application/sector_spans.dart';
 import '../application/session_time_lost.dart';
+import 'widgets/graph_title.dart';
 import 'widgets/loss_curve.dart';
 import 'widgets/pick_bars.dart';
 import 'widgets/screen_explanation.dart';
@@ -100,6 +101,7 @@ class _LapsState extends State<_Laps> {
       children: <Widget>[
         ExplanationLine(ScreenExplanation.timeLost(strings)),
         const SizedBox(height: AppSpacing.lg),
+        GraphTitle(strings.timeLostPerLap),
         PickBars(
           barWidth: 20,
           height: 84,
@@ -129,7 +131,13 @@ class _LapsState extends State<_Laps> {
                 Radius.circular(AppRadii.xl),
               ),
             ),
-            child: LossCurve(lost: lost, lapNumber: lap.lapNumber),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                GraphTitle(strings.timeLostAlongLap),
+                LossCurve(lost: lost, lapNumber: lap.lapNumber),
+              ],
+            ),
           ),
         const SizedBox(height: AppSpacing.sm),
         _Sectors(lost: lost, lap: lap),
