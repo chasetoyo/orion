@@ -584,7 +584,7 @@ void main() {
       await tester.tap(find.text('Custom'));
       await tester.pumpAndSettle();
       // It takes one of the three places.
-      await toggle('Lateral G');
+      await toggle('Lat G');
       await toggle('Gap');
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
@@ -817,8 +817,8 @@ void main() {
       await tester.tap(find.text('Turns'));
       await tester.pumpAndSettle();
       expect(find.text('Speed'), findsOneWidget);
-      expect(find.text('Lateral G'), findsOneWidget);
-      expect(find.text('Longitudinal G'), findsOneWidget);
+      expect(find.text('Lat G'), findsOneWidget);
+      expect(find.text('Long G'), findsOneWidget);
       expect(find.byType(GMeter), findsOneWidget);
     });
 
@@ -1330,8 +1330,8 @@ void main() {
       await showGraphs(tester);
       double top(String name) => tester.getTopLeft(find.text(name)).dy;
       expect(
-        top('Longitudinal G') - top('Speed'),
-        closeTo(top('Lateral G') - top('Longitudinal G'), 0.5),
+        top('Long G') - top('Speed'),
+        closeTo(top('Lat G') - top('Long G'), 0.5),
       );
     });
 
@@ -1575,7 +1575,7 @@ void main() {
       expect(plotted(tester), turns);
       expect(find.textContaining('of 3'), findsNothing);
 
-      await tester.tap(inSheet('Lateral G'));
+      await tester.tap(inSheet('Lat G'));
       await tester.pumpAndSettle();
       await tester.tap(inSheet('Altitude'));
       await tester.pumpAndSettle();
@@ -1604,11 +1604,7 @@ void main() {
       await showGraphs(tester);
       await tester.tap(find.text('Custom'));
       await tester.pumpAndSettle();
-      for (final String name in <String>[
-        'Speed',
-        'Lateral G',
-        'Longitudinal G',
-      ]) {
+      for (final String name in <String>['Speed', 'Lat G', 'Long G']) {
         await tester.tap(inSheet(name));
         await tester.pumpAndSettle();
       }
@@ -1655,9 +1651,9 @@ void main() {
 
       await tester.tap(find.text('Custom'));
       await tester.pumpAndSettle();
-      expect(inSheet('Engine RPM'), findsOneWidget);
+      expect(inSheet('RPM'), findsOneWidget);
       // And the built-ins, which every lap has.
-      expect(inSheet('Lateral G'), findsOneWidget);
+      expect(inSheet('Lat G'), findsOneWidget);
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       // The lap has played to its end, where the last reading was 5400.

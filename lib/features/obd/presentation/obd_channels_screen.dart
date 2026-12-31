@@ -5,6 +5,7 @@ import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/units/channel_name.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/obd/obd_channel.dart';
 import '../../../services/obd/obd_snapshot.dart';
@@ -225,17 +226,17 @@ class _ChannelRow extends StatelessWidget {
   }
 
   /// Adapters report temperatures as a bare "C" or "F".
-  static String displayUnit(String unit) => switch (unit) {
-    'C' => '°C',
-    'F' => '°F',
-    _ => unit,
-  };
+  static String displayUnit(String unit) => ChannelName.unitFrom(unit) ?? unit;
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final double? reading = this.reading;
+    // A channel the driver added keeps the name they typed.
+    final String name = onEdit == null
+        ? ChannelName.of(channel.name).short
+        : channel.name;
 
     final Widget? trailing;
     if (isSelected && reading != null) {
@@ -273,7 +274,7 @@ class _ChannelRow extends StatelessWidget {
       onPressed: onToggle,
       scale: 0.99,
       highlight: palette.ink.withValues(alpha: 0.04),
-      semanticLabel: channel.name,
+      semanticLabel: name,
       child: Container(
         constraints: const BoxConstraints(minHeight: 52),
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
@@ -285,7 +286,7 @@ class _ChannelRow extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Text(
-                    channel.name,
+                    name,
                     style: context.typography.bodyLarge?.copyWith(
                       color: isSelected ? palette.ink : palette.inkFaint,
                     ),
@@ -323,7 +324,7 @@ class _ChannelRow extends StatelessWidget {
                   size: 18,
                   color: palette.inkFaint,
                 ),
-                semanticLabel: strings.obdChannelEdit(channel.name),
+                semanticLabel: strings.obdChannelEdit(name),
                 onPressed: edit,
               ),
             ],

@@ -468,7 +468,7 @@ class _Lane extends StatelessWidget {
     return ReorderableDelayedDragStartListener(
       index: position,
       child: Semantics(
-        hint: strings.playbackMoveChannel(channel.title),
+        hint: strings.playbackMoveChannel(channel.name),
         child: _LaneBody(
           label: channel.name,
           color: comparison == null ? color : null,
