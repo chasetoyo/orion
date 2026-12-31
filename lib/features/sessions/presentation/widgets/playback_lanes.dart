@@ -23,9 +23,6 @@ import 'lane_guide.dart';
 import 'playback_channel_sheet.dart';
 import 'turn_panel.dart';
 
-/// Names the gap's lane, which is not a channel.
-const String gapLaneId = 'gap';
-
 /// Speed in whole units, as everywhere else in the app: a tenth of a mph is
 /// noise at road speed.
 int playbackDecimals(PlaybackChannel channel) =>
@@ -126,7 +123,7 @@ class PlaybackLanes extends ConsumerStatefulWidget {
   /// See [laneWindow]. Less than 1 only on the way in from the whole lap.
   final double overrun;
 
-  /// The gap to the compared lap at the playhead. Null leaves its lane out.
+  /// The gap to the compared lap at the playhead, for [PlaybackChannel.gap].
   final double? gapMs;
 
   /// The turns to mark, with a scale beside each lane. Null draws the bare
@@ -157,7 +154,8 @@ class PlaybackLanes extends ConsumerStatefulWidget {
   /// the whole recording.
   final double? windowS;
 
-  /// In the driver's order, each with an entry in [values].
+  /// In the driver's order, each with an entry in [values] but the gap, which
+  /// is only among them with a [comparison].
   final List<PlaybackChannel> channels;
   final Map<String, List<double?>> values;
   final List<double> elapsedS;
@@ -220,7 +218,7 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
         final bool still = shownS >= totalS;
         final LapComparison? comparison = widget.comparison;
         final double? gapMs = comparison == null ? null : widget.gapMs;
-        final int laneCount = channels.length + (gapMs == null ? 0 : 1);
+        final int laneCount = channels.length;
         // Each lane gives up plot height before the stack has to scroll, so
         // a few channels fit on a short screen without moving anything.
         final TextScaler scaler = MediaQuery.textScalerOf(context);
@@ -257,13 +255,13 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
         final (int, double)? otherAt = comparison == null
             ? null
             : LapAnalysis.bracketFor(comparison.atS, progress * totalS);
-        // Under the top lane rather than over it: speed says where, and the
-        // gap says what it cost.
-        const int gapAt = 1;
-        final Widget? gapLane = comparison == null || gapMs == null
-            ? null
+        Widget gapLane(int position) => comparison == null || gapMs == null
+            ? const SizedBox.shrink(
+                key: ValueKey<String>(PlaybackChannel.gapId),
+              )
             : _GapLane(
-                key: const ValueKey<String>(gapLaneId),
+                key: const ValueKey<String>(PlaybackChannel.gapId),
+                position: position,
                 comparison: comparison,
                 beside: beside,
                 elapsedS: elapsedS,
@@ -304,55 +302,52 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
                       final List<String> order = <String>[
                         for (final PlaybackChannel c in channels) c.id,
                       ];
-                      if (gapMs != null) order.insert(gapAt, gapLaneId);
-                      order
-                        ..insert(to, order.removeAt(from))
-                        ..remove(gapLaneId);
+                      order.insert(to, order.removeAt(from));
                       ref
                           .read(playbackChannelsControllerProvider.notifier)
                           .reorder(order);
                     },
                     children: <Widget>[
-                      for (int i = 0; i < channels.length; i++) ...<Widget>[
-                        if (i == gapAt) ?gapLane,
-                        _Lane(
-                          key: ValueKey<String>(channels[i].id),
-                          position: i + (gapLane != null && i >= gapAt ? 1 : 0),
-                          channel: channels[i],
-                          values: values[channels[i].id]!,
-                          elapsedS: elapsedS,
-                          gapS: gapS,
-                          units: units,
-                          plotHeight: plotHeight,
-                          guide: guide,
-                          playheadS: progress * totalS,
-                          now: laneValueAt(
-                            values[channels[i].id]!,
-                            index,
-                            fraction,
+                      for (int i = 0; i < channels.length; i++)
+                        if (channels[i].id == PlaybackChannel.gapId)
+                          gapLane(i)
+                        else
+                          _Lane(
+                            key: ValueKey<String>(channels[i].id),
+                            position: i,
+                            channel: channels[i],
+                            values: values[channels[i].id]!,
+                            elapsedS: elapsedS,
+                            gapS: gapS,
+                            units: units,
+                            plotHeight: plotHeight,
+                            guide: guide,
+                            playheadS: progress * totalS,
+                            now: laneValueAt(
+                              values[channels[i].id]!,
+                              index,
+                              fraction,
+                            ),
+                            startS: startS,
+                            endS: endS,
+                            onTap: scrubTo,
+                            comparison: comparison,
+                            beside: beside,
+                            range: widget.ranges[channels[i].id],
+                            otherNow: switch ((
+                              otherAt,
+                              comparison?.ghost.values[channels[i].id],
+                            )) {
+                              (
+                                (final int at, final double t),
+                                final List<double?> v,
+                              ) =>
+                                laneValueAt(v, at, t),
+                              _ => null,
+                            },
+                            onDragStart: dragStart,
+                            onDragUpdate: dragUpdate,
                           ),
-                          startS: startS,
-                          endS: endS,
-                          onTap: scrubTo,
-                          comparison: comparison,
-                          beside: beside,
-                          range: widget.ranges[channels[i].id],
-                          otherNow: switch ((
-                            otherAt,
-                            comparison?.ghost.values[channels[i].id],
-                          )) {
-                            (
-                              (final int at, final double t),
-                              final List<double?> v,
-                            ) =>
-                              laneValueAt(v, at, t),
-                            _ => null,
-                          },
-                          onDragStart: dragStart,
-                          onDragUpdate: dragUpdate,
-                        ),
-                      ],
-                      if (channels.length <= gapAt) ?gapLane,
                     ],
                   ),
                 ),
@@ -557,6 +552,7 @@ class _Lane extends StatelessWidget {
 /// where time is being lost and falling green where it is won back.
 class _GapLane extends StatelessWidget {
   const _GapLane({
+    required this.position,
     required this.comparison,
     required this.beside,
     required this.elapsedS,
@@ -572,6 +568,7 @@ class _GapLane extends StatelessWidget {
     super.key,
   });
 
+  final int position;
   final LapComparison comparison;
   final List<_Beside> beside;
   final List<double> elapsedS;
@@ -593,60 +590,68 @@ class _GapLane extends StatelessWidget {
       comparison,
       for (final _Beside b in beside) ?b.of.comparison,
     ]);
-    return _LaneBody(
-      label: context.strings.lapPlaybackGap,
-      reading: TextSpan(
-        text: LapTime.fromMilliseconds(
-          gapMs.round(),
-        ).deltaLabel(const LapTime.zero()),
-        style: AppTypography.numericIn(
-          context,
-          size: _LaneBody.figureSize(guided: guide != null),
-          color: deltaInk(palette, gapMs),
-        ).copyWith(letterSpacing: 0, height: _LaneBody.labelLineHeight),
-        children: <InlineSpan>[
-          TextSpan(
-            text: ' ${context.strings.unitSecondsShort}',
-            style: _LaneBody.labelStyle(
+    return ReorderableDelayedDragStartListener(
+      index: position,
+      child: Semantics(
+        hint: context.strings.playbackMoveChannel(
+          context.strings.lapPlaybackGap,
+        ),
+        child: _LaneBody(
+          label: context.strings.lapPlaybackGap,
+          reading: TextSpan(
+            text: LapTime.fromMilliseconds(
+              gapMs.round(),
+            ).deltaLabel(const LapTime.zero()),
+            style: AppTypography.numericIn(
               context,
-            ).copyWith(color: palette.inkMuted),
+              size: _LaneBody.figureSize(guided: guide != null),
+              color: deltaInk(palette, gapMs),
+            ).copyWith(letterSpacing: 0, height: _LaneBody.labelLineHeight),
+            children: <InlineSpan>[
+              TextSpan(
+                text: ' ${context.strings.unitSecondsShort}',
+                style: _LaneBody.labelStyle(
+                  context,
+                ).copyWith(color: palette.inkMuted),
+              ),
+            ],
           ),
-        ],
-      ),
-      plotHeight: plotHeight,
-      backdrop: guide == null
-          ? null
-          : LaneBackdropPainter.of(
-              context,
-              guide: guide,
-              startS: startS,
-              endS: endS,
-              low: low / 1000,
-              high: high / 1000,
-              signed: true,
-            ),
-      playhead: guide == null
-          ? null
-          : LanePlayheadPainter(
-              share: (playheadS - startS) / (endS - startS),
-              ink: palette.ink,
-              ring: palette.canvas,
-              dots: const <LaneDot>[],
-            ),
-      onTap: onTap,
-      onDragStart: onDragStart,
-      onDragUpdate: onDragUpdate,
-      painter: _GapPainter(
-        comparison: comparison,
-        beside: beside,
-        low: low,
-        high: high,
-        elapsedS: elapsedS,
-        startS: startS,
-        endS: endS,
-        lost: palette.danger,
-        gained: palette.success,
-        level: palette.inkFaint,
+          plotHeight: plotHeight,
+          backdrop: guide == null
+              ? null
+              : LaneBackdropPainter.of(
+                  context,
+                  guide: guide,
+                  startS: startS,
+                  endS: endS,
+                  low: low / 1000,
+                  high: high / 1000,
+                  signed: true,
+                ),
+          playhead: guide == null
+              ? null
+              : LanePlayheadPainter(
+                  share: (playheadS - startS) / (endS - startS),
+                  ink: palette.ink,
+                  ring: palette.canvas,
+                  dots: const <LaneDot>[],
+                ),
+          onTap: onTap,
+          onDragStart: onDragStart,
+          onDragUpdate: onDragUpdate,
+          painter: _GapPainter(
+            comparison: comparison,
+            beside: beside,
+            low: low,
+            high: high,
+            elapsedS: elapsedS,
+            startS: startS,
+            endS: endS,
+            lost: palette.danger,
+            gained: palette.success,
+            level: palette.inkFaint,
+          ),
+        ),
       ),
     );
   }

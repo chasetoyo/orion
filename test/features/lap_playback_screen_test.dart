@@ -12,7 +12,6 @@ import 'package:orion/features/sessions/application/playback_channels_controller
 import 'package:orion/features/sessions/application/playback_view_controller.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/compare_pill.dart';
-import 'package:orion/features/sessions/presentation/widgets/drive_dials.dart';
 import 'package:orion/features/sessions/presentation/widgets/ghost_lap_painter.dart';
 import 'package:orion/features/sessions/presentation/widgets/lane_guide.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_line_painter.dart';
@@ -20,6 +19,7 @@ import 'package:orion/features/sessions/presentation/widgets/lap_shape_view.dart
 import 'package:orion/features/sessions/presentation/widgets/playback_controls.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_drive_view.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_lanes.dart';
+import 'package:orion/features/sessions/presentation/widgets/race_dash.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -519,11 +519,18 @@ void main() {
             view.rival!.lap.line.lengthM,
         closeTo(0.5, 0.01),
       );
-      // The other lap's speed is said once on the dial, and once under it.
-      final String other = tester
-          .widget<SpeedDial>(find.byType(SpeedDial))
-          .otherSpeed!;
-      expect(find.text('vs $other'), findsNWidgets(2));
+      // The other lap's speed is on the dash, and again under its preset.
+      final RaceDash dash = tester.widget<RaceDash>(find.byType(RaceDash));
+      final String other = dash.speed.other!;
+      expect(
+        find.descendant(
+          of: find.byKey(RaceDash.speedKey),
+          matching: find.text(other),
+        ),
+        findsOneWidget,
+      );
+      expect(dash.load?.other, view.rival!.lap.loadAt(view.rival!.seconds));
+      expect(find.text('vs $other'), findsOneWidget);
     });
 
     testWidgets('colours the graphs by the time lost and gained', (
@@ -537,15 +544,6 @@ void main() {
 
       expect(find.text('Lost'), findsOneWidget);
       expect(find.text('Gained'), findsOneWidget);
-      // Under the top graph: where, and then what it cost.
-      expect(
-        tester.getTopLeft(find.text('Gap')).dy,
-        greaterThan(tester.getTopLeft(find.text('Speed')).dy),
-      );
-      expect(
-        tester.getTopLeft(find.text('Gap')).dy,
-        lessThan(tester.getTopLeft(find.text('Lat G')).dy),
-      );
       // Lap 1 takes twice as long, so it is losing time all the way round.
       expect(
         tester
@@ -554,6 +552,51 @@ void main() {
             .map((LapInk ink) => ink.color),
         everyElement(tester.element(find.byType(LapShapeView)).palette.danger),
       );
+    });
+
+    testWidgets('the gap is a graph like any other, off until picked', (
+      WidgetTester tester,
+    ) async {
+      await seedGhosts();
+      await openSheet(tester);
+      await tester.tap(lapRow('Lap 2'));
+      await tester.pumpAndSettle();
+      await showGraphs(tester);
+      List<String> graphs() => <String>[
+        for (final PlaybackChannel c
+            in tester
+                .widget<PlaybackLanes>(find.byType(PlaybackLanes))
+                .channels)
+          c.id,
+      ];
+      expect(find.text('Gap'), findsNothing);
+
+      Future<void> toggle(String name) async {
+        final Finder row = find.descendant(
+          of: find.byType(RlSheet),
+          matching: find.text(name),
+        );
+        await tester.ensureVisible(row);
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+      }
+
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      // It takes one of the three places.
+      await toggle('Lat G');
+      await toggle('Gap');
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gap'), findsOneWidget);
+      expect(graphs().last, PlaybackChannel.gapId);
+
+      // A preset takes it down again.
+      await tester.tap(find.text('Turns'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gap'), findsNothing);
+      expect(graphs(), isNot(contains(PlaybackChannel.gapId)));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('stays while the lap is switched', (WidgetTester tester) async {
@@ -991,50 +1034,25 @@ void main() {
       await tester.pump();
     }
 
-    Future<void> tap(WidgetTester tester, String label) async {
-      await tester.tap(find.bySemanticsLabel(label));
-      await tester.pump();
-      await tester.pump();
-    }
-
     double progress(WidgetTester tester) =>
         tester.widget<RlScrubber>(find.byType(RlScrubber)).progress;
-    bool enabled(WidgetTester tester, IconData icon) =>
-        tester
-            .widget<RlIconButton>(
-              find.ancestor(
-                of: find.byIcon(icon),
-                matching: find.byType(RlIconButton),
-              ),
-            )
-            .onPressed !=
-        null;
     final Finder playing = find.byIcon(Icons.pause_rounded);
 
-    testWidgets('the buttons go forward and back, and stop at the ends', (
+    testWidgets('another lap starts from its beginning, paused or playing', (
       WidgetTester tester,
     ) async {
       await open(tester);
-      expect(enabled(tester, Icons.skip_previous_rounded), isFalse);
       await tester.pump(const Duration(seconds: 4));
+      await tester.tap(playing);
+      await tester.pumpAndSettle();
+      expect(progress(tester), greaterThan(0));
 
-      await tap(tester, 'Next lap');
+      await chooseLap(tester, 'Lap 1', 'Lap 2');
+      await tester.pumpAndSettle();
       expect(find.text('Lap 2'), findsOneWidget);
       expect(progress(tester), 0);
-      expect(playing, findsOneWidget);
-      await tap(tester, 'Next lap');
-      expect(find.text('Lap 3'), findsOneWidget);
-      // Lap 4 has nothing to play, and lap 5 is the in lap.
-      expect(enabled(tester, Icons.skip_next_rounded), isFalse);
-
-      await tester.tap(playing);
-      await tester.pump(const Duration(seconds: 1));
-      await tap(tester, 'Previous lap');
-      expect(find.text('Lap 2'), findsOneWidget);
       // Paused stays paused.
       expect(playing, findsNothing);
-      await tap(tester, 'Previous lap');
-      expect(find.text('Lap 1'), findsOneWidget);
     });
 
     testWidgets('a finished lap runs into the next, up to the last', (
@@ -1103,9 +1121,11 @@ void main() {
         RegExp('Compared with Lap 2'),
       );
       expect(compared, findsOneWidget);
-      await tap(tester, 'Next lap');
+      await chooseLap(tester, 'Lap 1', 'Lap 2');
+      await tester.pumpAndSettle();
       expect(compared, findsNothing);
-      await tap(tester, 'Next lap');
+      await chooseLap(tester, 'Lap 2', 'Lap 3');
+      await tester.pumpAndSettle();
       expect(
         find.bySemanticsLabel(RegExp('Lap 3.*Choose another lap')),
         findsOneWidget,
@@ -1209,22 +1229,16 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.byType(PlaybackDriveView), findsOneWidget);
-      final SpeedDial dial = tester.widget<SpeedDial>(find.byType(SpeedDial));
-      expect(dial.rpm, greaterThanOrEqualTo(3200));
-      // The revs stand alone, with no scale figures beside them.
-      expect(
-        tester
-            .widgetList<Text>(
-              find.descendant(
-                of: find.byType(SpeedDial),
-                matching: find.byType(Text),
-              ),
-            )
-            .map((Text t) => t.data),
-        <Object>[dial.speed, dial.unit, matches(r'^\d,\d{3}$'), 'rpm'],
-      );
-      // Of the next thousand past the 5,400 it reached.
-      expect(dial.share, closeTo(dial.rpm! / 6000, 0.001));
+      final ({RevBars bars, DashReading reading}) revs = tester
+          .widget<RaceDash>(find.byType(RaceDash))
+          .revs!;
+      final int rpm = int.parse(revs.reading.value.replaceAll(',', ''));
+      expect(rpm, greaterThanOrEqualTo(3200));
+      expect(revs.bars.at.round(), rpm);
+      expect(revs.bars.top, 5400);
+      // One lap has one figure for each, and no mark on the bars.
+      expect(revs.reading.other, isNull);
+      expect(revs.bars.other, isNull);
 
       await showGraphs(tester);
       await tester.pumpWidget(const SizedBox());
@@ -1246,7 +1260,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(tester.takeException(), isNull);
-      expect(tester.widget<SpeedDial>(find.byType(SpeedDial)).rpm, isNull);
+      expect(find.byKey(RaceDash.revsKey), findsNothing);
       expect(find.byType(GMeter), findsNothing);
       // Under the presets, even though the dial has it too.
       expect(find.text('Speed'), findsOneWidget);
@@ -1270,7 +1284,7 @@ void main() {
           (Widget w) => w is Semantics && w.properties.label == 'Lap time',
         ),
       );
-      final Rect dial = tester.getRect(find.byType(SpeedDial));
+      final Rect dial = tester.getRect(find.byType(RaceDash));
       expect(time.bottom, lessThan(dial.top));
     });
 
@@ -1412,6 +1426,28 @@ void main() {
             .first,
       );
       expect(scroll.position.maxScrollExtent, 0);
+    });
+
+    testWidgets('a bar shows when the graphs scroll', (
+      WidgetTester tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(375, 540));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await seedWithObd(tester);
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+      await prefs.setString(playbackChannelsKey, '["speed","accelX","accelY"]');
+      await tester.pumpWidget(host(prefs: prefs));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await showGraphs(tester);
+
+      final Finder bar = find.descendant(
+        of: find.byType(RlScrollCue),
+        matching: find.byType(RawScrollbar),
+      );
+      final RawScrollbar shown = tester.widget<RawScrollbar>(bar);
+      expect(shown.thumbVisibility, isTrue);
+      expect(shown.controller!.position.maxScrollExtent, greaterThan(0));
     });
 
     testWidgets('a tap on a graph moves the car there', (

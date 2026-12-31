@@ -1465,18 +1465,6 @@ abstract class AppStrings {
   /// **'Pause'**
   String get lapPlaybackPause;
 
-  /// No description provided for @lapPlaybackPreviousLap.
-  ///
-  /// In en, this message translates to:
-  /// **'Previous lap'**
-  String get lapPlaybackPreviousLap;
-
-  /// No description provided for @lapPlaybackNextLap.
-  ///
-  /// In en, this message translates to:
-  /// **'Next lap'**
-  String get lapPlaybackNextLap;
-
   /// No description provided for @lapPlaybackGap.
   ///
   /// In en, this message translates to:
@@ -1615,11 +1603,11 @@ abstract class AppStrings {
   /// **'Speed'**
   String get driveSpeedDial;
 
-  /// No description provided for @driveSpeedRpmDial.
+  /// No description provided for @driveRevDial.
   ///
   /// In en, this message translates to:
-  /// **'Speed and RPM'**
-  String get driveSpeedRpmDial;
+  /// **'RPM'**
+  String get driveRevDial;
 
   /// No description provided for @driveGMeter.
   ///
@@ -1740,12 +1728,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Show the map'**
   String get playbackMapToggle;
-
-  /// No description provided for @scrollForMore.
-  ///
-  /// In en, this message translates to:
-  /// **'Scroll for more'**
-  String get scrollForMore;
 
   /// No description provided for @compareLapOn.
   ///

@@ -117,9 +117,6 @@ class LapPlaybackScreen extends ConsumerStatefulWidget {
 /// How far before a turn's slowest point a jump to it lands.
 const double _turnLeadM = 45;
 
-/// How far either side of a turn's slowest point its band on a graph runs.
-const double _turnBandM = 40;
-
 /// How much of the lap the Graphs tab shows zoomed in: a turn, the way into it
 /// and the way out, on a long track or a short one.
 const double _closeShare = 1 / 6;
@@ -258,14 +255,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   LapKey _keyOf(PlaybackLap lap) =>
       (sessionId: widget.sessionId, lapNumber: lap.lapNumber);
 
-  /// Swaps the lap in place, from its start. A running replay runs on, and a
-  /// paused one stays paused, unless [play] says which. With [rolledS] the car
-  /// drove there, and is already that far in.
-  void _showLap(int lapNumber, {bool? play, double? rolledS}) {
+  /// Swaps the lap in place, from its start, running if [play]. With [rolledS]
+  /// the car drove there, and is already that far in.
+  void _showLap(int lapNumber, {required bool play, double? rolledS}) {
     final AnimationController? old = _controller;
     setState(() {
       // No controller yet: the lap before this one was still loading.
-      _autoPlay = play ?? (old == null ? _autoPlay : _playing);
+      _autoPlay = play;
       _afterGlide = null;
       _lapNumber = lapNumber;
       _controller = null;
@@ -280,13 +276,11 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) => old?.dispose());
   }
 
-  /// The lap [step] places along from this one, or null at either end.
-  int? _lapBeside(int step) {
-    final List<int> laps = ref.read(playableLapsProvider(widget.sessionId));
-    return step < 0
-        ? laps.where((int n) => n < _lapNumber).lastOrNull
-        : laps.where((int n) => n > _lapNumber).firstOrNull;
-  }
+  /// The lap after this one, or null at the last.
+  int? get _nextLap => ref
+      .read(playableLapsProvider(widget.sessionId))
+      .where((int n) => n > _lapNumber)
+      .firstOrNull;
 
   /// Runs the replay from where it stands, and on into the next lap.
   void _play() {
@@ -299,7 +293,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     _overrunS = 0;
     controller.forward().then((_) {
       if (!mounted || controller != _controller) return;
-      final int? next = _lapBeside(1);
+      final int? next = _nextLap;
       if (next == null) return;
       _prepareNext();
       final bool rolls = _lap?.rollsInto(_ready[next]) ?? false;
@@ -337,13 +331,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   static const double _mostOverrunS = 0.05;
 
   PlaybackLap? get _nextReady {
-    final int? next = _lapBeside(1);
+    final int? next = _nextLap;
     return next == null ? null : _ready[next];
   }
 
   /// Works out the next lap while there is time to. Whether it did.
   bool _prepareNext() {
-    final int? next = _lapBeside(1);
+    final int? next = _nextLap;
     if (next == null || _ready.containsKey(next)) return false;
     return _work(next) != null;
   }
@@ -382,7 +376,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   /// The replay ends with the lap when another follows it: waiting at the line
   /// for a slower ghost would stop the car between the two.
   Duration _replayTime(Duration ghostTime) =>
-      _lapBeside(1) == null && ghostTime > _lapTime ? ghostTime : _lapTime;
+      _nextLap == null && ghostTime > _lapTime ? ghostTime : _lapTime;
 
   /// Changes how fast or how long the replay runs, without stopping it.
   void _setRate(AnimationController controller) {
@@ -553,30 +547,40 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   }
 
   void _showPreset(PlaybackPreset preset) {
-    ref.read(playbackChannelsControllerProvider.notifier).show(<String>[
-      for (final PlaybackChannel c in preset.resolve(_available)) c.id,
-    ], _available);
+    ref
+        .read(playbackChannelsControllerProvider.notifier)
+        .show(
+          <String>[
+            for (final PlaybackChannel c in preset.resolve(_available)) c.id,
+          ],
+          // Named even when there is no gap to plot, so that a preset takes it
+          // down rather than keeping it for the next comparison.
+          <PlaybackChannel>[..._available, PlaybackChannel.gap],
+        );
   }
 
   /// Puts the driver's own graphs up, and opens the list to change them.
-  Future<void> _pickGraphs(List<PlaybackChannel> shown) async {
+  Future<void> _pickGraphs(
+    List<PlaybackChannel> shown,
+    List<PlaybackChannel> offered,
+  ) async {
     final PlaybackChannelsController controller = ref.read(
       playbackChannelsControllerProvider.notifier,
     );
     final List<String> own = <String>[
       for (final String id in controller.custom)
-        if (_available.any((PlaybackChannel c) => c.id == id)) id,
+        if (offered.any((PlaybackChannel c) => c.id == id)) id,
     ];
     final List<String> picks = own.isEmpty
         ? <String>[for (final PlaybackChannel c in shown) c.id]
         : own;
-    await controller.show(picks, _available);
+    await controller.show(picks, offered);
     if (!mounted) return;
     await showPlaybackGraphSheet(
       context: context,
-      available: _available,
+      available: offered,
       picks: picks,
-      onChanged: (List<String> next) => controller.showCustom(next, _available),
+      onChanged: (List<String> next) => controller.showCustom(next, offered),
     );
   }
 
@@ -1035,10 +1039,14 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       for (final PlaybackPreset preset in PlaybackPreset.forLap)
         if (preset.resolve(_available).isNotEmpty) preset,
     ];
+    final List<PlaybackChannel> offered = <PlaybackChannel>[
+      ..._available,
+      if (ghost != null) PlaybackChannel.gap,
+    ];
     final List<PlaybackChannel> selected =
         !ref.watch(playbackGraphsChosenProvider) && presets.isNotEmpty
         ? presets.first.resolve(_available)
-        : shownChannels(chosen, _available);
+        : shownChannels(chosen, offered);
     final PlaybackPreset? preset = presets
         .where(
           (PlaybackPreset p) =>
@@ -1062,11 +1070,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       double fromS,
     ) => <LaneTurn>[
       for (final LapTurn turn in turns)
-        (
-          number: turn.number,
-          fromS: fromS + _secondsAt(turn.apexM - _turnBandM, lap),
-          toS: fromS + _secondsAt(turn.apexM + _turnBandM, lap),
-        ),
+        (number: turn.number, atS: fromS + _secondsAt(turn.apexM, lap)),
     ];
     final LaneGuide guide = LaneGuide(
       turns: laneTurnsOf(here, turns, 0),
@@ -1156,10 +1160,8 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     LapTurn numbered(int number) =>
         turns.firstWhere((LapTurn t) => t.number == number);
 
-    // Watched, so that the buttons wake when the laps arrive.
+    // Watched, so that it is there to read when this lap runs into the next.
     ref.watch(playableLapsProvider(widget.sessionId));
-    final int? previousLap = _lapBeside(-1);
-    final int? nextLap = _lapBeside(1);
 
     final DriveLap? drive = here.drive?.between(before?.drive, after?.drive);
     final DriveLap? ghostDrive = ghost == null ? null : _driveOf(ghost);
@@ -1167,7 +1169,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       presets: presets,
       selected: preset,
       onPreset: _showPreset,
-      onCustom: () => _pickGraphs(selected),
+      onCustom: () => _pickGraphs(selected, offered),
     );
 
     return AnimatedBuilder(
@@ -1332,7 +1334,11 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                           ),
                     units: units,
                     presets: presetBar,
-                    graphs: selected,
+                    // The gap is already beside the clock there.
+                    graphs: <PlaybackChannel>[
+                      for (final PlaybackChannel c in selected)
+                        if (c.id != PlaybackChannel.gapId) c,
+                    ],
                     inks: inks,
                   ),
                   PlaybackTab.line => PlaybackLineView(
@@ -1474,7 +1480,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                     following: _zoom.isForwardOrCompleted,
                     onFollowing: _zoomIn,
                     presets: presetBar,
-                    laneCount: selected.length + (ghost == null ? 0 : 1),
+                    laneCount: selected.length,
                     splits:
                         ghost == null || ghostKey == null || ghostName == null
                         ? null
@@ -1522,12 +1528,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                 ),
                 child: Row(
                   children: <Widget>[
-                    _LapStepButton(
-                      icon: Icons.skip_previous_rounded,
-                      semanticLabel: strings.lapPlaybackPreviousLap,
-                      lapNumber: previousLap,
-                      onLap: _showLap,
-                    ),
                     RlIconButton(
                       icon: Icon(
                         _playing
@@ -1540,13 +1540,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                           : strings.lapPlaybackPlay,
                       onPressed: _togglePlayback,
                     ),
-                    _LapStepButton(
-                      icon: Icons.skip_next_rounded,
-                      semanticLabel: strings.lapPlaybackNextLap,
-                      lapNumber: nextLap,
-                      onLap: _showLap,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
+                    const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: RlScrubber(
                         progress: controller.value,
@@ -1661,35 +1655,6 @@ typedef _MapLine = ({
 });
 
 /// Goes to the lap before or after. Dimmed when there is none.
-class _LapStepButton extends StatelessWidget {
-  const _LapStepButton({
-    required this.icon,
-    required this.semanticLabel,
-    required this.lapNumber,
-    required this.onLap,
-  });
-
-  final IconData icon;
-  final String semanticLabel;
-  final int? lapNumber;
-  final ValueChanged<int> onLap;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    final int? lapNumber = this.lapNumber;
-    return RlIconButton.plain(
-      icon: Icon(
-        icon,
-        size: 26,
-        color: lapNumber == null ? palette.inkFaint : palette.ink,
-      ),
-      semanticLabel: semanticLabel,
-      onPressed: lapNumber == null ? null : () => onLap(lapNumber),
-    );
-  }
-}
-
 /// The time into the lap, and the gap to the other lap when there is one.
 class _Clock extends StatelessWidget {
   const _Clock({required this.elapsedS, required this.gapMs});

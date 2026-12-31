@@ -141,6 +141,17 @@ class PlaybackChannel {
   static const String lateralGId = 'accelY';
   static const String altitudeId = 'altitudeM';
   static const String verticalGId = 'accelZ';
+  static const String gapId = 'gap';
+
+  /// The time between two laps, which is picked and stacked like a channel
+  /// but belongs to neither lap. Only offered while two are compared.
+  static const PlaybackChannel gap = PlaybackChannel(
+    id: gapId,
+    label: 'Gap',
+    unit: 's',
+    isBuiltIn: true,
+    decimals: 2,
+  );
 
   /// Recorded on every session, with or without an adapter, so a lap driven
   /// before any OBD work still has something worth plotting.
