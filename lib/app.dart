@@ -8,6 +8,7 @@ import 'core/theme/theme_controller.dart';
 import 'features/auth/presentation/auth_gate.dart';
 import 'features/shell/application/reported_user.dart';
 import 'features/shell/application/screen_reporter.dart';
+import 'features/shell/presentation/session_replay_host.dart';
 import 'features/splash/splash_overlay.dart';
 import 'l10n/generated/app_strings.dart';
 
@@ -60,7 +61,9 @@ class OrionApp extends ConsumerWidget {
       // splash's light status icons would stay on over a light page.
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: Theme.of(context).appBarTheme.systemOverlayStyle!,
-        child: SplashOverlay(child: child ?? const SizedBox.shrink()),
+        child: SessionReplayHost(
+          child: SplashOverlay(child: child ?? const SizedBox.shrink()),
+        ),
       ),
     );
   }

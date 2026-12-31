@@ -5,10 +5,11 @@ import '../../../services/analytics/analytics.dart';
 import '../../../services/analytics/analytics_providers.dart';
 import '../../../services/auth/auth_providers.dart';
 import '../../../services/auth/auth_user.dart';
+import '../../../services/session_replay/session_replay.dart';
 import '../../auth/application/just_verified_controller.dart';
 import '../shell_tab.dart';
 
-/// Tells analytics which screen the driver is on.
+/// Tells analytics, and the session replay, which screen the driver is on.
 ///
 /// A pushed screen is named by its route's settings. The bottom of the stack is
 /// `AuthGate`, one route that shows several screens, so [homeScreenNameProvider]
@@ -17,9 +18,10 @@ import '../shell_tab.dart';
 /// Sheets and menus aren't screens: closing one doesn't count the screen under
 /// it again.
 class ScreenReporter extends NavigatorObserver {
-  ScreenReporter(this._analytics);
+  ScreenReporter(this._analytics, [this._replay]);
 
   final Analytics _analytics;
+  final SessionReplay? _replay;
   final List<Route<dynamic>> _screens = <Route<dynamic>>[];
   String? _home;
 
@@ -61,7 +63,9 @@ class ScreenReporter extends NavigatorObserver {
     final String? name = _screens.length <= 1
         ? _home
         : _screens.last.settings.name;
-    if (name != null) _analytics.showScreen(name);
+    if (name == null) return;
+    _analytics.showScreen(name);
+    _replay?.showScreen(name);
   }
 }
 
@@ -85,6 +89,7 @@ final Provider<ScreenReporter> screenReporterProvider =
     Provider<ScreenReporter>((Ref ref) {
       final ScreenReporter reporter = ScreenReporter(
         ref.watch(analyticsProvider),
+        ref.watch(sessionReplayProvider),
       );
       ref.listen<String?>(
         homeScreenNameProvider,

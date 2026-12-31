@@ -307,6 +307,7 @@ void main() {
           receiveTimeout: config.receiveTimeout,
           firebaseAuthEmulatorHost: config.firebaseAuthEmulatorHost,
           mapboxToken: config.mapboxToken,
+          clarityProjectId: '',
         ),
       ),
     ]);
