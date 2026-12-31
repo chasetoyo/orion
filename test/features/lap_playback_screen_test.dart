@@ -1211,8 +1211,19 @@ void main() {
       expect(find.byType(PlaybackDriveView), findsOneWidget);
       final SpeedDial dial = tester.widget<SpeedDial>(find.byType(SpeedDial));
       expect(dial.rpm, greaterThanOrEqualTo(3200));
-      // The next thousand past the 5,400 it reached.
-      expect(dial.top, 6);
+      // The revs stand alone, with no scale figures beside them.
+      expect(
+        tester
+            .widgetList<Text>(
+              find.descendant(
+                of: find.byType(SpeedDial),
+                matching: find.byType(Text),
+              ),
+            )
+            .map((Text t) => t.data),
+        <Object>[dial.speed, dial.unit, matches(r'^\d,\d{3}$'), 'rpm'],
+      );
+      // Of the next thousand past the 5,400 it reached.
       expect(dial.share, closeTo(dial.rpm! / 6000, 0.001));
 
       await showGraphs(tester);
