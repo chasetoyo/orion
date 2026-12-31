@@ -211,7 +211,6 @@ class PlaybackDriveView extends StatelessWidget {
       unit: speed.unitFor(units),
       share:
           (revs == null ? speed.displayValue(mph ?? 0, units) : rpm ?? 0) / top,
-      top: revs == null ? top : top ~/ 1000,
       rpm: rpm,
       otherSpeed: rival == null
           ? null

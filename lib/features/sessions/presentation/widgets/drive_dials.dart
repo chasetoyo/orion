@@ -16,13 +16,12 @@ import '../../application/lap_analysis.dart';
 ///
 /// One lap's only, in one colour: a second arc for the compared lap made it a
 /// puzzle. There is no red end on it, because nothing recorded says where this
-/// engine's is.
+/// engine's is, and no scale, because figures at its ends ran into the revs.
 class SpeedDial extends StatelessWidget {
   const SpeedDial({
     required this.speed,
     required this.unit,
     required this.share,
-    required this.top,
     this.rpm,
     this.otherSpeed,
     super.key,
@@ -33,9 +32,6 @@ class SpeedDial extends StatelessWidget {
 
   /// How far round the arc is, 0 to 1.
   final double share;
-
-  /// What the end of the arc stands for: thousands of revs, or a speed.
-  final int top;
 
   /// Null leaves the revs out.
   final double? rpm;
@@ -60,13 +56,29 @@ class SpeedDial extends StatelessWidget {
       semanticLabel: rpm == null
           ? context.strings.driveSpeedDial
           : context.strings.driveSpeedRpmDial,
-      figure: rpm == null
+      foot: rpm == null
           ? null
-          : (
-              NumberFormat.decimalPattern(
-                context.strings.localeName,
-              ).format(rpm.round()),
-              context.strings.unitRpmShort,
+          : FractionallySizedBox(
+              widthFactor: 0.56,
+              heightFactor: 0.32,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      NumberFormat.decimalPattern(
+                        context.strings.localeName,
+                      ).format(rpm.round()),
+                      style: AppTypography.numeric(
+                        size: 24,
+                        color: palette.ink,
+                      ).copyWith(height: 1.1),
+                    ),
+                    Text(context.strings.unitRpmShort, style: small),
+                  ],
+                ),
+              ),
             ),
       child: CustomPaint(
         painter: _ArcPainter(
@@ -77,17 +89,13 @@ class SpeedDial extends StatelessWidget {
         child: Stack(
           children: <Widget>[
             Align(
-              alignment: const Alignment(-0.68, 1),
-              child: _end('0', small),
-            ),
-            Align(
-              alignment: const Alignment(0.68, 1),
-              child: _end('$top', small),
-            ),
-            Center(
+              // Raised to leave the revs a place of their own.
+              alignment: rpm == null
+                  ? Alignment.center
+                  : const Alignment(0, -0.6),
               child: FractionallySizedBox(
                 widthFactor: 0.64,
-                heightFactor: 0.62,
+                heightFactor: rpm == null ? 0.62 : 0.5,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Column(
@@ -100,12 +108,20 @@ class SpeedDial extends StatelessWidget {
                           color: palette.ink,
                         ).copyWith(height: 1.05),
                       ),
-                      Text(unit, style: small),
-                      if (otherSpeed != null)
-                        Text(
-                          context.strings.driveVersus(otherSpeed),
-                          style: small?.copyWith(fontWeight: FontWeight.w600),
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: AppSpacing.xs,
+                        children: <Widget>[
+                          Text(unit, style: small),
+                          if (otherSpeed != null)
+                            Text(
+                              context.strings.driveVersus(otherSpeed),
+                              style: small?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -116,15 +132,6 @@ class SpeedDial extends StatelessWidget {
       ),
     );
   }
-
-  static Widget _end(String text, TextStyle? style) => FractionallySizedBox(
-    widthFactor: 0.2,
-    heightFactor: 0.13,
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text(text, style: style),
-    ),
-  );
 }
 
 /// The load on the car, forward at the top as on the grip plot: where it is
@@ -148,10 +155,19 @@ class GMeter extends StatelessWidget {
     final AppStrings strings = context.strings;
     return _Dial(
       semanticLabel: strings.driveGMeter,
-      figure: (
-        lap.loadAt(seconds)?.distance.toStringAsFixed(2) ??
-            strings.gpsValueUnknown,
-        strings.unitGShort,
+      foot: FractionallySizedBox(
+        widthFactor: 0.5,
+        heightFactor: 0.17,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: _Figure(
+            value:
+                lap.loadAt(seconds)?.distance.toStringAsFixed(2) ??
+                strings.gpsValueUnknown,
+            unit: strings.unitGShort,
+            size: 18,
+          ),
+        ),
       ),
       child: CustomPaint(
         painter: _GPainter(
@@ -165,17 +181,17 @@ class GMeter extends StatelessWidget {
   }
 }
 
-/// A square instrument laid over the road, with its [figure] and unit in the
-/// gap at the foot of it.
+/// A square instrument laid over the road, with its figure in the gap at
+/// the [foot] of it.
 class _Dial extends StatelessWidget {
   const _Dial({
     required this.semanticLabel,
-    required this.figure,
+    required this.foot,
     required this.child,
   });
 
   final String semanticLabel;
-  final (String, String)? figure;
+  final Widget? foot;
   final Widget child;
 
   @override
@@ -196,18 +212,8 @@ class _Dial extends StatelessWidget {
             fit: StackFit.expand,
             children: <Widget>[
               child,
-              if (figure case (final String value, final String unit))
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: FractionallySizedBox(
-                    widthFactor: 0.46,
-                    heightFactor: 0.13,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: _Figure(value: value, unit: unit, size: 14),
-                    ),
-                  ),
-                ),
+              if (foot case final Widget foot)
+                Align(alignment: Alignment.bottomCenter, child: foot),
             ],
           ),
         ),
