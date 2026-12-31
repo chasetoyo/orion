@@ -206,6 +206,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a RaceBox with no fix yet already shows its charge', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const ReadySlot(
+          kind: ReadySlotKind.gps,
+          state: ReadySlotState.acquiring,
+          type: ApiDeviceType.raceBoxMini,
+          deviceName: 'RaceBox Mini 3241059358',
+          hardwareId: 'rb-1',
+          battery: DeviceBattery(percent: 87, isCharging: false),
+        ),
+      ),
+    );
+    // Not pumpAndSettle: the ring keeps turning.
+    await tester.pump();
+
+    expect(find.textContaining('87'), findsOneWidget);
+    expect(find.textContaining('No GPS fix yet'), findsOneWidget);
+  });
+
   testWidgets('a blocked slot names the hardware and says why', (
     WidgetTester tester,
   ) async {
@@ -218,6 +240,7 @@ void main() {
           deviceName: 'RaceBox Mini 3241059358',
           hardwareId: 'rb-1',
           blocker: ReadyBlocker.bluetoothOff,
+          battery: DeviceBattery(percent: 87, isCharging: false),
         ),
       ),
     );
