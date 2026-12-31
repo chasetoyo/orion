@@ -75,6 +75,7 @@ const AppConfig _config = AppConfig(
   receiveTimeout: Duration(seconds: 1),
   firebaseAuthEmulatorHost: '',
   mapboxToken: '',
+  clarityProjectId: '',
 );
 
 /// The production client, with the network swapped for [adapter].

@@ -5,5 +5,8 @@
   "API_BASE_URL": "https://<your-perseus-host>",
 
   "//MAPBOX_TOKEN": "Public Mapbox token (pk.) for satellite replays. Leave empty to use OpenStreetMap. Never a secret (sk.) token: it ships in the app.",
-  "MAPBOX_TOKEN": ""
+  "MAPBOX_TOKEN": "",
+
+  "//CLARITY_PROJECT_ID": "Microsoft Clarity project ID, from the project's Settings page. Leave empty to record nothing.",
+  "CLARITY_PROJECT_ID": ""
 }

@@ -1,6 +1,7 @@
 # Crash reports and analytics
 
-Firebase Crashlytics and Google Analytics, both in the `perseus-b1d4c` project.
+Firebase Crashlytics and Google Analytics, both in the `perseus-b1d4c` project,
+and Microsoft Clarity.
 
 ## When it reports
 
@@ -33,6 +34,29 @@ Analytics runs without the advertising ID: `fastlane beta` sets
 `FIREBASE_ANALYTICS_WITHOUT_ADID`, and the Android manifest removes the
 permission.
 
+## Recordings of screens and taps
+
+Microsoft Clarity records what drivers see and tap, for replays and heatmaps.
+Like the rest it runs only in a release build with a prod config, and only when
+`CLARITY_PROJECT_ID` is set. Recordings carry the same screen names as analytics
+and the account's Firebase id.
+
+* **Off while driving.** `SessionReplayHost` pauses it from the getting-ready
+  screen until the drive has stopped. Paused, all that is left is a check once a
+  second.
+* **Everything is hidden unless listed.** The whole app is under
+  `HiddenInReplay`: text becomes dots, and photos and maps become blank boxes.
+  Only the app's own words are readable, through `ShownInReplay`: buttons, tabs,
+  field labels, menu cards and error messages. Never put it around something a
+  driver typed or did.
+* **Cost.** It redraws the screen into a list of commands at most once a second,
+  and only when something changed. In a debug build on a desktop that took 0.3
+  to 0.7 ms a time for Settings, sign-in and a session summary. Sending is extra,
+  and battery use hasn't been measured on a phone.
+* It sends over Wi-Fi only unless the Clarity project allows mobile data, and
+  doesn't start on a phone that is offline at launch.
+* No advertising ID.
+
 ## Readable stack traces
 
 * **Dart:** nothing to do while builds don't use `--obfuscate`.
@@ -47,4 +71,5 @@ permission.
   (see [ci-cd.md](ci-cd.md)).
 * Declare crash data, usage data and the user id in App Store Connect's privacy
   section and in Play's data safety form.
-* Say so in the privacy policy. `LegalLinks` still points at a placeholder.
+* Say so in the privacy policy, and name Microsoft Clarity and its
+  recordings. `LegalLinks` still points at a placeholder.

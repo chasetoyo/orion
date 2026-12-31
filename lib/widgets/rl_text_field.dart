@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
+import '../services/session_replay/replay_masks.dart';
 
 /// A text input with the label set above the field rather than floating inside
 /// it, a filled body and a hairline that turns accent on focus and danger on
@@ -80,7 +81,9 @@ class _RlTextFieldState extends State<RlTextField> {
       children: <Widget>[
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-          child: Text(widget.label, style: context.typography.labelMedium),
+          child: ShownInReplay(
+            child: Text(widget.label, style: context.typography.labelMedium),
+          ),
         ),
         const SizedBox(height: AppSpacing.sm),
         AnimatedContainer(
@@ -151,10 +154,12 @@ class _RlTextFieldState extends State<RlTextField> {
                     AppSpacing.xs,
                     0,
                   ),
-                  child: Text(
-                    widget.errorText!,
-                    style: context.typography.bodySmall?.copyWith(
-                      color: palette.destructive,
+                  child: ShownInReplay(
+                    child: Text(
+                      widget.errorText!,
+                      style: context.typography.bodySmall?.copyWith(
+                        color: palette.destructive,
+                      ),
                     ),
                   ),
                 )

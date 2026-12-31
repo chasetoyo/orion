@@ -6,6 +6,7 @@ import '../core/theme/app_haptics.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
+import '../services/session_replay/replay_masks.dart';
 import 'rl_glass.dart';
 import 'rl_glyph.dart';
 
@@ -192,10 +193,12 @@ class _Tab extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ) ??
                   const TextStyle(),
-              child: Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              child: ShownInReplay(
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ],
