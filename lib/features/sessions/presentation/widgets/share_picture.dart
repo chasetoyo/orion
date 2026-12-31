@@ -8,6 +8,7 @@ import '../../../../core/theme/share_picture_palette.dart';
 import '../../../../core/units/geo_point.dart';
 import '../../../../core/units/track_projection.dart';
 import '../../../../services/database/stored_track.dart';
+import '../../../../widgets/rl_logo.dart';
 import '../../../tracks/presentation/widgets/track_layout_geometry.dart';
 import '../../../tracks/presentation/widgets/track_layout_mark.dart';
 import '../../application/share_picture_content.dart';
@@ -79,12 +80,24 @@ class SharePicture extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: context.typography.titleLarge?.copyWith(color: colors.ink),
             ),
-            if (content.subtitle.isNotEmpty)
-              Text(
-                content.subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: small,
+            if (!tall || content.subtitle.isNotEmpty)
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      content.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: small,
+                    ),
+                  ),
+                  // Beside the date, not the title: a long track name needs the
+                  // whole width.
+                  if (!tall) ...<Widget>[
+                    const SizedBox(width: AppSpacing.md),
+                    _Brand(colors: colors),
+                  ],
+                ],
               ),
             Expanded(
               child: Padding(
@@ -138,17 +151,46 @@ class SharePicture extends StatelessWidget {
             ],
             if (tall) ...<Widget>[
               const SizedBox(height: AppSpacing.lg),
-              Text(
-                context.strings.appName,
-                style: small.copyWith(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              _Brand(colors: colors),
             ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Whose picture this is. In the muted ink throughout, so it never competes
+/// with the lap.
+class _Brand extends StatelessWidget {
+  const _Brand({required this.colors});
+
+  final SharePicturePalette colors;
+
+  static const double _markSize = 16;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        RlLogoMark(
+          size: _markSize,
+          color: colors.inkMuted,
+          starColor: colors.inkMuted,
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Text(
+          // Lowercase, as in [RlWordmark].
+          context.strings.appName.toLowerCase(),
+          style: TextStyle(
+            fontSize: 14,
+            height: 1.35,
+            fontWeight: FontWeight.w700,
+            color: colors.inkMuted,
+          ),
+        ),
+      ],
     );
   }
 }

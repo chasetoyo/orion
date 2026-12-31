@@ -133,6 +133,7 @@ void main() {
         '118 mph',
         '76',
         'Driver score',
+        'orion',
       ]) {
         expect(inPicture(shape, text), findsOneWidget, reason: text);
       }
