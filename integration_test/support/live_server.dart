@@ -1,12 +1,8 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/app.dart';
 import 'package:orion/bootstrap.dart';
-import 'package:orion/core/config/firebase_options.dart';
 
 import 'auth_emulator.dart';
 
@@ -35,18 +31,22 @@ const String _emulatorHost = String.fromEnvironment(
 /// `bootstrap()`, signs in as the test user against the auth emulator, and
 /// uses real services (signed out instead when [signedIn] is false, for tests
 /// that exercise the auth screens themselves); only [always] overrides (e.g. location, which a
-/// simulator can't supply) still apply.
+/// simulator can't supply) still apply. [account] signs in as somebody other
+/// than the test user, live only.
 Future<void> pumpOrionApp(
   WidgetTester tester, {
   List<Override> mock = const <Override>[],
   List<Override> always = const <Override>[],
   bool signedIn = true,
+  ({String email, String password})? account,
 }) async {
   final List<Override> overrides;
   if (useLiveServer) {
     _requireLiveConfig();
     overrides = <Override>[...await bootstrap(), ...always];
-    if (signedIn) {
+    if (account != null) {
+      await signInLive(account.email, account.password);
+    } else if (signedIn) {
       await _signInTestUser();
     } else {
       // A session from an earlier run survives in the simulator's keychain.
@@ -78,38 +78,23 @@ void _requireLiveConfig() {
   }
 }
 
-/// Signs in as the test user, first marking its email verified on the
-/// emulator, because `AuthGate` stops unverified users at `VerifyEmailScreen`.
+/// Signs in as the test user, making the account first on an emulator that has
+/// none, and marking its email verified, because `AuthGate` stops unverified
+/// users at `VerifyEmailScreen`.
 Future<void> _signInTestUser() async {
-  final FirebaseAuth auth = FirebaseAuth.instance;
-  final UserCredential credential = await auth.signInWithEmailAndPassword(
-    email: _testEmail,
-    password: _testPassword,
-  );
-  if (credential.user!.emailVerified) return;
+  await ensureLiveTestUser();
+  await signInLive(_testEmail, _testPassword);
+}
 
-  final HttpClient http = HttpClient();
-  try {
-    final HttpClientRequest request = await http.postUrl(
-      Uri.parse(
-        'http://$_emulatorHost/identitytoolkit.googleapis.com/v1/projects/'
-        '${DefaultFirebaseOptions.currentPlatform.projectId}/accounts:update',
-      ),
-    );
-    request.headers
-      ..contentType = ContentType.json
-      ..set('Authorization', 'Bearer owner');
-    request.write(
-      jsonEncode(<String, Object?>{
-        'localId': credential.user!.uid,
-        'emailVerified': true,
-      }),
-    );
-    final HttpClientResponse response = await request.close();
-    await response.drain<void>();
-  } finally {
-    http.close();
-  }
-  await auth.currentUser!.reload();
-  await auth.currentUser!.getIdToken(true);
+/// Makes sure the account [liveTestEmail] names is there and confirmed.
+Future<void> ensureLiveTestUser() async {
+  _requireLiveConfig();
+  await authEmulator.createAccount(_testEmail, _testPassword);
+}
+
+Future<void> signInLive(String email, String password) async {
+  await FirebaseAuth.instance.signInWithEmailAndPassword(
+    email: email,
+    password: password,
+  );
 }

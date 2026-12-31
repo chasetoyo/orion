@@ -252,6 +252,11 @@ flutter drive --driver=test_driver/integration_test.dart \
   [--dart-define-from-file=config/test.json]   # copy config/test.json.example
 ```
 
+`integration_test/nightly_test.dart` runs the whole app against a real Perseus
+every night (`docs/end-to-end-tests.md`). It needs a server, so it has no fakes
+mode. Keep it to flows that cross both sides; one screen belongs in
+`screens_test.dart` or a widget test.
+
 `flutter analyze` clean and `flutter test` green are the bar for any change.
 Run `dart format .` first, every time — not just on files you touched. A
 partial-repo `dart format` reformats whatever else has drifted since the last
