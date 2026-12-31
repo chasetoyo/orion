@@ -161,6 +161,25 @@ void main() {
       },
     );
 
+    test('a summary that arrives marks its session analysed', () async {
+      for (final (String before, SummaryStatus after)
+          in const <(String, SummaryStatus)>[
+            ('pending', SummaryStatus.ready),
+            ('processing', SummaryStatus.ready),
+            ('failed', SummaryStatus.failed),
+          ]) {
+        await store.upsertSessions(<ApiSession>[
+          ApiSession.fromJson(sessionJson(summaryStatus: before)),
+        ]);
+        await store.upsertSummary(sessionId, summary());
+        expect(
+          (await store.sessionById(sessionId))!.summaryStatus,
+          after,
+          reason: before,
+        );
+      }
+    });
+
     test('re-upserting a summary replaces it in place', () async {
       await store.upsertSessions(<ApiSession>[session()]);
       await store.upsertSummary(sessionId, summary());

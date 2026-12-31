@@ -432,6 +432,9 @@ final AutoDisposeProviderFamily<List<int>, String> playableLapsProvider =
 final AutoDisposeFutureProviderFamily<LapPlaybackAnalysis, LapKey>
 lapPlaybackAnalysisProvider = FutureProvider.autoDispose
     .family<LapPlaybackAnalysis, LapKey>((Ref ref, LapKey key) async {
+      holdSaved(ref, <ProviderListenable<Object?>>[
+        sessionLapsProvider(key.sessionId),
+      ]);
       final List<StoredSample> currentSamples = await ref.watch(
         sessionLapSamplesProvider(key).future,
       );

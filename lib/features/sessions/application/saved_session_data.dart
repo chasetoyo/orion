@@ -354,6 +354,19 @@ Stream<T> watchSaved<T>(Ref ref, String sessionId, SavedPiece<T> piece) {
   });
 }
 
+/// Keeps [answers] alive while the provider holding [ref] works.
+///
+/// For one that waits for something before it watches a saved answer. Each time
+/// it starts over, nothing is watching that answer until the wait ends, so it
+/// is dropped and read again. While the session is being analysed, reading
+/// again asks the server again, and the reply starts the provider over: a
+/// request loop. Call it before the first `await`.
+void holdSaved(Ref ref, List<ProviderListenable<Object?>> answers) {
+  for (final ProviderListenable<Object?> answer in answers) {
+    ref.listen<Object?>(answer, (_, _) {});
+  }
+}
+
 /// Saves a session for offline use while its summary is on screen, once its
 /// full scores are in and again whenever they are replaced.
 final AutoDisposeProviderFamily<void, String> sessionDownloadProvider = Provider

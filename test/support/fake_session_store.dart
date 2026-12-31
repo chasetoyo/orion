@@ -92,7 +92,11 @@ class FakeSessionStore implements SessionStore {
       status: existing.status,
       sessionType: existing.sessionType,
       isPersonalBest: existing.isPersonalBest,
-      summaryStatus: existing.summaryStatus,
+      summaryStatus: switch (existing.summaryStatus) {
+        SummaryStatus.pending ||
+        SummaryStatus.processing => SummaryStatus.ready,
+        final SummaryStatus? other => other,
+      },
       summaryAttempts: existing.summaryAttempts,
       startedAt: existing.startedAt,
       endedAt: existing.endedAt,
