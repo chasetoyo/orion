@@ -109,7 +109,11 @@ void main() {
     );
 
     final double edge = tester.getTopLeft(find.byType(RlAvatar)).dx;
-    expect(tester.getTopLeft(find.text('Dale Fisher')).dx, edge);
+    // The name is beside the photo, not under it.
+    expect(
+      tester.getCenter(find.text('Dale Fisher')).dy,
+      tester.getCenter(find.byType(RlAvatar)).dy,
+    );
     expect(tester.getTopLeft(find.byType(RlLogoMark)).dx, edge);
     for (final RlGlyphs icon in <RlGlyphs>[
       RlGlyphs.person,
