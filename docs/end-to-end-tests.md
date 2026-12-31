@@ -32,7 +32,9 @@ known, which is what the results are checked against.
   tests pairing, range or a phone's Bluetooth stack.
 * **iPhone behaviour.** Only Android runs nightly.
 * **The phone locked or in a pocket.** The app stays on screen throughout.
-* **Google's and Mapbox's services**, and the live server's own settings.
+* **Google's and Mapbox's services**, and the live server's own settings. The
+  emulator has no Google Play services, which most Android phones use for
+  location: on a new emulator it restarts itself in the middle of a drive.
 
 ## When it fails
 

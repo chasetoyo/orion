@@ -9,7 +9,9 @@ work=${1:-/tmp/orion-e2e}
 mkdir -p "$work"
 sdk=${ANDROID_HOME:?the Android SDK}
 tools=$sdk/cmdline-tools/latest/bin
-image="system-images;android-34;google_apis;x86_64"
+# The image without Google's apps. Google Play services updates itself on a new
+# phone and restarts a few minutes in, taking location with it mid-drive.
+image="system-images;android-34;default;x86_64"
 
 # GitHub's runners have KVM, but only for root.
 if [[ -e /dev/kvm && ! -w /dev/kvm ]]; then
