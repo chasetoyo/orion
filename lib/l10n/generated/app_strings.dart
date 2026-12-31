@@ -4525,11 +4525,23 @@ abstract class AppStrings {
   /// **'S{number}'**
   String lapsSplitsSegment(int number);
 
-  /// No description provided for @lapsSplitsSpan.
+  /// No description provided for @lapsSplitsPair.
   ///
   /// In en, this message translates to:
-  /// **'S{first}–S{last}'**
-  String lapsSplitsSpan(int first, int last);
+  /// **'S{first} and S{last} together'**
+  String lapsSplitsPair(int first, int last);
+
+  /// No description provided for @lapsSplitsRun.
+  ///
+  /// In en, this message translates to:
+  /// **'S{first} to S{last} together'**
+  String lapsSplitsRun(int first, int last);
+
+  /// No description provided for @lapsSplitsTogetherNote.
+  ///
+  /// In en, this message translates to:
+  /// **'“Together” means the GPS cut out where one sector ends and the next begins, so only their combined time is known.'**
+  String get lapsSplitsTogetherNote;
 
   /// No description provided for @lapPlay.
   ///

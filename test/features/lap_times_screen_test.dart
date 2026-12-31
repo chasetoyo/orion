@@ -142,7 +142,7 @@ void main() {
     expect(colorOf(tester, '30.00'), palette.best);
   });
 
-  testWidgets('segments that ran together share a figure and hold no best', (
+  testWidgets('segments that ran together are one figure and hold no best', (
     WidgetTester tester,
   ) async {
     await seed('clean');
@@ -158,11 +158,41 @@ void main() {
     await open(tester, segments: segments);
 
     final AppPalette palette = tester.element(find.text('S1')).palette;
-    expect(find.text('S1–S2'), findsNWidgets(2));
-    expect(find.text('−0.09'), findsNWidgets(2));
+    final Finder together = find.text('S1 and S2 together');
+    expect(together, findsOneWidget);
+    expect(find.text('−0.09'), findsOneWidget);
+    expect(find.textContaining('the GPS cut out'), findsOneWidget);
+    // Between the two columns, not in one of them.
+    expect(
+      tester.getCenter(together).dx,
+      closeTo(
+        (tester.getCenter(find.text('S1')).dx +
+                tester.getCenter(find.text('S2')).dx) /
+            2,
+        1,
+      ),
+    );
     expect(colorOf(tester, '30.00'), palette.best);
     expect(colorOf(tester, '29.00'), palette.best);
     expect(find.text('—'), findsNothing);
+
+    // The lap still opens from there.
+    await tester.tap(find.text('−0.09'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<LapPlaybackScreen>(find.byType(LapPlaybackScreen))
+          .lapNumber,
+      7,
+    );
+  });
+
+  testWidgets('a table with every segment timed has no note', (
+    WidgetTester tester,
+  ) async {
+    await seed('clean');
+    await open(tester);
+    expect(find.textContaining('the GPS cut out'), findsNothing);
   });
 
   testWidgets('a track with no segments keeps its lap times', (

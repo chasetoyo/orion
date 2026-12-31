@@ -1156,10 +1156,15 @@
   },
   "lapsSplitsSegment": "S{number}",
   "@lapsSplitsSegment": {"placeholders": {"number": {"type": "int"}}},
-  "lapsSplitsSpan": "S{first}–S{last}",
-  "@lapsSplitsSpan": {
+  "lapsSplitsPair": "S{first} and S{last} together",
+  "@lapsSplitsPair": {
     "placeholders": {"first": {"type": "int"}, "last": {"type": "int"}}
   },
+  "lapsSplitsRun": "S{first} to S{last} together",
+  "@lapsSplitsRun": {
+    "placeholders": {"first": {"type": "int"}, "last": {"type": "int"}}
+  },
+  "lapsSplitsTogetherNote": "“Together” means the GPS cut out where one sector ends and the next begins, so only their combined time is known.",
   "lapPlay": "Play lap",
   "timeLostTitle": "Time lost",
   "timeLostLap": "Lap {number} lost",
