@@ -1,0 +1,108 @@
+name: Nightly end-to-end
+
+# Runs Orion on an Android emulator against a real Perseus, started here from
+# its latest main with an empty database and the Firebase Auth emulator. It
+# never touches the live server. See docs/end-to-end-tests.md.
+#
+# Not a pull request check, so it never holds up a merge.
+on:
+  schedule:
+    # 1:17 AM Pacific, 2:17 AM in summer.
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-e2e
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android against Perseus
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: perseus
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/perseus?sslmode=disable
+      REDIS_URL: redis://localhost:6379
+      WORK: /tmp/orion-e2e
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: chasetoyo/perseus
+          path: perseus
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          cache: true
+
+      - name: Start Perseus
+        run: |
+          npm install -g firebase-tools
+          tool/e2e/start_perseus.sh perseus "$WORK"
+
+      - name: Build the app
+        run: |
+          tool/e2e/write_google_services.sh
+          # 10.0.2.2 is this machine, seen from inside the emulator.
+          jq -n '{
+            ENVIRONMENT: "dev",
+            API_BASE_URL: "http://10.0.2.2:8080",
+            FIREBASE_AUTH_EMULATOR_HOST: "10.0.2.2:9099",
+            LIVE_SERVER: true,
+            TEST_EMAIL: "testuser@example.com",
+            TEST_PASSWORD: "Orion-Test-9!"
+          }' > config/e2e.json
+          flutter pub get
+          flutter build apk --debug --target-platform android-x64 \
+            --target integration_test/nightly_test.dart \
+            --dart-define-from-file=config/e2e.json
+
+      - name: Start the emulator
+        run: tool/e2e/start_emulator.sh "$WORK"
+
+      - name: Run the tests
+        run: tool/e2e/run_android.sh "$WORK"
+
+      - name: Keep the screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nightly-e2e-${{ github.run_id }}
+          path: |
+            build/screenshots
+            /tmp/orion-e2e/*.log
+          retention-days: 7

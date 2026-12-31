@@ -36,9 +36,13 @@ more jobs run after tests pass:
 
 Neither job needs Firebase or `config/dev.json` — `AppConfig` and
 `firebase_options.dart` both have safe placeholder defaults (see CLAUDE.md,
-"Configuration placeholders"), and no `google-services.json` /
-`GoogleService-Info.plist` is required because the Gradle `google-services`
-plugin isn't applied.
+"Configuration placeholders"). An Android build does need
+`android/app/google-services.json`, because the Gradle `google-services` plugin
+is applied and the file is gitignored. `tool/e2e/write_google_services.sh`
+writes one from the public values in `firebase_options.dart`.
+
+`.github/workflows/nightly-e2e.yml` runs the app against a real Perseus every
+night. See [end-to-end-tests.md](end-to-end-tests.md).
 
 ---
 
