@@ -29,6 +29,7 @@ class TimeLostScreen extends ConsumerWidget {
   const TimeLostScreen({required this.sessionId, super.key});
 
   static Route<void> route(String sessionId) => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'time_lost'),
     builder: (_) => TimeLostScreen(sessionId: sessionId),
   );
 

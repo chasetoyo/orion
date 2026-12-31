@@ -36,8 +36,10 @@ import 'widgets/obd_channel_sheet.dart';
 class ObdChannelsScreen extends ConsumerWidget {
   const ObdChannelsScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute<void>(builder: (_) => const ObdChannelsScreen());
+  static Route<void> route() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'obd_channels'),
+    builder: (_) => const ObdChannelsScreen(),
+  );
 
   Future<void> _addCustom(BuildContext context, WidgetRef ref) async {
     final ObdChannel? channel = await showObdChannelSheet(context: context);

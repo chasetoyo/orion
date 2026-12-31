@@ -38,6 +38,10 @@ platform :ios do
   lane :beta do
     config_path = release_config_path
 
+    # Builds Analytics without its advertising ID code. Orion shows no ads, and
+    # carrying it raises App Review questions about tracking.
+    ENV["FIREBASE_ANALYTICS_WITHOUT_ADID"] = "true"
+
     api_key = app_store_connect_api_key(
       key_id: ENV["ASC_KEY_ID"],
       issuer_id: ENV["ASC_ISSUER_ID"],

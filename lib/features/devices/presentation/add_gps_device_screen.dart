@@ -19,8 +19,10 @@ import 'pairing_screen.dart';
 class AddGpsDeviceScreen extends StatelessWidget {
   const AddGpsDeviceScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute<void>(builder: (_) => const AddGpsDeviceScreen());
+  static Route<void> route() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'add_gps_device'),
+    builder: (_) => const AddGpsDeviceScreen(),
+  );
 
   Future<void> _pair(BuildContext context, ApiDeviceType type) async {
     final NavigatorState navigator = Navigator.of(context);

@@ -6,6 +6,8 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/color_safe_controller.dart';
 import 'core/theme/theme_controller.dart';
 import 'features/auth/presentation/auth_gate.dart';
+import 'features/shell/application/reported_user.dart';
+import 'features/shell/application/screen_reporter.dart';
 import 'features/splash/splash_overlay.dart';
 import 'l10n/generated/app_strings.dart';
 
@@ -20,6 +22,7 @@ class OrionApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bool colorSafe = ref.watch(colorSafeProvider);
+    ref.watch(reportedUserProvider);
     return MaterialApp(
       onGenerateTitle: (BuildContext context) => AppStrings.of(context).appName,
       debugShowCheckedModeBanner: false,
@@ -28,6 +31,9 @@ class OrionApp extends ConsumerWidget {
       themeMode: ref.watch(themeModeProvider),
       localizationsDelegates: AppStrings.localizationsDelegates,
       supportedLocales: AppStrings.supportedLocales,
+      navigatorObservers: <NavigatorObserver>[
+        ref.watch(screenReporterProvider),
+      ],
       builder: _buildFrame,
       home: const AuthGate(),
     );

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,9 +12,14 @@ import 'core/config/app_config.dart';
 import 'core/config/firebase_options.dart';
 import 'core/storage/key_value_store.dart';
 import 'core/storage/storage_providers.dart';
+import 'services/analytics/analytics.dart';
+import 'services/analytics/analytics_providers.dart';
+import 'services/analytics/firebase/firebase_analytics_service.dart';
 import 'services/auth/auth_providers.dart';
 import 'services/auth/firebase/firebase_auth_service.dart';
 import 'services/diagnostics/app_log.dart';
+import 'services/diagnostics/crash_reporter.dart';
+import 'services/diagnostics/firebase/crashlytics_crash_reporter.dart';
 import 'services/http/http_providers.dart';
 
 /// Prepares everything the widget tree assumes is already in place, then
@@ -40,11 +46,20 @@ Future<List<Override>> bootstrap() async {
   final SharedPreferencesStore store = await SharedPreferencesStore.open();
   final bool firebaseReady = await _initializeFirebase(config);
 
+  // Real drivers only: a build on a desk or in the nightly run would bury what
+  // they report.
+  final bool reports = config.isProduction && !kDebugMode;
+  final (CrashReporter crashes, Analytics analytics) = firebaseReady
+      ? await _startReporting(log, enabled: reports)
+      : (const NoCrashReporter(), const NoAnalytics());
+
   return <Override>[
     appLogProvider.overrideWithValue(log),
     appConfigProvider.overrideWithValue(config),
     keyValueStoreProvider.overrideWithValue(store),
     firebaseReadyProvider.overrideWithValue(firebaseReady),
+    crashReporterProvider.overrideWithValue(crashes),
+    analyticsProvider.overrideWithValue(analytics),
   ];
 }
 
@@ -66,6 +81,43 @@ void _startLogging(AppLog log) {
   PlatformDispatcher.instance.onError = (Object error, StackTrace stackTrace) {
     debugPrint('Orion: uncaught error: $error\n$stackTrace');
     return false;
+  };
+}
+
+/// Sends crashes and usage counts to Firebase, or makes sure it doesn't.
+///
+/// Neither is worth failing to open over.
+Future<(CrashReporter, Analytics)> _startReporting(
+  AppLog log, {
+  required bool enabled,
+}) async {
+  CrashReporter crashes = const NoCrashReporter();
+  Analytics analytics = const NoAnalytics();
+  try {
+    crashes = await CrashlyticsCrashReporter.open(enabled: enabled);
+    analytics = await FirebaseAnalyticsService.open(enabled: enabled);
+  } catch (error) {
+    debugPrint('Orion: could not start reporting: $error');
+  }
+  sendUncaughtErrors(crashes);
+  log.mirror = crashes.log;
+  return (crashes, analytics);
+}
+
+/// Adds [crashes] to whatever already hears about uncaught errors.
+@visibleForTesting
+void sendUncaughtErrors(CrashReporter crashes) {
+  final FlutterExceptionHandler? onFlutterError = FlutterError.onError;
+  FlutterError.onError = (FlutterErrorDetails details) {
+    onFlutterError?.call(details);
+    // Silent ones are the framework's own, such as a picture that didn't load.
+    if (!details.silent) crashes.reportFlutterError(details);
+  };
+
+  final ErrorCallback? onError = PlatformDispatcher.instance.onError;
+  PlatformDispatcher.instance.onError = (Object error, StackTrace stackTrace) {
+    crashes.reportUncaught(error, stackTrace);
+    return onError?.call(error, stackTrace) ?? false;
   };
 }
 

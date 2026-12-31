@@ -32,7 +32,10 @@ class PairingScreen extends ConsumerStatefulWidget {
   const PairingScreen({required this.type, super.key});
 
   static Route<ApiDevice> route(ApiDeviceType type) =>
-      MaterialPageRoute<ApiDevice>(builder: (_) => PairingScreen(type: type));
+      MaterialPageRoute<ApiDevice>(
+        settings: const RouteSettings(name: 'pairing'),
+        builder: (_) => PairingScreen(type: type),
+      );
 
   final ApiDeviceType type;
 

@@ -1,4 +1,13 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Analytics asks for the advertising ID. Orion shows no ads. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID"
+        tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID"
+        tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION"
+        tools:node="remove"/>
+
     <!-- Coarse is enough to say how far away a circuit is, and it is all the
          track list ever asks for. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
@@ -123,6 +132,24 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/shared_pictures"/>
         </provider>
+        <!-- Both start off, and bootstrap.dart turns them on in builds that
+             report. Without this, a dev build reports until Dart is up. -->
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false"/>
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false"/>
+        <!-- One activity holds every screen, so ScreenReporter counts them. -->
+        <meta-data
+            android:name="google_analytics_automatic_screen_reporting_enabled"
+            android:value="false"/>
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false"/>
+        <meta-data
+            android:name="google_analytics_default_allow_ad_personalization_signals"
+            android:value="false"/>
         <!-- The domain saved logins belong to. See docs/password-managers.md. -->
         <meta-data
             android:name="asset_statements"

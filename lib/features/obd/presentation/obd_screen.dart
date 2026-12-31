@@ -39,8 +39,10 @@ import 'obd_channels_screen.dart';
 class ObdScreen extends ConsumerStatefulWidget {
   const ObdScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute<void>(builder: (_) => const ObdScreen());
+  static Route<void> route() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'obd'),
+    builder: (_) => const ObdScreen(),
+  );
 
   @override
   ConsumerState<ObdScreen> createState() => _ObdScreenState();

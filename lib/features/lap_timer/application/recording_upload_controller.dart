@@ -6,12 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../services/analytics/analytics_event.dart';
+import '../../../services/analytics/analytics_providers.dart';
 import '../../../services/api/models/api_session.dart';
 import '../../../services/api/models/backfill_request.dart';
 import '../../../services/api/sessions_api.dart';
 import '../../../services/database/database_providers.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../services/database/recording_store.dart';
+import '../../../services/diagnostics/crash_reporter.dart';
 import '../../tracks/application/driving_line_backfill_controller.dart';
 import 'gear_finder.dart';
 
@@ -229,6 +232,7 @@ class RecordingUploadController extends Notifier<bool> {
     switch (result) {
       case Ok<ApiSession>(:final ApiSession value):
         debugPrint('Orion: uploaded ${recording.id} as ${value.id}');
+        ref.read(analyticsProvider).log(const AnalyticsEvent.sessionUploaded());
         // Marked, deliberately not deleted. The server has it, but the
         // Sessions list won't until the next sync completes — and a recording
         // deleted now would leave the session existing nowhere at all for the
@@ -253,12 +257,27 @@ class RecordingUploadController extends Notifier<bool> {
 
       case Err<ApiSession>(:final AppFailure failure):
         _setFailure(recording.id, failure);
+        final RecordingUploadState next = _stateFor(failure);
         await _store.setUploadState(
           recording.id,
-          _stateFor(failure),
+          next,
           failureMessage: strings == null ? null : failure.describe(strings),
         );
         debugPrint('Orion: backfill failed: $failure');
+        // Only the ones that won't fix themselves. A paddock with no signal
+        // fails an upload every few minutes.
+        if (next == RecordingUploadState.failed) {
+          ref
+              .read(analyticsProvider)
+              .log(AnalyticsEvent.sessionUploadFailed(failure));
+          ref
+              .read(crashReporterProvider)
+              .report(
+                failure,
+                failure.stackTrace ?? StackTrace.current,
+                reason: 'session upload refused',
+              );
+        }
         return false;
     }
   }

@@ -51,6 +51,7 @@ class SessionSummaryScreen extends ConsumerWidget {
 
   static Route<void> route(String sessionId) {
     return MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'session_summary'),
       builder: (_) => SessionSummaryScreen(sessionId: sessionId),
     );
   }

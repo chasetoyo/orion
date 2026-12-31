@@ -46,6 +46,17 @@ void main() {
     expect(console, <String>['Orion: OBD lost']);
   });
 
+  test('passes lines on, except the raw detail', () {
+    final List<String> passed = <String>[];
+    final AppLog log = AppLog(directory)
+      ..mirror = passed.add
+      ..write('Orion: OBD lost')
+      ..write('Orion/obd: < 49 02 01 31 47 31');
+
+    expect(passed, <String>['Orion: OBD lost']);
+    expect(log.read(), contains('Orion/obd'));
+  });
+
   test('a log that cannot be written does not throw', () {
     final AppLog log = AppLog(Directory('${directory.path}/missing'));
 

@@ -20,8 +20,10 @@ import 'widgets/settings_choice_row.dart';
 class AppearanceSettingsScreen extends ConsumerWidget {
   const AppearanceSettingsScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute<void>(builder: (_) => const AppearanceSettingsScreen());
+  static Route<void> route() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'appearance_settings'),
+    builder: (_) => const AppearanceSettingsScreen(),
+  );
 
   static String themeModeLabel(ThemeMode mode, AppStrings strings) {
     return switch (mode) {

@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
+import '../../../services/analytics/analytics.dart';
+import '../../../services/analytics/analytics_event.dart';
+import '../../../services/analytics/analytics_providers.dart';
 import '../../../services/api/models/api_session.dart';
 import '../../../services/api/models/import_result.dart';
 import '../../../services/api/sessions_api.dart';
@@ -141,6 +144,7 @@ class SessionImportController extends AutoDisposeNotifier<SessionImportState> {
     if (document == null || preview == null || state.isBusy) return null;
 
     // Taken now: `ref` is dead once the sheet is dismissed.
+    final Analytics analytics = ref.read(analyticsProvider);
     final SessionStore store = ref.read(sessionStoreProvider);
     final SessionSyncController sessions = ref.read(
       sessionSyncControllerProvider.notifier,
@@ -182,6 +186,7 @@ class SessionImportController extends AutoDisposeNotifier<SessionImportState> {
             :final ImportTrackResolution track,
           ),
         ):
+          analytics.log(const AnalyticsEvent.sessionImported());
           // Written straight away so the summary has a session to open; the syncs
           // bring the rest.
           await store.applyChanges(<ApiSession>[session], const <String>[]);
@@ -189,8 +194,11 @@ class SessionImportController extends AutoDisposeNotifier<SessionImportState> {
           if (track.outcome.createsTrack) unawaited(tracks.sync());
           return session.id;
         case Ok<ImportResult>():
-          _fail(document, preview, const UnknownFailure());
+          const AppFailure failure = UnknownFailure();
+          analytics.log(AnalyticsEvent.sessionImportFailed(failure));
+          _fail(document, preview, failure);
         case Err<ImportResult>(:final AppFailure failure):
+          analytics.log(AnalyticsEvent.sessionImportFailed(failure));
           _fail(document, preview, failure);
       }
       return null;

@@ -52,6 +52,7 @@ class StopwatchScreen extends ConsumerStatefulWidget {
 
   static Route<void> route(LapTimerSetup setup) {
     return MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'stopwatch'),
       fullscreenDialog: true,
       builder: (_) => StopwatchScreen(setup: setup),
     );

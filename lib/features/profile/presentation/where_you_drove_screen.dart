@@ -61,6 +61,7 @@ class WhereYouDroveScreen extends ConsumerStatefulWidget {
   final DriveMetric initialMetric;
 
   static Route<void> route(DriveMetric metric) => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'where_you_drove'),
     builder: (BuildContext context) =>
         WhereYouDroveScreen(initialMetric: metric),
   );

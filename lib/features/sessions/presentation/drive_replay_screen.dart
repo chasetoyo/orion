@@ -46,6 +46,7 @@ class DriveReplayScreen extends ConsumerStatefulWidget {
 
   static Route<void> route(String sessionId) {
     return MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'drive_replay'),
       builder: (_) => DriveReplayScreen(sessionId: sessionId),
     );
   }

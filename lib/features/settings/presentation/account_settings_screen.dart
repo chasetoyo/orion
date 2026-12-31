@@ -34,8 +34,10 @@ enum _AccountAction { changePassword, signOut, deleteAccount }
 class AccountSettingsScreen extends ConsumerStatefulWidget {
   const AccountSettingsScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute<void>(builder: (_) => const AccountSettingsScreen());
+  static Route<void> route() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'account_settings'),
+    builder: (_) => const AccountSettingsScreen(),
+  );
 
   @override
   ConsumerState<AccountSettingsScreen> createState() =>

@@ -24,6 +24,7 @@ class ScoreHistoryScreen extends ConsumerWidget {
   const ScoreHistoryScreen({super.key});
 
   static Route<void> route() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'score_history'),
     builder: (BuildContext context) => const ScoreHistoryScreen(),
   );
 

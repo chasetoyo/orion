@@ -183,6 +183,7 @@
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
+				C4A5D1E02F0A4B7C00E1F2A3 /* Upload Crash Symbols */,
 			);
 			buildRules = (
 			);
@@ -288,6 +289,26 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" build";
+		};
+		C4A5D1E02F0A4B7C00E1F2A3 /* Upload Crash Symbols */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
+			);
+			name = "Upload Crash Symbols";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Without this, crashes in native code arrive as bare addresses.\ncase \"$CONFIGURATION\" in\n  Debug*) exit 0 ;;\nesac\n# Swift Package Manager checks firebase-ios-sdk out next to the build products\n# (Xcode, fastlane) or under build/ios (flutter build).\nfor packages in \"${BUILD_DIR%/Build/*}/SourcePackages\" \"${PROJECT_DIR}/../build/ios/SourcePackages\"; do\n  run=\"$packages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n  if [ -x \"$run\" ]; then\n    exec \"$run\"\n  fi\ndone\necho \"warning: Crashlytics/run not found, so this build's crash symbols were not uploaded.\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

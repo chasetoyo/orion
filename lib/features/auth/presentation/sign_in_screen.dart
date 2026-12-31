@@ -16,8 +16,10 @@ import 'widgets/auth_layout.dart';
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute<void>(builder: (_) => const SignInScreen());
+  static Route<void> route() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'sign_in'),
+    builder: (_) => const SignInScreen(),
+  );
 
   @override
   ConsumerState<SignInScreen> createState() => _SignInScreenState();

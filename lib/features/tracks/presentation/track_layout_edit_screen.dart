@@ -33,6 +33,7 @@ class TrackLayoutEditScreen extends ConsumerWidget {
   const TrackLayoutEditScreen({required this.target, super.key});
 
   static Route<void> route(TrackWizardTarget target) => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'track_layout_edit'),
     builder: (_) => TrackLayoutEditScreen(target: target),
   );
 

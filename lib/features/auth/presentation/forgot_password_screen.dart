@@ -19,6 +19,7 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
 
   static Route<void> route({String? initialEmail}) {
     return MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'forgot_password'),
       builder: (_) => ForgotPasswordScreen(initialEmail: initialEmail),
     );
   }

@@ -50,6 +50,7 @@ class SessionSavedScreen extends ConsumerStatefulWidget {
     List<GeoPoint> driven = const <GeoPoint>[],
   }) {
     return MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'session_saved'),
       fullscreenDialog: true,
       builder: (_) => SessionSavedScreen(
         recordingId: recordingId,

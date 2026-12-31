@@ -55,8 +55,10 @@ import '../application/units_controller.dart';
 class GpsSourceSettingsScreen extends ConsumerStatefulWidget {
   const GpsSourceSettingsScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute<void>(builder: (_) => const GpsSourceSettingsScreen());
+  static Route<void> route() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'gps_source_settings'),
+    builder: (_) => const GpsSourceSettingsScreen(),
+  );
 
   @override
   ConsumerState<GpsSourceSettingsScreen> createState() =>

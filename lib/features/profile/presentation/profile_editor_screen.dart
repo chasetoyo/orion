@@ -26,8 +26,10 @@ import '../application/profile_providers.dart';
 class ProfileEditorScreen extends ConsumerStatefulWidget {
   const ProfileEditorScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute<void>(builder: (_) => const ProfileEditorScreen());
+  static Route<void> route() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'profile_editor'),
+    builder: (_) => const ProfileEditorScreen(),
+  );
 
   @override
   ConsumerState<ProfileEditorScreen> createState() =>

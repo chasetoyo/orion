@@ -36,6 +36,7 @@ class ScoreDrilldownScreen extends ConsumerWidget {
 
   static Route<void> route(String sessionId, SessionScore score) {
     return MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'score_drilldown'),
       builder: (_) => ScoreDrilldownScreen(sessionId: sessionId, score: score),
     );
   }

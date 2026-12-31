@@ -8,6 +8,8 @@ import '../../../core/result/result.dart';
 import '../../../core/units/geo_bounds.dart';
 import '../../../core/units/geo_point.dart';
 import '../../../core/units/position_fix.dart';
+import '../../../services/analytics/analytics_event.dart';
+import '../../../services/analytics/analytics_providers.dart';
 import '../../../services/api/models/api_track.dart';
 import '../../../services/api/models/track_geometry.dart';
 import '../../../services/api/models/track_requests.dart';
@@ -782,6 +784,14 @@ class TrackWizardController
           await _updateLayout(trackId, configId),
       };
       if (trackId == null) return null;
+      switch (state.target) {
+        case NewTrackWizard():
+          ref.read(analyticsProvider).log(const AnalyticsEvent.trackCreated());
+        case NewLayoutWizard() || CopyLayoutWizard():
+          ref.read(analyticsProvider).log(const AnalyticsEvent.layoutCreated());
+        case EditTrackWizard() || EditLayoutWizard():
+          break;
+      }
       // The list and the detail screen read the local catalog; without this
       // the driver comes back to a screen that does not show what they made.
       await ref.read(trackSyncControllerProvider.notifier).sync();

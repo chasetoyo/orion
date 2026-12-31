@@ -50,6 +50,7 @@ class TrackDetailScreen extends ConsumerWidget {
 
   static Route<void> route(String trackId) {
     return MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'track_detail'),
       builder: (_) => TrackDetailScreen(trackId: trackId),
     );
   }

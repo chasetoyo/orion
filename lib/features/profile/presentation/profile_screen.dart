@@ -41,6 +41,7 @@ class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   static Route<void> route() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'profile'),
     builder: (BuildContext context) => const ProfileScreen(),
   );
 

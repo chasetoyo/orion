@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/features/lap_timer/application/recording_upload_controller.dart';
 import 'package:orion/features/tracks/application/driving_line_backfill_controller.dart';
+import 'package:orion/services/analytics/analytics_providers.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/backfill_request.dart';
 import 'package:orion/services/api/sessions_api.dart';
@@ -13,8 +14,10 @@ import 'package:orion/services/database/drift/app_database.dart';
 import 'package:orion/services/database/drift/drift_recording_store.dart';
 import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/recording_store.dart';
+import 'package:orion/services/diagnostics/crash_reporter.dart';
 import 'package:orion/services/http/http_providers.dart';
 
+import '../support/fake_reporting.dart';
 import '../support/fake_track_store.dart';
 import '../support/scripted_http_service.dart';
 
@@ -734,7 +737,15 @@ void main() {
         const ServerFailure(statusCode: 400),
         const ServerFailure(statusCode: 400),
       ]);
-      final ProviderContainer container = containerWith(http);
+      final FakeAnalytics analytics = FakeAnalytics();
+      final FakeCrashReporter crashes = FakeCrashReporter();
+      final ProviderContainer container = containerWith(
+        http,
+        overrides: <Override>[
+          analyticsProvider.overrideWithValue(analytics),
+          crashReporterProvider.overrideWithValue(crashes),
+        ],
+      );
 
       await container
           .read(recordingUploadControllerProvider.notifier)
@@ -746,6 +757,9 @@ void main() {
         RecordingUploadState.failed,
       );
       expect(await store.nextPendingUpload(), isNull);
+      // Stuck on the phone until someone looks, so someone is told.
+      expect(crashes.reported, hasLength(1));
+      expect(analytics.events.single.name, 'session_upload_failed');
     });
 
     test(
