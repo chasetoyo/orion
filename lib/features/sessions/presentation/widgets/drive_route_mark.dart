@@ -181,14 +181,29 @@ class DriveRoutePainter extends CustomPainter {
 
     final List<Color>? colors = pointColors;
     if (colors != null && colors.length == points.length) {
-      for (int i = 1; i < points.length; i++) {
-        if (_gapBefore(i)) continue;
-        canvas.drawLine(
-          at(points[i - 1]),
-          at(points[i]),
-          stroke(colors[i - 1], lineWidth),
-        );
+      // One path for each run of a colour: a drive has thousands of points.
+      int from = 0;
+      void draw(int to) {
+        if (to > from) {
+          canvas.drawPath(
+            Path()..addPolygon(<Offset>[
+              for (int i = from; i <= to; i++) at(points[i]),
+            ], false),
+            stroke(colors[from], lineWidth),
+          );
+        }
       }
+
+      for (int i = 1; i < points.length; i++) {
+        if (_gapBefore(i)) {
+          draw(i - 1);
+          from = i;
+        } else if (colors[i] != colors[from]) {
+          draw(i);
+          from = i;
+        }
+      }
+      draw(points.length - 1);
     }
 
     final int? index = carIndex;

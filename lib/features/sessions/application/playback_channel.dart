@@ -113,29 +113,6 @@ class PlaybackChannel {
     _ => ChannelName.of(id).unit,
   };
 
-  /// This channel's id on the trace endpoint.
-  String get traceId => switch (id) {
-    speedId => 'speed',
-    lateralGId => 'lat_g',
-    longitudinalGId => 'long_g',
-    altitudeId => 'altitude',
-    verticalGId => 'accel_z',
-    _ => '$_obdPrefix$id',
-  };
-
-  /// The channel a trace id names, or null for one this build cannot read.
-  static PlaybackChannel? fromTraceId(String traceId) {
-    for (final PlaybackChannel channel in builtIns) {
-      if (channel.traceId == traceId) return channel;
-    }
-    if (traceId.startsWith(_obdPrefix) && traceId.length > _obdPrefix.length) {
-      return PlaybackChannel.engine(traceId.substring(_obdPrefix.length));
-    }
-    return null;
-  }
-
-  static const String _obdPrefix = 'obd:';
-
   static const String speedId = 'speed';
   static const String longitudinalGId = 'accelX';
   static const String lateralGId = 'accelY';
@@ -321,16 +298,10 @@ class PlaybackPreset {
   static const String drivingId = 'driving';
   static const String turnsId = 'turns';
   static const String engineId = 'engine';
-  static const String handlingId = 'handling';
-  static const String shiftingId = 'shifting';
-  static const String inputsId = 'inputs';
-  static const String powerId = 'power';
-  static const String temperaturesId = 'temperatures';
-  static const String elevationId = 'elevation';
 
-  /// The three a lap is read by, on its Graphs view. Turns needs nothing but
-  /// the phone, so every lap has at least that one.
-  static const List<PlaybackPreset> forLap = <PlaybackPreset>[
+  /// The three a replay is read by, a lap's or a drive's. Turns needs nothing
+  /// but the phone, so every recording has at least that one.
+  static const List<PlaybackPreset> all = <PlaybackPreset>[
     PlaybackPreset(
       id: drivingId,
       needs: <PlaybackSignal>[PlaybackSignal.speed],
@@ -358,71 +329,6 @@ class PlaybackPreset {
         PlaybackSignal.coolantTemp,
         PlaybackSignal.intakeTemp,
         PlaybackSignal.boost,
-      ],
-    ),
-  ];
-
-  /// For a whole drive.
-  ///
-  /// Ordered most generally useful first. Handling and elevation need nothing
-  /// but the phone, so every lap has something to offer.
-  static const List<PlaybackPreset> all = <PlaybackPreset>[
-    PlaybackPreset(
-      id: handlingId,
-      needs: <PlaybackSignal>[PlaybackSignal.lateralG],
-      signals: <PlaybackSignal>[
-        PlaybackSignal.speed,
-        PlaybackSignal.lateralG,
-        PlaybackSignal.longitudinalG,
-      ],
-    ),
-    PlaybackPreset(
-      id: shiftingId,
-      needs: <PlaybackSignal>[PlaybackSignal.rpm],
-      signals: <PlaybackSignal>[
-        PlaybackSignal.speed,
-        PlaybackSignal.rpm,
-        PlaybackSignal.gear,
-      ],
-    ),
-    PlaybackPreset(
-      id: inputsId,
-      needs: <PlaybackSignal>[PlaybackSignal.throttle],
-      signals: <PlaybackSignal>[
-        PlaybackSignal.throttle,
-        PlaybackSignal.brake,
-        PlaybackSignal.steering,
-        PlaybackSignal.speed,
-        // Shows the braking on a car that logs no brake channel.
-        PlaybackSignal.longitudinalG,
-      ],
-    ),
-    PlaybackPreset(
-      id: powerId,
-      needs: <PlaybackSignal>[PlaybackSignal.rpm, PlaybackSignal.throttle],
-      signals: <PlaybackSignal>[
-        PlaybackSignal.rpm,
-        PlaybackSignal.throttle,
-        PlaybackSignal.enginePower,
-        PlaybackSignal.boost,
-        PlaybackSignal.engineLoad,
-      ],
-    ),
-    PlaybackPreset(
-      id: temperaturesId,
-      signals: <PlaybackSignal>[
-        PlaybackSignal.oilTemp,
-        PlaybackSignal.coolantTemp,
-        PlaybackSignal.intakeTemp,
-      ],
-    ),
-    PlaybackPreset(
-      id: elevationId,
-      needs: <PlaybackSignal>[PlaybackSignal.altitude],
-      signals: <PlaybackSignal>[
-        PlaybackSignal.speed,
-        PlaybackSignal.altitude,
-        PlaybackSignal.verticalG,
       ],
     ),
   ];

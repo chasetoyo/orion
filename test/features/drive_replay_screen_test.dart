@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,11 +10,16 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/features/sessions/application/drive_trace.dart';
 import 'package:orion/features/sessions/application/playback_channel.dart';
+import 'package:orion/features/sessions/application/playback_channels_controller.dart';
 import 'package:orion/features/sessions/application/playback_view_controller.dart';
 import 'package:orion/features/sessions/presentation/drive_replay_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/drive_route_mark.dart';
+import 'package:orion/features/sessions/presentation/widgets/lane_guide.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_controls.dart';
+import 'package:orion/features/sessions/presentation/widgets/playback_drive_view.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_lanes.dart';
+import 'package:orion/features/sessions/presentation/widgets/playback_line_view.dart';
+import 'package:orion/features/sessions/presentation/widgets/race_dash.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -20,7 +27,6 @@ import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
-import 'package:orion/widgets/rl_glyph.dart';
 import 'package:orion/widgets/rl_map.dart';
 import 'package:orion/widgets/rl_scrubber.dart';
 
@@ -30,94 +36,159 @@ import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
 
 void main() {
-  group('driveTraceFrom', () {
-    List<StoredSample> samples([Map<String, Object?>? json]) =>
-        StoredSample.fromColumns(sessionId, json ?? driveColumnsJson());
+  group('DriveReplay', () {
+    DriveReplay replay([Map<String, Object?>? json]) => DriveReplay.of(
+      StoredSample.fromColumns(sessionId, json ?? driveColumnsJson()),
+    )!;
+    PlaybackChannel channel(DriveReplay of, String id) =>
+        of.available.firstWhere((PlaybackChannel c) => c.id == id);
 
-    test('maps each trace id to its playback channel, nulls kept', () {
-      final DriveTrace trace = driveTraceFrom(samples(), <String>[
-        'lat_g',
-        'obd:Engine RPM',
-        'obd:Never Logged',
-      ]);
+    test('reads each channel on the drive\'s own clock, nulls kept', () {
+      final DriveReplay drive = replay();
+      final DriveTrace trace = drive.whole(drive.available);
 
-      // On the drive's own clock, from its first point.
       expect(trace.elapsedS, <double>[0, 60, 120, 600]);
       expect(trace.values[PlaybackChannel.speedId], <double?>[0, 40, 74, 30]);
+      // Signed, as the G meter needs to tell left from right.
       expect(trace.values[PlaybackChannel.lateralGId], <double?>[
         0,
-        0.3,
+        -0.3,
         0.6,
         0.1,
       ]);
       // No reading is a break, never a zero.
       expect(trace.values['Engine RPM'], <double?>[null, null, 4200, 2100]);
-      expect(trace.values.containsKey('Never Logged'), isFalse);
     });
 
     test('an engine reading holds between samples but not past a dropout', () {
-      final DriveTrace trace = driveTraceFrom(
-        samples(<String, Object?>{
-          'elapsed_s': <double>[0, 1, 5, 6],
-          'obd': <String, Object?>{
-            'Engine RPM': <double?>[900, null, null, null],
-          },
-        }),
-        <String>['obd:Engine RPM'],
-      );
-      expect(trace.values['Engine RPM'], <double?>[900, 900, 900, null]);
+      final DriveReplay drive = replay(<String, Object?>{
+        'elapsed_s': <double>[0, 1, 5, 6],
+        'obd': <String, Object?>{
+          'Engine RPM': <double?>[900, null, null, null],
+        },
+      });
+      expect(drive.valuesOf(channel(drive, 'Engine RPM')), <double?>[
+        900,
+        900,
+        900,
+        null,
+      ]);
     });
 
     test('a long drive is thinned without losing its peaks', () {
       const int count = 30000;
-      final DriveTrace trace = driveTraceFrom(
-        samples(<String, Object?>{
-          'elapsed_s': <double>[for (int i = 0; i < count; i++) i / 10],
-          'speed_mph': <double>[
-            for (int i = 0; i < count; i++) i == 12345 ? 140 : 50,
-          ],
-          'accel_x': <double>[
-            for (int i = 0; i < count; i++) i == 23456 ? -1.2 : 0,
-          ],
-        }),
-        <String>['speed', 'long_g'],
-      );
-      expect(trace.positions.length, lessThanOrEqualTo(2002));
+      final DriveReplay drive = replay(<String, Object?>{
+        'elapsed_s': <double>[for (int i = 0; i < count; i++) i / 10],
+        'speed_mph': <double>[
+          for (int i = 0; i < count; i++) i == 12345 ? 140 : 50,
+        ],
+        'accel_x': <double>[
+          for (int i = 0; i < count; i++) i == 23456 ? -1.2 : 0,
+        ],
+      });
+      final List<PlaybackChannel> shown = <PlaybackChannel>[
+        channel(drive, PlaybackChannel.speedId),
+        channel(drive, PlaybackChannel.longitudinalGId),
+      ];
+      final DriveTrace trace = drive.whole(shown);
+      expect(trace.elapsedS.length, lessThanOrEqualTo(2002));
       expect(trace.elapsedS.last, (count - 1) / 10);
       expect(trace.values[PlaybackChannel.speedId], contains(140));
       expect(trace.values[PlaybackChannel.longitudinalGId], contains(-1.2));
+
+      // Close up, every sample is there, on the whole drive's clock.
+      final DriveTrace near = drive.near(shown, 1234, windowS: 60);
+      expect(near.elapsedS.first, 0);
+      expect(near.elapsedS.last, trace.elapsedS.last);
+      for (final double t in <double>[1204, 1234, 1264]) {
+        final int i = near.elapsedS.indexWhere((double s) => s >= t);
+        expect(near.elapsedS[i] - near.elapsedS[i - 1], closeTo(0.1, 0.001));
+      }
+      // Nothing is drawn to the ends of the drive from there.
+      expect(near.values[PlaybackChannel.speedId]!.first, isNull);
+      expect(near.values[PlaybackChannel.speedId]!.last, isNull);
     });
 
-    test('an empty trace has nothing to replay', () {
-      final DriveTrace trace = driveTraceFrom(const <StoredSample>[], <String>[
-        'speed',
-      ]);
-      expect(trace.positions, isEmpty);
-      expect(trace.values, isEmpty);
-    });
-  });
-
-  group('driveChannels', () {
-    test('reads the summary list, engine channels after the built-ins', () {
-      final List<PlaybackChannel> channels = driveChannels(<String>[
-        'speed',
-        'obd:Engine RPM',
-        'altitude',
-        'accel_z',
-        'mystery',
-      ]);
-      expect(channels.map((PlaybackChannel c) => c.id), <String>[
-        PlaybackChannel.speedId,
-        PlaybackChannel.altitudeId,
-        PlaybackChannel.verticalGId,
-        'Engine RPM',
-      ]);
+    test('a drive of fewer than two samples has nothing to replay', () {
+      expect(DriveReplay.of(const <StoredSample>[]), isNull);
     });
 
-    test('falls back to the three built-ins on an older summary', () {
+    /// Up a road at 10 m/s, a minute stopped at a light, and on again, with
+    /// the receiver wandering two metres about all the while.
+    Map<String, Object?> stopAtLight() {
+      double north(int s) => s < 30
+          ? s * 10
+          : s < 90
+          ? 300
+          : 300 + (s - 90) * 10;
+      return <String, Object?>{
+        'elapsed_s': <double>[for (int s = 0; s <= 120; s++) s.toDouble()],
+        'gps_update': <bool>[for (int s = 0; s <= 120; s++) true],
+        'lat': <double>[
+          for (int s = 0; s <= 120; s++)
+            (north(s) + (s >= 30 && s < 90 ? 2 * math.sin(s * 2.4) : 0)) /
+                111195,
+        ],
+        'lng': <double>[
+          for (int s = 0; s <= 120; s++)
+            (s >= 30 && s < 90 ? 2 * math.cos(s * 2.4) : 0) / 111195,
+        ],
+        'speed_mph': <double>[
+          for (int s = 0; s <= 120; s++) s >= 30 && s < 90 ? 0.4 : 22,
+        ],
+      };
+    }
+
+    test('a car stopped at a light keeps still and keeps its heading', () {
+      final DriveReplay drive = replay(stopAtLight());
+      expect(drive.motion.metres.last, closeTo(600, 8));
       expect(
-        driveChannels(null).map((PlaybackChannel c) => c.traceId),
-        <String>['speed', 'lat_g', 'long_g'],
+        drive.motion.metresAt(85) - drive.motion.metresAt(35),
+        lessThan(5),
+      );
+      for (double t = 35; t < 85; t += 5) {
+        final Offset heading = drive.drive!.line.headingAt(
+          drive.motion.metresAt(t),
+        );
+        expect(heading.dy, lessThan(-0.9), reason: 'at $t s');
+      }
+    });
+
+    test('a drive that ends back home does not go round again', () {
+      final DriveReplay drive = replay(<String, Object?>{
+        'elapsed_s': <double>[for (int s = 0; s <= 60; s++) s.toDouble()],
+        'gps_update': <bool>[for (int s = 0; s <= 60; s++) true],
+        'lat': <double>[
+          for (int s = 0; s <= 60; s++)
+            100 * math.sin(2 * math.pi * s / 60) / 111195,
+        ],
+        'lng': <double>[
+          for (int s = 0; s <= 60; s++)
+            100 * math.cos(2 * math.pi * s / 60) / 111195,
+        ],
+        'speed_mph': <double>[for (int s = 0; s <= 60; s++) 23],
+      });
+      expect(drive.drive!.line.joins, isFalse);
+      expect(drive.drive!.line.reaches(drive.motion.metres.last + 5), isFalse);
+    });
+
+    test('the route breaks where the signal went, and nowhere else', () {
+      final DriveRoute route = replay(<String, Object?>{
+        'elapsed_s': <double>[0, 1, 2, 3, 40, 41, 42],
+        'gps_update': <bool>[for (int i = 0; i < 7; i++) true],
+        'lat': <double>[
+          for (final int m in <int>[0, 20, 40, 60, 700, 720, 740]) m / 111195,
+        ],
+        'lng': <double>[for (int i = 0; i < 7; i++) 0],
+        'speed_mph': <double>[for (int i = 0; i < 7; i++) 45],
+      }).route;
+      expect(
+        <int>[
+          for (int i = 1; i < route.elapsedS.length; i++)
+            if (route.elapsedS[i] - route.elapsedS[i - 1] > route.gapS)
+              route.samples[i],
+        ],
+        <int>[4],
       );
     });
   });
@@ -139,7 +210,10 @@ void main() {
   group('a parked car', () {
     double drawnFraction(String id, List<double?> values) {
       final (double lo, double hi) = laneScale(
-        PlaybackChannel.fromTraceId(id)!,
+        <PlaybackChannel>[
+          ...PlaybackChannel.builtIns,
+          PlaybackChannel.engine(id),
+        ].firstWhere((PlaybackChannel c) => c.id == id),
         values,
       )!;
       final List<double> v = values.whereType<double>().toList()..sort();
@@ -151,22 +225,25 @@ void main() {
     test('keeps sensor noise a flat line', () {
       expect(drawnFraction('speed', <double?>[0.002, 0.132]), lessThan(0.05));
       expect(
-        drawnFraction('long_g', <double?>[-0.048, -0.045]),
+        drawnFraction(PlaybackChannel.longitudinalGId, <double?>[
+          -0.048,
+          -0.045,
+        ]),
         lessThan(0.05),
       );
       expect(
-        drawnFraction('obd:Throttle (%)', <double?>[null, 13.33, 13.73]),
+        drawnFraction('Throttle (%)', <double?>[null, 13.33, 13.73]),
         lessThan(0.05),
       );
-      expect(
-        drawnFraction('obd:Engine RPM', <double?>[703, 710]),
-        lessThan(0.15),
-      );
+      expect(drawnFraction('Engine RPM', <double?>[703, 710]), lessThan(0.15));
     });
 
     test('leaves real driving filling the lane', () {
       expect(drawnFraction('speed', <double?>[0, 74]), 1);
-      expect(drawnFraction('long_g', <double?>[-0.9, 0.5]), 1);
+      expect(
+        drawnFraction(PlaybackChannel.longitudinalGId, <double?>[-0.9, 0.5]),
+        1,
+      );
       expect(laneScale(PlaybackChannel.builtIns.first, <double?>[null]), null);
     });
 
@@ -265,27 +342,84 @@ void main() {
       );
     }
 
-    testWidgets('plays the drive with the chosen channels under the map', (
+    Future<InMemoryKeyValueStore> open(
+      WidgetTester tester, {
+      PlaybackTab tab = PlaybackTab.drive,
+      Map<String, Object?>? trace,
+      InMemoryKeyValueStore? prefs,
+    }) async {
+      final InMemoryKeyValueStore kept = prefs ?? InMemoryKeyValueStore();
+      await kept.setString(PlaybackTabController.storageKey, tab.name);
+      await tester.pumpWidget(host(trace ?? driveColumnsJson(), prefs: kept));
+      // It plays as soon as it is in, so it never settles until paused.
+      for (int i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      return kept;
+    }
+
+    Future<void> pause(WidgetTester tester) async {
+      await tester.tap(find.bySemanticsLabel('Pause'));
+      await tester.pumpAndSettle();
+    }
+
+    double seconds(WidgetTester tester) =>
+        tester.widget<RlScrubber>(find.byType(RlScrubber)).progress * 600;
+
+    testWidgets('opens on the road, playing, as a lap does', (
       WidgetTester tester,
     ) async {
-      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
-      await prefs.setString('playback.channels', '["speed","accelY","accelX"]');
-      await tester.pumpWidget(host(driveColumnsJson(), prefs: prefs));
-      await tester.pumpAndSettle();
+      await open(tester);
 
       expect(find.text('Replay'), findsOneWidget);
       expect(find.text('Free drive'), findsOneWidget);
-      // Three channels, three stacked lanes, each named over its own trace.
-      expect(find.text('Speed'), findsOneWidget);
-      expect(find.text('Lat G'), findsOneWidget);
-      expect(find.text('Long G'), findsOneWidget);
-      // Nothing plays until asked: a drive is not one lap.
-      expect(
-        find.byWidgetPredicate(
-          (Widget w) => w is RlGlyph && w.glyph == RlGlyphs.play,
-        ),
-        findsOneWidget,
-      );
+      expect(find.byType(PlaybackDriveView), findsOneWidget);
+      expect(find.byType(RaceDash), findsOneWidget);
+      for (final String tab in <String>['Drive', 'Map', 'Graphs']) {
+        expect(find.text(tab), findsOneWidget);
+      }
+      // Nothing that needs a lap.
+      expect(find.text('Compare'), findsNothing);
+      expect(find.text('Line'), findsNothing);
+
+      final double before = seconds(tester);
+      await tester.pump(const Duration(seconds: 20));
+      expect(seconds(tester), closeTo(before + 20, 0.5));
+      await pause(tester);
+    });
+
+    testWidgets('shows the time of day and how far it has come', (
+      WidgetTester tester,
+    ) async {
+      await open(tester);
+      await pause(tester);
+      final DriveMoment start = tester
+          .widget<PlaybackDriveView>(find.byType(PlaybackDriveView))
+          .moment!;
+      expect(start.detail, '0.00 mi');
+
+      tester.widget<RlScrubber>(find.byType(RlScrubber)).onScrub(0.5);
+      await tester.pumpAndSettle();
+      final DriveMoment later = tester
+          .widget<PlaybackDriveView>(find.byType(PlaybackDriveView))
+          .moment!;
+      expect(later.time, isNot(start.time));
+      expect(later.detail, isNot(start.detail));
+      expect(find.text(later.time), findsOneWidget);
+      expect(find.text(later.detail), findsOneWidget);
+    });
+
+    testWidgets('the tab is the one last used, on a lap or a drive', (
+      WidgetTester tester,
+    ) async {
+      final InMemoryKeyValueStore prefs = await open(tester);
+      await tester.tap(find.text('Map'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(PlaybackLineView), findsOneWidget);
+      expect(prefs.getString(PlaybackTabController.storageKey), 'line');
+      await pause(tester);
     });
 
     testWidgets('the route follows the car, and a drag lets go', (
@@ -293,8 +427,8 @@ void main() {
     ) async {
       final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
       await prefs.setBool(PlaybackViewController.followingKey, value: false);
-      await tester.pumpWidget(host(driveColumnsJson(), prefs: prefs));
-      await tester.pumpAndSettle();
+      await open(tester, tab: PlaybackTab.line, prefs: prefs);
+      await pause(tester);
 
       DriveRoutePainter painter() => tester
           .widgetList<CustomPaint>(find.byType(CustomPaint))
@@ -321,16 +455,19 @@ void main() {
       expect(span(), greaterThan(framed * 1.5));
       expect((car() - centre).distance, lessThan(1));
 
-      final Finder play = find.byWidgetPredicate(
-        (Widget w) => w is RlGlyph && w.glyph == RlGlyphs.play,
-      );
-      await tester.tap(play);
+      final int from = painter().carIndex!;
+      final double fraction = painter().carFraction;
+      await tester.tap(find.bySemanticsLabel('Play'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 30));
-      expect(painter().carFraction, greaterThan(0.3));
+      expect(
+        painter().carIndex! + painter().carFraction,
+        greaterThan(from + fraction + 0.1),
+      );
       expect((car() - centre).distance, lessThan(1));
 
       final double zoomed = span();
+      await pause(tester);
       await tester.drag(find.byType(RlMap), const Offset(0, 100));
       await tester.pump();
       expect(
@@ -347,8 +484,8 @@ void main() {
     ) async {
       final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
       await prefs.setBool(PlaybackViewController.onMapKey, value: false);
-      await tester.pumpWidget(host(driveColumnsJson(), prefs: prefs));
-      await tester.pumpAndSettle();
+      await open(tester, tab: PlaybackTab.line, prefs: prefs);
+      await pause(tester);
 
       expect(find.byType(PlaybackMapToggle), findsNothing);
       final RlMap map = tester.widget<RlMap>(find.byType(RlMap));
@@ -377,102 +514,101 @@ void main() {
       );
     });
 
-    testWidgets('the graph opens on a minute, pans, and zooms on tap', (
+    testWidgets('the graphs open on a minute, pan, and zoom out', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(host(driveColumnsJson()));
-      await tester.pumpAndSettle();
-      final Finder lanes = find.byType(PlaybackLanes);
-      double seconds() =>
-          tester.widget<RlScrubber>(find.byType(RlScrubber)).progress * 600;
-      final double width = tester.getSize(lanes).width;
-      final Offset plot =
-          tester.getRect(lanes).bottomLeft - const Offset(0, 16);
+      await open(tester, tab: PlaybackTab.graphs);
+      await pause(tester);
+      PlaybackLanes lanes() =>
+          tester.widget<PlaybackLanes>(find.byType(PlaybackLanes));
+      final Rect box = tester.getRect(find.byType(PlaybackLanes));
+      final double width = box.width - LaneGuide.left - LaneGuide.right;
+      final double y = box.bottom - 24;
 
-      expect(find.text('60s'), findsOneWidget);
-      await tester.tapAt(plot + Offset(width / 2, 0));
+      expect(lanes().windowS, closeTo(60, 0.001));
+      await tester.tapAt(Offset(box.left + LaneGuide.left + width / 2, y));
       await tester.pumpAndSettle();
-      expect(seconds(), closeTo(30, 0.5));
+      expect(seconds(tester), closeTo(30, 0.5));
 
       // The trace follows the finger, so pulling it left moves time on.
       await tester.dragFrom(
-        plot + Offset(width * 0.75, 0),
+        Offset(box.left + LaneGuide.left + width * 0.75, y),
         Offset(-width / 2, 0),
       );
       await tester.pumpAndSettle();
-      expect(seconds(), closeTo(60, 3));
+      expect(seconds(tester), closeTo(60, 3));
 
-      await tester.tap(find.text('60s'));
+      await tester.tap(find.byType(PlaybackFollowToggle));
       await tester.pumpAndSettle();
-      expect(find.text('30s'), findsOneWidget);
-      await tester.tap(find.text('30s'));
+      expect(lanes().windowS, isNull);
+      await tester.tapAt(Offset(box.left + LaneGuide.left + width / 2, y));
       await tester.pumpAndSettle();
-      expect(find.text('All'), findsOneWidget);
-      await tester.tapAt(plot + Offset(width / 2, 0));
-      await tester.pumpAndSettle();
-      expect(seconds(), closeTo(300, 1));
+      expect(seconds(tester), closeTo(300, 1));
     });
 
-    testWidgets('the channel sheet offers only what the trace carries', (
+    testWidgets('the map over the graphs leaves drags to the page', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(host(driveColumnsJson()));
-      await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Display'));
-      await tester.pumpAndSettle();
-
-      // The map tab: a drive has no lap timing to colour by, so it ends on Off.
-      expect(find.text('Lap time'), findsNothing);
-      expect(find.text('Off'), findsOneWidget);
-
-      await tester.tap(find.text('Graph'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Custom'));
-      await tester.pumpAndSettle();
-      expect(find.text('Lat G'), findsWidgets);
-      // Channels the drive never recorded are simply absent, not apologised for.
-      expect(find.text('Altitude'), findsNothing);
-      expect(find.textContaining('Not recorded'), findsNothing);
+      await open(tester, tab: PlaybackTab.graphs);
+      await pause(tester);
+      final RlMap map = tester.widget<RlMap>(find.byType(RlMap));
+      expect(map.interactive, isFalse);
+      expect(map.tiles, roads);
     });
 
-    testWidgets('engine channels from the summary are offered as graphs', (
+    testWidgets('graphs are picked beside them, by preset or one by one', (
       WidgetTester tester,
     ) async {
-      store = FakeSessionStore(<StoredSession>[
-        storedSession(
-          id: sessionId,
-          trackName: null,
-          sessionType: SessionType.freeDrive,
-          summary: const StoredSessionSummary(
-            traceChannels: <String>[
-              'speed',
-              'lat_g',
-              'long_g',
-              'obd:Engine RPM',
-            ],
-          ),
-        ),
+      final InMemoryKeyValueStore prefs = await open(
+        tester,
+        tab: PlaybackTab.graphs,
+      );
+      await pause(tester);
+      List<String> plotted() => <String>[
+        for (final PlaybackChannel c
+            in tester
+                .widget<PlaybackLanes>(find.byType(PlaybackLanes))
+                .channels)
+          c.id,
+      ];
+      expect(plotted(), <String>[PlaybackChannel.speedId, 'Engine RPM']);
+
+      await tester.tap(find.text('Turns'));
+      await tester.pumpAndSettle();
+      expect(plotted(), <String>[
+        PlaybackChannel.speedId,
+        PlaybackChannel.lateralGId,
+        PlaybackChannel.longitudinalGId,
       ]);
-      await tester.pumpWidget(host(driveColumnsJson()));
-      await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Display'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Graph'));
-      await tester.pumpAndSettle();
 
-      expect(find.text('Speed, RPM'), findsOneWidget);
+      await prefs.setString(playbackCustomKey, '["Engine RPM"]');
       await tester.tap(find.text('Custom'));
       await tester.pumpAndSettle();
-      expect(find.text('RPM'), findsOneWidget);
-      await tester.ensureVisible(find.text('RPM'));
+      await tester.tap(find.text('Altitude'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('RPM'));
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(plotted(), <String>['Engine RPM', PlaybackChannel.altitudeId]);
+    });
+
+    testWidgets('the map is coloured by braking, or by a channel', (
+      WidgetTester tester,
+    ) async {
+      await open(tester, tab: PlaybackTab.line);
+      await pause(tester);
+      expect(find.text('Braking'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Display'));
+      await tester.pumpAndSettle();
+      // A drive has no lap timing to colour by.
+      expect(find.text('Lap time'), findsNothing);
+      await tester.tap(find.text('Speed'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
 
-      // Its lane draws, reading a dash where the engine had no value yet.
-      expect(find.text('RPM'), findsOneWidget);
+      expect(find.text('Braking'), findsNothing);
+      expect(find.text('74 mph'), findsOneWidget);
     });
 
     testWidgets('a drive with no positions says there is nothing to replay', (
@@ -491,5 +627,3 @@ void main() {
     });
   });
 }
-
-Matcher closeTo0001(double v) => closeTo(v, 0.0001);

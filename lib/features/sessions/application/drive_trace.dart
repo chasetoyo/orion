@@ -1,9 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/units/geo_point.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../services/database/stored_session.dart';
+import 'drive_line.dart';
+import 'lap_analysis.dart';
+import 'lap_motion.dart';
+import 'lap_turns.dart';
 import 'playback_channel.dart';
 import 'saved_session_data.dart';
 import 'sessions_providers.dart';
@@ -28,81 +34,259 @@ double dropoutGapS(List<double> elapsedS) {
   return median * 4 > driveGapS ? median * 4 : driveGapS;
 }
 
-/// A whole lap-less drive, one entry per point, for the replay.
-///
-/// Drawn from the drive's saved telemetry, thinned with each shown channel's
-/// extremes kept, so the top speed and the stops survive.
+/// The graphs of a drive, or of a stretch of one.
 @immutable
 class DriveTrace {
   const DriveTrace({
-    required this.positions,
     required this.elapsedS,
     required this.values,
+    required this.gapS,
   });
 
-  final List<GeoPoint> positions;
-
-  /// Seconds from the first point, ascending.
+  /// Seconds into the drive, from 0 to its end whatever stretch is held.
   final List<double> elapsedS;
 
   /// Playback channel id to one value per point. Null where the channel had
   /// no reading, which breaks its line rather than drawing a zero.
   final Map<String, List<double?>> values;
+
+  /// The longest step between points that is not a dropout.
+  final double gapS;
 }
 
-/// The channels a drive can be graphed by, built-ins first.
+/// The way a drive went, for a map to draw.
 ///
-/// Read from the summary's `trace_channels`, which costs no request since the
-/// summary is already stored. A summary from before Perseus sent the list
-/// falls back to the three every trace has always served.
-List<PlaybackChannel> driveChannels(List<String>? traceChannels) {
-  final List<PlaybackChannel> channels = <PlaybackChannel>[
-    for (final String id in traceChannels ?? _fallback)
-      ?PlaybackChannel.fromTraceId(id),
-  ];
-  return <PlaybackChannel>[
-    for (final PlaybackChannel c in channels)
-      if (c.isBuiltIn) c,
-    ...engineChannels(<String>[
-      for (final PlaybackChannel c in channels)
-        if (!c.isBuiltIn) c.id,
-    ]),
-  ];
-}
-
-const List<String> _fallback = <String>['speed', 'lat_g', 'long_g'];
-
-/// What to draw: the trace ids of the lanes on screen and the map's colour
-/// channel, in that order, at most four.
+/// Spaced by distance, so a stop is one point and a bend is not cut short to
+/// make room for the time spent at a red light.
 @immutable
-class DriveTraceKey {
-  const DriveTraceKey(this.sessionId, this.traceIds);
+class DriveRoute {
+  const DriveRoute({
+    required this.positions,
+    required this.metres,
+    required this.elapsedS,
+    required this.samples,
+    required this.gapS,
+  });
 
-  final String sessionId;
-  final List<String> traceIds;
+  final List<GeoPoint> positions;
+  final List<double> metres;
 
-  @override
-  bool operator ==(Object other) =>
-      other is DriveTraceKey &&
-      other.sessionId == sessionId &&
-      listEquals(other.traceIds, traceIds);
+  /// When each point was, except that a stop takes no time: two points further
+  /// apart than [gapS] are either side of a dropout.
+  final List<double> elapsedS;
 
-  @override
-  int get hashCode => Object.hash(sessionId, Object.hashAll(traceIds));
+  /// Which of the drive's samples each point is.
+  final List<int> samples;
+  final double gapS;
 }
 
-/// Enough points to move smoothly across a phone-wide chart, few enough to
-/// repaint on every frame.
-const int _replayPoints = 2000;
+/// A whole lap-less drive, worked out once for its replay. The counterpart of
+/// a lap's `PlaybackLap`.
+///
+/// A drive is an hour of samples rather than a lap's minute, so a channel is
+/// only read out once something shows it, and the graphs and the map are drawn
+/// from a few of the samples.
+class DriveReplay {
+  DriveReplay._({
+    required List<StoredSample> samples,
+    required this.motion,
+    required this.available,
+    required this.phases,
+  }) : _samples = samples;
 
-final AutoDisposeFutureProviderFamily<DriveTrace, DriveTraceKey>
-driveTraceProvider = FutureProvider.autoDispose
-    .family<DriveTrace, DriveTraceKey>((Ref ref, DriveTraceKey key) async {
-      final List<StoredSample> samples = await ref.watch(
-        sessionTelemetryProvider(key.sessionId).future,
-      );
-      return driveTraceFrom(samples, key.traceIds);
-    }, name: 'driveTrace');
+  /// Null for a drive with nothing to play.
+  static DriveReplay? of(List<StoredSample> samples) {
+    if (samples.length < 2) return null;
+    final LapMotion motion = LapMotion.ofDrive(samples);
+    if (motion.elapsedS.last <= 0) return null;
+    return DriveReplay._(
+      samples: samples,
+      motion: motion,
+      available: channelsForLap(samples),
+      phases: drivePhases(samples),
+    );
+  }
+
+  final List<StoredSample> _samples;
+  final LapMotion motion;
+
+  /// Every channel the drive recorded, built-ins first.
+  final List<PlaybackChannel> available;
+
+  /// Where the car braked and accelerated, one per sample. Null when the drive
+  /// cannot say.
+  final List<DrivePhase>? phases;
+
+  final Map<String, List<double?>> _values = <String, List<double?>>{};
+  final Map<String, (double, double)> _ranges = <String, (double, double)>{};
+
+  double get totalS => motion.elapsedS.last;
+
+  /// The longest step between samples that is not a dropout.
+  late final double gapS = dropoutGapS(motion.elapsedS);
+
+  /// [channel] at every sample.
+  List<double?> valuesOf(PlaybackChannel channel) =>
+      _values.putIfAbsent(channel.id, () => _driveSeries(channel, _samples));
+
+  /// A channel's lowest and highest readings over the drive. Null when it has
+  /// none.
+  (double, double)? rangeOf(PlaybackChannel channel) {
+    if (_ranges[channel.id] case final (double, double) held) return held;
+    double low = double.infinity;
+    double high = double.negativeInfinity;
+    for (final double? v in valuesOf(channel)) {
+      if (v == null || !v.isFinite) continue;
+      low = math.min(low, v);
+      high = math.max(high, v);
+    }
+    return low > high ? null : _ranges[channel.id] = (low, high);
+  }
+
+  /// The drive from the driver's seat. Null for a car that never moved.
+  ///
+  /// It reads the same series [show] fills in.
+  late final DriveLap? drive = () {
+    show(<PlaybackChannel>[
+      for (final PlaybackChannel c in available)
+        if (c.id == PlaybackChannel.speedId ||
+            c.id == PlaybackChannel.lateralGId ||
+            c.id == PlaybackChannel.longitudinalGId ||
+            PlaybackSignal.ofEngineChannel(c.id) == PlaybackSignal.rpm)
+          c,
+    ]);
+    return DriveLap.from(
+      motion: motion,
+      values: _values,
+      origin: motion.positions.first,
+      phases: phases,
+      loops: false,
+    );
+  }();
+
+  /// Makes [channels] ready to be read off [drive].
+  void show(List<PlaybackChannel> channels) => channels.forEach(valuesOf);
+
+  /// The route, in about [_routePoints].
+  late final DriveRoute route = () {
+    final List<double> at = motion.elapsedS;
+    final List<double> metres = motion.metres;
+    final int last = at.length - 1;
+    final double apart = math.max(_leastApartM, metres.last / _routePoints);
+    final List<int> kept = <int>[0];
+    final List<double> seconds = <double>[0];
+    void keep(int i, double step) {
+      kept.add(i);
+      seconds.add(seconds.last + step);
+    }
+
+    for (int i = 1; i <= last; i++) {
+      final double step = at[i] - at[i - 1];
+      if (step > gapS) {
+        // Both sides of it, so the line breaks where the signal went.
+        if (kept.last != i - 1) keep(i - 1, 0);
+        keep(i, step);
+      } else if (i == last || metres[i] - metres[kept.last] >= apart) {
+        keep(i, 0);
+      }
+    }
+    return DriveRoute(
+      positions: <GeoPoint>[for (final int i in kept) motion.positions[i]],
+      metres: <double>[for (final int i in kept) metres[i]],
+      elapsedS: seconds,
+      samples: kept,
+      gapS: gapS,
+    );
+  }();
+
+  static const int _routePoints = 3000;
+  static const double _leastApartM = 3;
+
+  (Object, DriveTrace)? _whole;
+  (Object, DriveTrace)? _near;
+
+  /// [channels] over the whole drive, thinned with each one's extremes kept,
+  /// so the top speed and the stops survive.
+  DriveTrace whole(List<PlaybackChannel> channels) {
+    final String key = _keyOf(channels);
+    if (_whole case (
+      final Object held,
+      final DriveTrace trace,
+    ) when held == key) {
+      return trace;
+    }
+    final DriveTrace trace = _trace(channels, 0, motion.elapsedS.length);
+    _whole = (key, trace);
+    return trace;
+  }
+
+  /// [channels] around [atS], in as much detail as a graph [windowS] across can
+  /// show. Kept until the playhead has moved on by about that much.
+  DriveTrace near(
+    List<PlaybackChannel> channels,
+    double atS, {
+    required double windowS,
+  }) {
+    final int block = atS ~/ windowS;
+    final Object key = (_keyOf(channels), block, windowS);
+    if (_near case (
+      final Object held,
+      final DriveTrace trace,
+    ) when held == key) {
+      return trace;
+    }
+    final List<double> at = motion.elapsedS;
+    final int from = LapAnalysis.bracketFor(at, (block - 1) * windowS).$1;
+    final int to = LapAnalysis.bracketFor(at, (block + 2) * windowS).$1 + 2;
+    final DriveTrace trace = _trace(channels, from, math.min(to, at.length));
+    _near = (key, trace);
+    return trace;
+  }
+
+  static String _keyOf(List<PlaybackChannel> channels) =>
+      channels.map((PlaybackChannel c) => c.id).join('\n');
+
+  DriveTrace _trace(List<PlaybackChannel> channels, int from, int to) {
+    final List<double> at = motion.elapsedS;
+    final List<List<double?>> series = <List<double?>>[
+      for (final PlaybackChannel c in channels) valuesOf(c).sublist(from, to),
+    ];
+    final List<int> kept = thinnedIndices(series, to - from, _tracePoints);
+    // The ends of the drive, without a reading, keep the graphs on its clock.
+    final bool opens = from > 0;
+    final bool closes = to < at.length;
+    final List<double> elapsedS = <double>[
+      if (opens) 0,
+      for (final int i in kept) at[from + i],
+      if (closes) at.last,
+    ];
+    return DriveTrace(
+      elapsedS: elapsedS,
+      values: <String, List<double?>>{
+        for (final (int c, PlaybackChannel channel) in channels.indexed)
+          channel.id: <double?>[
+            if (opens) null,
+            for (final int i in kept) series[c][i],
+            if (closes) null,
+          ],
+      },
+      gapS: math.max(gapS, dropoutGapS(elapsedS)),
+    );
+  }
+
+  /// Enough points to move smoothly across a phone-wide chart, few enough to
+  /// repaint on every frame.
+  static const int _tracePoints = 2000;
+}
+
+/// Null when the drive recorded nothing to play.
+final AutoDisposeFutureProviderFamily<DriveReplay?, String>
+driveReplayProvider = FutureProvider.autoDispose.family<DriveReplay?, String>(
+  (Ref ref, String sessionId) async => DriveReplay.of(
+    await ref.watch(sessionTelemetryProvider(sessionId).future),
+  ),
+  name: 'driveReplay',
+);
 
 /// A free drive's route, by session id, for its list row and its summary.
 final AutoDisposeStreamProviderFamily<ApiSessionTrace, String>
@@ -111,48 +295,12 @@ driveRouteProvider = StreamProvider.autoDispose.family<ApiSessionTrace, String>(
   name: 'driveRoute',
 );
 
-@visibleForTesting
-DriveTrace driveTraceFrom(List<StoredSample> samples, List<String> traceIds) {
-  // Speed is always there: it is what the replay falls back to when nothing
-  // chosen was recorded on this drive.
-  final Map<String, List<double?>> series = <String, List<double?>>{
-    for (final String id in <String>{'speed', ...traceIds})
-      if (PlaybackChannel.fromTraceId(id) case final PlaybackChannel channel)
-        channel.id: _driveSeries(channel, samples),
-  }..removeWhere((_, List<double?> values) => values.every(_isMissing));
-
-  final List<int> kept = thinnedIndices(
-    series.values.toList(),
-    samples.length,
-    _replayPoints,
-  );
-  final double start = samples.isEmpty ? 0 : samples.first.elapsedS;
-  return DriveTrace(
-    positions: <GeoPoint>[for (final int i in kept) samples[i].position],
-    elapsedS: <double>[for (final int i in kept) samples[i].elapsedS - start],
-    values: <String, List<double?>>{
-      for (final MapEntry<String, List<double?>> entry in series.entries)
-        entry.key: <double?>[for (final int i in kept) entry.value[i]],
-    },
-  );
-}
-
-bool _isMissing(double? value) => value == null;
-
 List<double?> _driveSeries(
   PlaybackChannel channel,
   List<StoredSample> samples,
 ) {
   if (channel.isBuiltIn) {
-    final List<double?> values = seriesFor(
-      channel,
-      samples,
-      const <Map<String, double>>[],
-    );
-    // How hard it cornered, not which way.
-    return channel.id == PlaybackChannel.lateralGId
-        ? <double?>[for (final double? v in values) v?.abs()]
-        : values;
+    return seriesFor(channel, samples, const <Map<String, double>>[]);
   }
   // An engine reading holds until the next one, but not past a dropout: the
   // adapter went away, and a held value would draw a flat line.

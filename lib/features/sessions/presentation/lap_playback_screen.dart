@@ -27,8 +27,6 @@ import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_map.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
-import '../../../widgets/rl_scrubber.dart';
-import '../../../widgets/rl_segmented.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/drive_line.dart';
 import '../application/drive_trace.dart';
@@ -547,44 +545,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     return drive;
   }
 
-  void _showPreset(PlaybackPreset preset) {
-    ref
-        .read(playbackChannelsControllerProvider.notifier)
-        .show(
-          <String>[
-            for (final PlaybackChannel c in preset.resolve(_available)) c.id,
-          ],
-          // Named even when there is no gap to plot, so that a preset takes it
-          // down rather than keeping it for the next comparison.
-          <PlaybackChannel>[..._available, PlaybackChannel.gap],
-        );
-  }
-
-  /// Puts the driver's own graphs up, and opens the list to change them.
-  Future<void> _pickGraphs(
-    List<PlaybackChannel> shown,
-    List<PlaybackChannel> offered,
-  ) async {
-    final PlaybackChannelsController controller = ref.read(
-      playbackChannelsControllerProvider.notifier,
-    );
-    final List<String> own = <String>[
-      for (final String id in controller.custom)
-        if (offered.any((PlaybackChannel c) => c.id == id)) id,
-    ];
-    final List<String> picks = own.isEmpty
-        ? <String>[for (final PlaybackChannel c in shown) c.id]
-        : own;
-    await controller.show(picks, offered);
-    if (!mounted) return;
-    await showPlaybackGraphSheet(
-      context: context,
-      available: offered,
-      picks: picks,
-      onChanged: (List<String> next) => controller.showCustom(next, offered),
-    );
-  }
-
   void _setFollowing(bool following) {
     setState(() => _letGo = false);
     ref.read(playbackViewProvider.notifier).setFollowing(following: following);
@@ -1037,7 +997,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     // In the driver's order, which they set by dragging the lanes.
     final List<String> chosen = ref.watch(playbackChannelsControllerProvider);
     final List<PlaybackPreset> presets = <PlaybackPreset>[
-      for (final PlaybackPreset preset in PlaybackPreset.forLap)
+      for (final PlaybackPreset preset in PlaybackPreset.all)
         if (preset.resolve(_available).isNotEmpty) preset,
     ];
     final List<PlaybackChannel> offered = <PlaybackChannel>[
@@ -1147,15 +1107,8 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       mapChannel,
       _rangeOf(here, mapChannelId),
     )) {
-      (final PlaybackChannel channel, (final double low, final double high)) =>
-        (
-          name: channel.name,
-          low: playbackReading(channel, low, units),
-          high:
-              '${playbackReading(channel, high, units)} '
-                      '${channel.unitFor(units)}'
-                  .trimRight(),
-        ),
+      (final PlaybackChannel channel, final (double, double) range) =>
+        channelRamp(channel, range, units),
       _ => null,
     };
     LapTurn numbered(int number) =>
@@ -1169,8 +1122,15 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final Widget presetBar = PlaybackPresetBar(
       presets: presets,
       selected: preset,
-      onPreset: _showPreset,
-      onCustom: () => _pickGraphs(selected, offered),
+      onPreset: (PlaybackPreset preset) => ref
+          .read(playbackChannelsControllerProvider.notifier)
+          .showPreset(preset, _available),
+      onCustom: () => pickPlaybackGraphs(
+        context: context,
+        controller: ref.read(playbackChannelsControllerProvider.notifier),
+        shown: selected,
+        offered: offered,
+      ),
     );
 
     return AnimatedBuilder(
@@ -1269,28 +1229,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           builder: (BuildContext context, double height) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.gutter,
-                  AppSpacing.sm,
-                  AppSpacing.gutter,
-                  AppSpacing.sm,
-                ),
-                child: RlSegmented(
-                  semanticLabel: strings.playbackViewLabel,
-                  segments: <RlSegment>[
-                    RlSegment(label: strings.playbackViewDrive),
-                    RlSegment(label: strings.playbackViewLine),
-                    RlSegment(label: strings.playbackViewGraphs),
-                  ],
-                  selectedIndex: tab.index,
-                  onSelected: (int i) {
-                    setState(() => _tab = null);
-                    ref
-                        .read(playbackTabProvider.notifier)
-                        .show(PlaybackTab.values[i]);
-                  },
-                ),
+              PlaybackTabs(
+                selected: tab,
+                routeLabel: strings.playbackViewLine,
+                onSelected: (PlaybackTab next) {
+                  setState(() => _tab = null);
+                  ref.read(playbackTabProvider.notifier).show(next);
+                },
               ),
               if (ghostMissing)
                 Padding(
@@ -1522,51 +1467,25 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                   ),
                 },
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.gutter,
-                  vertical: AppSpacing.sm,
-                ),
-                child: Row(
-                  children: <Widget>[
-                    RlIconButton(
-                      icon: Icon(
-                        _playing
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
-                        color: palette.ink,
-                      ),
-                      semanticLabel: _playing
-                          ? strings.lapPlaybackPause
-                          : strings.lapPlaybackPlay,
-                      onPressed: _togglePlayback,
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: RlScrubber(
-                        progress: controller.value,
-                        onScrubStart: () {
-                          _afterGlide = null;
-                          controller.stop();
-                        },
-                        onScrub: (double value) =>
-                            setState(() => controller.value = value),
-                        onScrubEnd: () {
-                          if (controller.value < 1) _play();
-                        },
-                        semanticLabel: strings.lapPlaybackTimelineLabel,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    PlaybackSpeedChip(
-                      speed: _speed,
-                      onChanged: (double speed) => setState(() {
-                        _speed = speed;
-                        _setRate(controller);
-                      }),
-                    ),
-                  ],
-                ),
+              PlaybackTransport(
+                playing: _playing,
+                onToggle: _togglePlayback,
+                progress: controller.value,
+                onScrubStart: () {
+                  _afterGlide = null;
+                  controller.stop();
+                },
+                onScrub: (double value) =>
+                    setState(() => controller.value = value),
+                onScrubEnd: () {
+                  if (controller.value < 1) _play();
+                },
+                timelineLabel: strings.lapPlaybackTimelineLabel,
+                speed: _speed,
+                onSpeed: (double speed) => setState(() {
+                  _speed = speed;
+                  _setRate(controller);
+                }),
               ),
             ],
           ),
@@ -1628,18 +1547,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final List<double?>? values = of.values[channelId];
     final (double, double)? range = _rangeOf(of, channelId);
     if (values == null || range == null) return null;
-    final (double min, double max) = range;
-    final double span = max - min;
-    return <Color>[
-      for (final double? v in values)
-        v == null || v.isNaN || v.isInfinite || span == 0
-            ? palette.inkFaint
-            : Color.lerp(
-                palette.channelRampCool,
-                palette.channelRampHot,
-                (v - min) / span,
-              )!,
-    ];
+    return channelColors(palette, values, range);
   }
 }
 

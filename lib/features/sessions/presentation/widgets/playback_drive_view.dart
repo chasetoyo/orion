@@ -24,6 +24,10 @@ import 'turn_panel.dart';
 /// The compared lap, at the same moment of its own lap.
 typedef DriveRival = ({DriveLap lap, double seconds, ApiLapCorner? corner});
 
+/// What stands over the road in place of a lap time: the time of day, say, and
+/// how far the drive has come.
+typedef DriveMoment = ({String time, String detail, String semanticLabel});
+
 /// The lap as it was driven: the road from behind the car, the dash, and the
 /// few figures the chosen preset is about.
 ///
@@ -44,6 +48,7 @@ class PlaybackDriveView extends StatelessWidget {
     required this.inks,
     this.nextTurns = const <LapTurn>[],
     this.rival,
+    this.moment,
     super.key,
   });
 
@@ -59,6 +64,9 @@ class PlaybackDriveView extends StatelessWidget {
   /// To the compared lap.
   final double? gapMs;
   final DriveRival? rival;
+
+  /// Null shows the time into the lap, and the turn or the gap.
+  final DriveMoment? moment;
   final UnitSystem units;
 
   final Widget presets;
@@ -123,11 +131,22 @@ class PlaybackDriveView extends StatelessWidget {
                             // No taller than the map, so it stays in the sky.
                             child: SizedBox(
                               height: _TrackMap.size.height,
-                              child: _Moment(
-                                seconds: seconds,
-                                turn: turn,
-                                gapMs: rival == null ? null : gapMs,
-                              ),
+                              child: switch (moment) {
+                                final DriveMoment moment => _Moment(
+                                  label: moment.semanticLabel,
+                                  time: moment.time,
+                                  under: (
+                                    moment.detail,
+                                    context.palette.inkMuted,
+                                  ),
+                                ),
+                                null => _Moment.ofLap(
+                                  context,
+                                  seconds: seconds,
+                                  turn: turn,
+                                  gapMs: rival == null ? null : gapMs,
+                                ),
+                              },
                             ),
                           ),
                           const SizedBox(width: AppSpacing.md),
@@ -445,54 +464,60 @@ class _Versus extends StatelessWidget {
 
 /// The time into the lap, and under it the turn, or how the two cars stand.
 class _Moment extends StatelessWidget {
-  const _Moment({
-    required this.seconds,
-    required this.turn,
-    required this.gapMs,
-  });
+  const _Moment({required this.label, required this.time, required this.under});
 
-  final double seconds;
-  final LapTurn? turn;
-  final double? gapMs;
-
-  @override
-  Widget build(BuildContext context) {
+  factory _Moment.ofLap(
+    BuildContext context, {
+    required double seconds,
+    required LapTurn? turn,
+    required double? gapMs,
+  }) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final LapTurn? turn = this.turn;
-    final (String, Color)? under = switch (gapMs) {
-      final double gap => (_standing(strings, gap), deltaInk(palette, gap)),
-      _ when turn != null => (
-        strings.turnNumber(turn.number),
-        palette.inkMuted,
-      ),
-      _ => null,
-    };
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.topLeft,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Semantics(
-            label: strings.lapPlaybackTime,
-            child: Text(
-              LapTime.fromMilliseconds((seconds * 1000).round()).shortLabel,
-              style: AppTypography.numeric(
-                size: 34,
-                color: palette.ink,
-              ).copyWith(height: 1.1),
-            ),
-          ),
-          if (under case (final String text, final Color color))
-            Text(
-              text,
-              style: context.typography.labelLarge?.copyWith(color: color),
-            ),
-        ],
-      ),
+    return _Moment(
+      label: strings.lapPlaybackTime,
+      time: LapTime.fromMilliseconds((seconds * 1000).round()).shortLabel,
+      under: switch (gapMs) {
+        final double gap => (_standing(strings, gap), deltaInk(palette, gap)),
+        _ when turn != null => (
+          strings.turnNumber(turn.number),
+          palette.inkMuted,
+        ),
+        _ => null,
+      },
     );
   }
+
+  /// What [time] is, for a screen reader.
+  final String label;
+  final String time;
+  final (String, Color)? under;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.topLeft,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Semantics(
+          label: label,
+          child: Text(
+            time,
+            style: AppTypography.numeric(
+              size: 34,
+              color: context.palette.ink,
+            ).copyWith(height: 1.1),
+          ),
+        ),
+        if (under case (final String text, final Color color))
+          Text(
+            text,
+            style: context.typography.labelLarge?.copyWith(color: color),
+          ),
+      ],
+    ),
+  );
 
   static String _standing(AppStrings strings, double gapMs) {
     final String gap = (gapMs.abs() / 1000).toStringAsFixed(2);
@@ -548,7 +573,7 @@ class _TrackMap extends StatelessWidget {
 /// Lays [line] out in the middle of [size].
 Offset Function(Offset) _fitLine(DriveLine line, Size size) {
   Rect bounds = Rect.fromPoints(line.points.first, line.points.last);
-  for (int i = 0; i < line.points.length; i += _TrackPainter._step) {
+  for (int i = 0; i < line.points.length; i += _TrackPainter._stepOf(line)) {
     bounds = bounds.expandToInclude(line.points[i] & Size.zero);
   }
   const double room = 8;
@@ -567,8 +592,8 @@ class _TrackPainter extends CustomPainter {
     required this.plain,
   });
 
-  /// One point in this many is plenty at this size.
-  static const int _step = 10;
+  /// One point in this many is plenty at this size, however long the drive.
+  static int _stepOf(DriveLine line) => math.max(10, line.points.length ~/ 600);
 
   final DriveLine line;
 
@@ -594,7 +619,8 @@ class _TrackPainter extends CustomPainter {
     );
     List<Offset> stretch = <Offset>[at(line.points.first)];
     Color ink = inkAt(0);
-    for (int i = _step; i < last + _step; i += _step) {
+    final int step = _stepOf(line);
+    for (int i = step; i < last + step; i += step) {
       final int k = math.min(i, last);
       stretch.add(at(line.points[k]));
       final Color next = inkAt(k);

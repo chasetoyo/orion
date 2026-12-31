@@ -1489,24 +1489,6 @@ abstract class AppStrings {
   /// **'Playback speed'**
   String get playbackSpeedLabel;
 
-  /// No description provided for @playbackWindow.
-  ///
-  /// In en, this message translates to:
-  /// **'{seconds}s'**
-  String playbackWindow(int seconds);
-
-  /// No description provided for @playbackWindowAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All'**
-  String get playbackWindowAll;
-
-  /// No description provided for @playbackWindowLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Graph zoom'**
-  String get playbackWindowLabel;
-
   /// No description provided for @compareAction.
   ///
   /// In en, this message translates to:
@@ -1594,7 +1576,7 @@ abstract class AppStrings {
   /// No description provided for @driveTrackMap.
   ///
   /// In en, this message translates to:
-  /// **'Track map'**
+  /// **'Where the car is'**
   String get driveTrackMap;
 
   /// No description provided for @driveSpeedDial.
@@ -1777,12 +1759,6 @@ abstract class AppStrings {
   /// **'Map'**
   String get playbackTabMap;
 
-  /// No description provided for @playbackTabGraph.
-  ///
-  /// In en, this message translates to:
-  /// **'Graph'**
-  String get playbackTabGraph;
-
   /// No description provided for @playbackMapColourBy.
   ///
   /// In en, this message translates to:
@@ -1794,12 +1770,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Custom'**
   String get playbackGraphsCustom;
-
-  /// No description provided for @playbackGraphsCustomHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose your own'**
-  String get playbackGraphsCustomHint;
 
   /// No description provided for @playbackGraphsPickEmpty.
   ///
@@ -1867,53 +1837,11 @@ abstract class AppStrings {
   /// **'Even'**
   String get turnCostEven;
 
-  /// No description provided for @playbackGraphsClear.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear'**
-  String get playbackGraphsClear;
-
   /// No description provided for @playbackMoveChannel.
   ///
   /// In en, this message translates to:
   /// **'Hold and drag to reorder {channel}'**
   String playbackMoveChannel(String channel);
-
-  /// No description provided for @lapPlaybackPresetHandling.
-  ///
-  /// In en, this message translates to:
-  /// **'Handling'**
-  String get lapPlaybackPresetHandling;
-
-  /// No description provided for @lapPlaybackPresetShifting.
-  ///
-  /// In en, this message translates to:
-  /// **'Shifting'**
-  String get lapPlaybackPresetShifting;
-
-  /// No description provided for @lapPlaybackPresetInputs.
-  ///
-  /// In en, this message translates to:
-  /// **'Inputs'**
-  String get lapPlaybackPresetInputs;
-
-  /// No description provided for @lapPlaybackPresetPower.
-  ///
-  /// In en, this message translates to:
-  /// **'Power'**
-  String get lapPlaybackPresetPower;
-
-  /// No description provided for @lapPlaybackPresetTemperatures.
-  ///
-  /// In en, this message translates to:
-  /// **'Temperatures'**
-  String get lapPlaybackPresetTemperatures;
-
-  /// No description provided for @lapPlaybackPresetElevation.
-  ///
-  /// In en, this message translates to:
-  /// **'Elevation'**
-  String get lapPlaybackPresetElevation;
 
   /// No description provided for @lapPlaybackMapNone.
   ///
@@ -3607,6 +3535,18 @@ abstract class AppStrings {
   /// **'Replay'**
   String get freeDriveReplayTitle;
 
+  /// No description provided for @freeDriveReplayTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time of day'**
+  String get freeDriveReplayTime;
+
+  /// No description provided for @freeDriveReplayElapsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Time into the drive'**
+  String get freeDriveReplayElapsed;
+
   /// No description provided for @freeDriveReplayTimelineLabel.
   ///
   /// In en, this message translates to:
@@ -3625,23 +3565,11 @@ abstract class AppStrings {
   /// **'This drive has no recorded position data.'**
   String get freeDriveReplayEmptyBody;
 
-  /// No description provided for @freeDriveMapNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Off'**
-  String get freeDriveMapNone;
-
   /// No description provided for @freeDriveDriven.
   ///
   /// In en, this message translates to:
   /// **'driven'**
   String get freeDriveDriven;
-
-  /// No description provided for @freeDriveChannelCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} of {max}'**
-  String freeDriveChannelCount(int count, int max);
 
   /// No description provided for @freeDriveTimeRange.
   ///

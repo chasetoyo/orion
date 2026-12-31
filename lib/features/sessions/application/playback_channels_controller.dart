@@ -125,34 +125,17 @@ class PlaybackChannelsController extends AutoDisposeNotifier<List<String>> {
     ]);
   }
 
-  /// Plots a preset's channels, or clears them when they are already up.
-  ///
-  /// A replacement, not a merge: a preset is a whole question — "how is it
-  /// handling", "where is the power" — and adding its traces to whatever was
-  /// already up would answer neither.
-  Future<void> togglePreset(
+  /// Plots a preset's channels in place of whatever was up: a preset is a whole
+  /// question, and adding its graphs to others would answer neither.
+  Future<void> showPreset(
     PlaybackPreset preset,
     List<PlaybackChannel> available,
-  ) async {
-    if (matches(preset, available)) return _write(const <String>[]);
-    await _write(<String>[
-      for (final PlaybackChannel channel in preset.resolve(available))
-        channel.id,
-    ]);
-  }
-
-  /// Whether [preset] is exactly what is plotted now, in any order.
-  bool matches(PlaybackPreset preset, List<PlaybackChannel> available) {
-    final List<PlaybackChannel> channels = preset.resolve(available);
-    return channels.isNotEmpty &&
-        setEquals(
-          <String>{for (final PlaybackChannel c in channels) c.id},
-          <String>{
-            for (final PlaybackChannel c in shownChannels(state, available))
-              c.id,
-          },
-        );
-  }
+  ) => show(
+    <String>[for (final PlaybackChannel c in preset.resolve(available)) c.id],
+    // Named even when there is no gap to plot, so that a preset takes it down
+    // rather than keeping it for the next comparison.
+    <PlaybackChannel>[...available, PlaybackChannel.gap],
+  );
 
   /// Chooses which channel paints the map line; null restores the
   /// default.

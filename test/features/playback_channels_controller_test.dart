@@ -247,24 +247,43 @@ void main() {
   });
 
   group('presets', () {
-    PlaybackPreset preset(String id) =>
-        PlaybackPreset.all.firstWhere((PlaybackPreset p) => p.id == id);
-
-    List<String> resolve(String id, List<String> engine) => <String>[
-      for (final PlaybackChannel c in preset(id).resolve(<PlaybackChannel>[
-        ...PlaybackChannel.builtIns,
-        for (final String name in engine) PlaybackChannel.engine(name),
-      ]))
-        c.id,
+    List<String> resolve(List<PlaybackSignal> signals, List<String> engine) =>
+        <String>[
+          for (final PlaybackChannel c
+              in PlaybackPreset(
+                id: 'test',
+                signals: signals,
+              ).resolve(<PlaybackChannel>[
+                ...PlaybackChannel.builtIns,
+                for (final String name in engine) PlaybackChannel.engine(name),
+              ]))
+            c.id,
+        ];
+    const List<PlaybackSignal> shifting = <PlaybackSignal>[
+      PlaybackSignal.speed,
+      PlaybackSignal.rpm,
+      PlaybackSignal.gear,
+    ];
+    const List<PlaybackSignal> temperatures = <PlaybackSignal>[
+      PlaybackSignal.oilTemp,
+      PlaybackSignal.coolantTemp,
+      PlaybackSignal.intakeTemp,
+    ];
+    const List<PlaybackSignal> inputs = <PlaybackSignal>[
+      PlaybackSignal.throttle,
+      PlaybackSignal.brake,
+      PlaybackSignal.steering,
+      PlaybackSignal.speed,
+      PlaybackSignal.longitudinalG,
     ];
 
-    test('a lap with no engine data offers handling and elevation', () {
+    test('a recording with no engine data offers the turns', () {
       expect(
         <String>[
           for (final PlaybackPreset p in PlaybackPreset.all)
             if (p.resolve(PlaybackChannel.builtIns).isNotEmpty) p.id,
         ],
-        <String>[PlaybackPreset.handlingId, PlaybackPreset.elevationId],
+        <String>[PlaybackPreset.turnsId],
       );
     });
 
@@ -275,13 +294,13 @@ void main() {
         'Engine Speed (RPM)',
         'Engine_Speed',
       ]) {
-        expect(resolve(PlaybackPreset.shiftingId, <String>[name]), <String>[
+        expect(resolve(shifting, <String>[name]), <String>[
           PlaybackChannel.speedId,
           name,
         ]);
       }
       expect(
-        resolve(PlaybackPreset.temperaturesId, <String>[
+        resolve(temperatures, <String>[
           'Engine coolant temperature (\u2109)',
           'Engine oil temperature (\u2109)',
           'Intake air temperature (\u2109)',
@@ -296,21 +315,16 @@ void main() {
 
     test('a unit or a near miss is not mistaken for the signal', () {
       expect(
-        resolve(PlaybackPreset.shiftingId, <String>[
-          'Power (from Torque and RPM) (hp)',
-        ]),
+        resolve(shifting, <String>['Power (from Torque and RPM) (hp)']),
         isEmpty,
       );
       expect(
-        resolve(PlaybackPreset.shiftingId, <String>[
-          'Engine RPM',
-          'Gear Oil Temp (C)',
-        ]),
+        resolve(shifting, <String>['Engine RPM', 'Gear Oil Temp (C)']),
         <String>[PlaybackChannel.speedId, 'Engine RPM'],
       );
       // One temperature is not a comparison.
       expect(
-        resolve(PlaybackPreset.temperaturesId, <String>[
+        resolve(temperatures, <String>[
           'Coolant Temp (C)',
           'Brake Temp (C)',
           'Intake Manifold Pressure (kPa)',
@@ -320,16 +334,13 @@ void main() {
     });
 
     test('inputs fall back to speed and braking G without a pedal sensor', () {
+      expect(resolve(inputs, <String>['Throttle (%)']), <String>[
+        'Throttle (%)',
+        PlaybackChannel.speedId,
+        PlaybackChannel.longitudinalGId,
+      ]);
       expect(
-        resolve(PlaybackPreset.inputsId, <String>['Throttle (%)']),
-        <String>[
-          'Throttle (%)',
-          PlaybackChannel.speedId,
-          PlaybackChannel.longitudinalGId,
-        ],
-      );
-      expect(
-        resolve(PlaybackPreset.inputsId, <String>[
+        resolve(inputs, <String>[
           'Brake_Pressure',
           'Steering_Angle',
           'Throttle_Position',
@@ -338,43 +349,24 @@ void main() {
       );
     });
 
-    test(
-      'a preset replaces the selection, and a second tap clears it',
-      () async {
-        final ProviderContainer container = makeContainer();
-        final PlaybackChannelsController controller = container.read(
-          playbackChannelsControllerProvider.notifier,
-        );
-        final PlaybackPreset handling = preset(PlaybackPreset.handlingId);
-        await toggle(container, rpm, available);
-
-        await controller.togglePreset(handling, available);
-
-        expect(container.read(playbackChannelsControllerProvider), <String>[
-          PlaybackChannel.speedId,
-          PlaybackChannel.lateralGId,
-          PlaybackChannel.longitudinalGId,
-        ]);
-        expect(controller.matches(handling, available), isTrue);
-
-        await controller.togglePreset(handling, available);
-
-        expect(container.read(playbackChannelsControllerProvider), isEmpty);
-        expect(controller.matches(handling, available), isFalse);
-      },
-    );
-
-    test('a preset stops matching once a channel is toggled off', () async {
+    test('a preset replaces the selection', () async {
       final ProviderContainer container = makeContainer();
-      final PlaybackChannelsController controller = container.read(
-        playbackChannelsControllerProvider.notifier,
-      );
-      final PlaybackPreset handling = preset(PlaybackPreset.handlingId);
-      await controller.togglePreset(handling, available);
+      await toggle(container, rpm, available);
 
-      await toggle(container, PlaybackChannel.builtIns[1], available);
+      await container
+          .read(playbackChannelsControllerProvider.notifier)
+          .showPreset(
+            PlaybackPreset.all.firstWhere(
+              (PlaybackPreset p) => p.id == PlaybackPreset.turnsId,
+            ),
+            available,
+          );
 
-      expect(controller.matches(handling, available), isFalse);
+      expect(container.read(playbackChannelsControllerProvider), <String>[
+        PlaybackChannel.speedId,
+        PlaybackChannel.lateralGId,
+        PlaybackChannel.longitudinalGId,
+      ]);
     });
   });
 
