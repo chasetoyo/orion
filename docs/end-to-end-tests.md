@@ -3,7 +3,8 @@
 `integration_test/nightly_test.dart` drives the whole app against a real
 Perseus: the real server, a real Postgres and Redis, and the Firebase Auth
 emulator for sign-in. `.github/workflows/nightly-e2e.yml` runs it every night
-at 1:17 AM Pacific (2:17 AM in summer) on an Android emulator.
+at 1:17 AM Pacific (2:17 AM in summer) on an Android emulator. GitHub can start
+a scheduled run late: the first one began eight hours after its time.
 
 Each night starts from the latest `main` of Orion and of Perseus and an empty
 database, and everything is thrown away afterwards. **It never touches the live
