@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/units/channel_name.dart';
 import '../../../core/units/measurements.dart';
 import '../../../services/database/stored_session.dart';
 
@@ -17,17 +18,19 @@ class PlaybackChannel {
     required this.unit,
     required this.isBuiltIn,
     this.decimals = 1,
+    this.sharesName = false,
   });
 
   /// An engine channel, keyed by its name as the adapter recorded it.
-  const PlaybackChannel.engine(String name)
+  const PlaybackChannel.engine(String name, {bool sharesName = false})
     : this(
         id: name,
         label: name,
-        // Read off the end of the name when it is there: see [unitFor].
+        // Read out of the name when it is there: see [unitFor].
         unit: '',
         isBuiltIn: false,
         decimals: 0,
+        sharesName: sharesName,
       );
 
   /// Stable across builds, because it is what the selection is persisted by.
@@ -46,6 +49,11 @@ class PlaybackChannel {
   /// How many decimal places the readout shows. RPM wants none, a G figure
   /// wants two.
   final int decimals;
+
+  /// Whether another channel of the same recording has the same short name,
+  /// as an 'Engine RPM' beside an 'Engine Speed (RPM)' does. Both then show
+  /// the name they were recorded under, or a list could not tell them apart.
+  final bool sharesName;
 
   /// This channel's value on [sample], or null when the sample does not carry
   /// one — which for an engine channel is most samples, since readings are
@@ -89,70 +97,20 @@ class PlaybackChannel {
     _ => peak * 0.1,
   };
 
-  /// [label] as words. A logger that cannot use spaces writes
-  /// 'Throttle_Pedal'; abbreviations keep their capitals.
-  String get title {
-    if (!label.contains('_')) return label;
-    final List<String> words = label
-        .split(RegExp(r'[\s_]+'))
-        .where((String w) => w.isNotEmpty)
-        .toList();
-    return <String>[
-      for (final (int i, String word) in words.indexed)
-        if (word == word.toUpperCase())
-          word
-        else if (i == 0)
-          word[0].toUpperCase() + word.substring(1)
-        else
-          word.toLowerCase(),
-    ].join(' ');
+  /// What this channel is called on screen. Its unit goes beside the figure:
+  /// see [unitFor].
+  String get name {
+    if (isBuiltIn) return label;
+    final ChannelName name = ChannelName.of(label);
+    return sharesName ? name.own : name.short;
   }
-
-  /// [title] beside a reading, which brings its own unit.
-  String get name =>
-      (_namedUnit == null ? title : title.replaceFirst(_unitAtEnd, ''))
-          .replaceAll(RegExp(r'\s*\(%\)'), '');
-
-  /// The unit an engine channel's name ends in, or null when what is in the
-  /// brackets is not one: 'Power (from Torque and RPM)' is all name.
-  String? get _namedUnit => isBuiltIn
-      ? null
-      : _units[_unitAtEnd.firstMatch(title)?.group(1)?.trim().toLowerCase()];
-
-  static final RegExp _unitAtEnd = RegExp(r'\s*\(([^()]*)\)\s*$');
-
-  /// Units loggers put after a name, as they are written beside a reading.
-  static const Map<String, String> _units = <String, String>{
-    '%': '%',
-    'c': '\u00b0C',
-    '\u00b0c': '\u00b0C',
-    '\u2103': '\u00b0C',
-    'f': '\u00b0F',
-    '\u00b0f': '\u00b0F',
-    '\u2109': '\u00b0F',
-    'rpm': 'rpm',
-    'mph': 'mph',
-    'km/h': 'km/h',
-    'kph': 'km/h',
-    'hp': 'hp',
-    'kw': 'kW',
-    'nm': 'Nm',
-    'lb-ft': 'lb-ft',
-    'ft-lb': 'lb-ft',
-    'psi': 'psi',
-    'kpa': 'kPa',
-    'bar': 'bar',
-    'inhg': 'inHg',
-    'v': 'V',
-    'g/s': 'g/s',
-  };
 
   /// The unit [displayValue] returns, for [system].
   String unitFor(UnitSystem system) => switch (id) {
     speedId => system == UnitSystem.metric ? 'km/h' : 'mph',
     altitudeId => system == UnitSystem.imperial ? 'ft' : 'm',
-    _ when id.contains('%') => '%',
-    _ => _namedUnit ?? unit,
+    _ when isBuiltIn => unit,
+    _ => ChannelName.of(id).unit,
   };
 
   /// This channel's id on the trace endpoint.
@@ -194,14 +152,14 @@ class PlaybackChannel {
     PlaybackChannel(id: speedId, label: 'Speed', unit: 'mph', isBuiltIn: true),
     PlaybackChannel(
       id: longitudinalGId,
-      label: 'Longitudinal G',
+      label: 'Long G',
       unit: 'g',
       isBuiltIn: true,
       decimals: 2,
     ),
     PlaybackChannel(
       id: lateralGId,
-      label: 'Lateral G',
+      label: 'Lat G',
       unit: 'g',
       isBuiltIn: true,
       decimals: 2,
@@ -215,7 +173,7 @@ class PlaybackChannel {
     ),
     PlaybackChannel(
       id: verticalGId,
-      label: 'Vertical G',
+      label: 'Vert G',
       unit: 'g',
       isBuiltIn: true,
       decimals: 2,
@@ -489,7 +447,26 @@ List<PlaybackChannel> channelsForLap(List<StoredSample> samples) {
   return <PlaybackChannel>[
     for (final PlaybackChannel channel in PlaybackChannel.builtIns)
       if (channel.id != PlaybackChannel.verticalGId || hasVerticalG) channel,
-    for (final String name in sorted) PlaybackChannel.engine(name),
+    ...engineChannels(sorted),
+  ];
+}
+
+/// The engine channels recorded as [names], in the same order.
+List<PlaybackChannel> engineChannels(Iterable<String> names) {
+  final Map<String, int> uses = <String, int>{};
+  for (final String name in names) {
+    uses.update(
+      ChannelName.of(name).short,
+      (int n) => n + 1,
+      ifAbsent: () => 1,
+    );
+  }
+  return <PlaybackChannel>[
+    for (final String name in names)
+      PlaybackChannel.engine(
+        name,
+        sharesName: uses[ChannelName.of(name).short]! > 1,
+      ),
   ];
 }
 

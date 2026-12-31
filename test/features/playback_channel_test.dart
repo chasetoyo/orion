@@ -26,37 +26,28 @@ StoredSample sampleAt(
 }
 
 void main() {
-  test('a logger\'s underscores are not shown', () {
-    String title(String id) => PlaybackChannel.engine(id).title;
-    expect(title('Throttle_Pedal'), 'Throttle pedal');
-    expect(title('ENGINE_RPM'), 'ENGINE RPM');
-    expect(title('oil_Temp_(C)'), 'Oil temp (C)');
-    // Already words, so left as the driver knows it.
-    expect(title('Engine RPM'), 'Engine RPM');
-  });
-
-  test('a unit at the end of a name moves beside the figure', () {
-    (String, String) read(String id) {
-      final PlaybackChannel channel = PlaybackChannel.engine(id);
-      return (channel.name, channel.unitFor(UnitSystem.imperial));
-    }
-
-    expect(read('Coolant Temp (C)'), ('Coolant Temp', '°C'));
-    expect(read('Engine coolant temperature (℉)'), (
-      'Engine coolant temperature',
-      '°F',
-    ));
-    expect(read('Engine Speed (RPM)'), ('Engine Speed', 'rpm'));
-    expect(read('Throttle (%)'), ('Throttle', '%'));
-    // Not a unit, so it stays part of the name.
-    expect(read('Power (from Torque and RPM)'), (
-      'Power (from Torque and RPM)',
-      '',
-    ));
-    expect(read('Power (from Torque and RPM) (hp)'), (
-      'Power (from Torque and RPM)',
-      'hp',
-    ));
+  test('two channels for the same reading keep the names that differ', () {
+    final List<PlaybackChannel> channels = channelsForLap(<StoredSample>[
+      sampleAt(
+        0,
+        obd: <String, double>{
+          'Engine Power (hp)': 200,
+          'Power (from Torque and RPM) (hp)': 210,
+          'Coolant Temp (C)': 90,
+        },
+      ),
+    ]);
+    expect(
+      <String>[
+        for (final PlaybackChannel c in channels)
+          if (!c.isBuiltIn) '${c.name} ${c.unitFor(UnitSystem.imperial)}',
+      ],
+      <String>[
+        'Coolant °C',
+        'Engine Power hp',
+        'Power (from Torque and RPM) hp',
+      ],
+    );
   });
 
   group('fillObdForward', () {

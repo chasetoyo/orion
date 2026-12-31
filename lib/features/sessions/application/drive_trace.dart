@@ -63,8 +63,10 @@ List<PlaybackChannel> driveChannels(List<String>? traceChannels) {
   return <PlaybackChannel>[
     for (final PlaybackChannel c in channels)
       if (c.isBuiltIn) c,
-    for (final PlaybackChannel c in channels)
-      if (!c.isBuiltIn) c,
+    ...engineChannels(<String>[
+      for (final PlaybackChannel c in channels)
+        if (!c.isBuiltIn) c.id,
+    ]),
   ];
 }
 

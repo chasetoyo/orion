@@ -127,7 +127,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('COLOUR THE MAP BY'), findsOneWidget);
       // The map painted by lateral G instead of speed.
-      await tester.tap(find.text('Lateral G').last);
+      await tester.tap(find.text('Lat G').last);
       await tester.pumpAndSettle();
       await binding.takeScreenshot('free_drive_${theme}_4_display_map');
 
@@ -141,7 +141,7 @@ void main() {
         find.descendant(
           of: find
               .ancestor(
-                of: find.text('Longitudinal G').last,
+                of: find.text('Long G').last,
                 matching: find.byType(Row),
               )
               .first,
@@ -155,15 +155,15 @@ void main() {
       expect(find.text('MORE GRAPHS'), findsOneWidget);
 
       // And an engine channel from the summary's list added at the bottom.
-      await tester.tap(find.text('Engine RPM'));
+      await tester.tap(find.text('RPM'));
       await tester.pumpAndSettle();
       expect(find.text('3 of 3'), findsOneWidget);
       await binding.takeScreenshot('free_drive_${theme}_6_graph_tab');
 
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
-      expect(find.text('Longitudinal G'), findsNothing);
-      expect(find.text('Engine RPM'), findsOneWidget);
+      expect(find.text('Long G'), findsNothing);
+      expect(find.text('RPM'), findsOneWidget);
 
       // Speed dragged under lateral G by its grip, on the replay itself.
       final Finder grip = find
@@ -189,7 +189,7 @@ void main() {
         matching: find.text(label),
       );
       expect(
-        tester.getTopLeft(lane('Lateral G')).dy,
+        tester.getTopLeft(lane('Lat G')).dy,
         lessThan(tester.getTopLeft(lane('Speed')).dy),
       );
       await binding.takeScreenshot('free_drive_${theme}_7_lanes');

@@ -375,8 +375,8 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
 
-      expect(find.text('Engine RPM'), findsOneWidget);
-      expect(find.text('Coolant Temp (C)'), findsOneWidget);
+      expect(find.text('RPM'), findsOneWidget);
+      expect(find.text('Coolant'), findsOneWidget);
       // One switch per channel, and nothing else on the page carrying one.
       expect(find.byType(Switch), findsNWidgets(3));
     });
@@ -388,11 +388,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Toyota GR86 / Subaru BRZ'), findsOneWidget);
-      await tester.tap(find.text('Engine Oil Temperature'));
+      await tester.tap(find.text('Oil temp'));
       await tester.pumpAndSettle();
 
       expect(controllerOf(tester).state.selected, contains(oilTemp));
-      expect(find.text('Engine Oil Temperature'), findsOneWidget);
+      expect(find.text('Oil temp'), findsOneWidget);
       expect(find.text('Custom'), findsNothing);
     });
 
@@ -444,7 +444,7 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Engine RPM'));
+      await tester.tap(find.text('RPM'));
       await tester.pumpAndSettle();
 
       final List<ObdChannel>? stored = decodeObdChannels(

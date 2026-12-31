@@ -277,8 +277,8 @@ void main() {
       expect(find.text('Free drive'), findsOneWidget);
       // Three channels, three stacked lanes, each named over its own trace.
       expect(find.text('Speed'), findsOneWidget);
-      expect(find.text('Lateral G'), findsOneWidget);
-      expect(find.text('Longitudinal G'), findsOneWidget);
+      expect(find.text('Lat G'), findsOneWidget);
+      expect(find.text('Long G'), findsOneWidget);
       // Nothing plays until asked: a drive is not one lap.
       expect(
         find.byWidgetPredicate(
@@ -429,7 +429,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Custom'));
       await tester.pumpAndSettle();
-      expect(find.text('Lateral G'), findsWidgets);
+      expect(find.text('Lat G'), findsWidgets);
       // Channels the drive never recorded are simply absent, not apologised for.
       expect(find.text('Altitude'), findsNothing);
       expect(find.textContaining('Not recorded'), findsNothing);
@@ -460,19 +460,19 @@ void main() {
       await tester.tap(find.text('Graph'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Speed, Engine RPM'), findsOneWidget);
+      expect(find.text('Speed, RPM'), findsOneWidget);
       await tester.tap(find.text('Custom'));
       await tester.pumpAndSettle();
-      expect(find.text('Engine RPM'), findsOneWidget);
-      await tester.ensureVisible(find.text('Engine RPM'));
+      expect(find.text('RPM'), findsOneWidget);
+      await tester.ensureVisible(find.text('RPM'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Engine RPM'));
+      await tester.tap(find.text('RPM'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
 
       // Its lane draws, reading a dash where the engine had no value yet.
-      expect(find.text('Engine RPM'), findsOneWidget);
+      expect(find.text('RPM'), findsOneWidget);
     });
 
     testWidgets('a drive with no positions says there is nothing to replay', (
