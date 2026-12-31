@@ -144,7 +144,11 @@ class PairedDeviceActions extends ConsumerWidget {
   }
 }
 
-/// Why the last attempt failed, above the row that will try again.
+/// What on the phone stopped the last attempt, above the row that will try
+/// again.
+///
+/// A device that did not answer gets no message: the card above already says
+/// it is not connected.
 ///
 /// Only ever the reason for an attempt that has *finished*. Leaving the last
 /// failure on screen while a fresh one is running would have a driver reading
@@ -159,7 +163,9 @@ class _LinkFailure extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppFailure? failure = attempt.failure;
     final bool busy = attempt.inProgress || link == DeviceLinkState.connecting;
-    if (failure == null || busy) return const SizedBox.shrink();
+    if (busy || failure is! BluetoothFailure || !failure.isPhoneSide) {
+      return const SizedBox.shrink();
+    }
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.lg),

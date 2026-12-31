@@ -199,6 +199,18 @@ class BluetoothFailure extends AppFailure {
 
   final BluetoothFailureReason reason;
 
+  /// Whether the phone is what stopped it, rather than the device not
+  /// answering.
+  bool get isPhoneSide => switch (reason) {
+    BluetoothFailureReason.permissionDenied ||
+    BluetoothFailureReason.adapterOff ||
+    BluetoothFailureReason.unsupported => true,
+    BluetoothFailureReason.connectionFailed ||
+    BluetoothFailureReason.deviceNotFound ||
+    BluetoothFailureReason.wrongDevice ||
+    BluetoothFailureReason.unknown => false,
+  };
+
   @override
   String describe(AppStrings strings) => switch (reason) {
     BluetoothFailureReason.permissionDenied => strings.errorBluetoothPermission,

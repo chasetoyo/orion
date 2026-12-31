@@ -138,29 +138,31 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('a device that could not be found says so, and nothing more', (
+  testWidgets('only a problem on the phone is explained', (
     WidgetTester tester,
   ) async {
-    // A scan that found nothing is the device being off, out of range, or in
-    // another car park. None of those are repaired by unpairing hardware that
-    // was never broken, so the screen states the fact and leaves Connect as
-    // the way to try again.
-    final FakeBluetoothService bluetooth = FakeBluetoothService()
-      ..connectFailures['RACEBOX-3241059358'] = const BluetoothFailure(
-        BluetoothFailureReason.deviceNotFound,
+    for (final BluetoothFailureReason reason in BluetoothFailureReason.values) {
+      final FakeBluetoothService bluetooth = FakeBluetoothService()
+        ..connectFailures['RACEBOX-3241059358'] = BluetoothFailure(reason);
+
+      await tester.pumpWidget(
+        KeyedSubtree(
+          key: ValueKey<Object>(reason),
+          child: _host(bluetooth: bluetooth),
+        ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(_action('Connect'));
+      await tester.pumpAndSettle();
 
-    await tester.pumpWidget(_host(bluetooth: bluetooth));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text(
-        "Couldn't find that device nearby. Check it's powered on and in range.",
-      ),
-      findsOneWidget,
-    );
-    expect(_action('Connect'), findsOneWidget);
-    expect(find.textContaining('Bluetooth settings'), findsNothing);
+      expect(find.byType(RlNotice), switch (reason) {
+        BluetoothFailureReason.permissionDenied ||
+        BluetoothFailureReason.adapterOff ||
+        BluetoothFailureReason.unsupported => findsOneWidget,
+        _ => findsNothing,
+      }, reason: reason.name);
+      expect(_action('Connect'), findsOneWidget);
+    }
   });
 
   group('Bluetooth off', () {
