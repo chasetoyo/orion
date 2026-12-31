@@ -299,6 +299,9 @@ class SessionRecorder extends Notifier<LapTimerState> {
     if (state.phase.isRecording) return;
     if (state.phase != LapTimerPhase.preparing) {
       _preparedAt = now ?? DateTime.now().toUtc();
+      // The stopwatch draws the route before start(), so the last drive's line
+      // has to go here.
+      _trail = DriveTrail();
       _set(const LapTimerState(phase: LapTimerPhase.preparing));
       _startObd();
     }
