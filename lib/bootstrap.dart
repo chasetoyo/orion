@@ -21,8 +21,6 @@ import 'services/diagnostics/app_log.dart';
 import 'services/diagnostics/crash_reporter.dart';
 import 'services/diagnostics/firebase/crashlytics_crash_reporter.dart';
 import 'services/http/http_providers.dart';
-import 'services/session_replay/clarity/clarity_session_replay.dart';
-import 'services/session_replay/session_replay.dart';
 
 /// Prepares everything the widget tree assumes is already in place, then
 /// returns the [ProviderScope] overrides to run the app with.
@@ -62,10 +60,6 @@ Future<List<Override>> bootstrap() async {
     firebaseReadyProvider.overrideWithValue(firebaseReady),
     crashReporterProvider.overrideWithValue(crashes),
     analyticsProvider.overrideWithValue(analytics),
-    if (reports && config.clarityProjectId.isNotEmpty)
-      sessionReplayProvider.overrideWithValue(
-        ClaritySessionReplay(config.clarityProjectId),
-      ),
   ];
 }
 

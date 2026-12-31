@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
-import '../services/session_replay/replay_masks.dart';
 import 'rl_button.dart';
 import 'rl_glyph.dart';
 
@@ -60,15 +59,6 @@ class RlNotice extends StatelessWidget {
       _ => RlGlyphs.info,
     };
 
-    final Widget text = Text(
-      message,
-      style: context.typography.bodyMedium?.copyWith(
-        fontSize: 14,
-        height: 1.4,
-        color: ink,
-      ),
-    );
-
     return Semantics(
       liveRegion: true,
       child: Container(
@@ -95,11 +85,14 @@ class RlNotice extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.sm + AppSpacing.xxs),
                 Expanded(
-                  // What went wrong is what a recording is watched for. The
-                  // other tones can name an email address.
-                  child: tone == RlNoticeTone.error
-                      ? ShownInReplay(child: text)
-                      : text,
+                  child: Text(
+                    message,
+                    style: context.typography.bodyMedium?.copyWith(
+                      fontSize: 14,
+                      height: 1.4,
+                      color: ink,
+                    ),
+                  ),
                 ),
                 if (inlineActionLabel != null &&
                     onInlineAction != null) ...<Widget>[

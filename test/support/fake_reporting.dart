@@ -1,8 +1,7 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart';
 import 'package:orion/services/analytics/analytics.dart';
 import 'package:orion/services/analytics/analytics_event.dart';
 import 'package:orion/services/diagnostics/crash_reporter.dart';
-import 'package:orion/services/session_replay/session_replay.dart';
 
 /// Keeps what would have been counted.
 class FakeAnalytics implements Analytics {
@@ -44,24 +43,4 @@ class FakeCrashReporter implements CrashReporter {
 
   @override
   void setUser(String? id) => users.add(id);
-}
-
-/// Keeps what the recording was told, in order.
-class FakeSessionReplay implements SessionReplay {
-  final List<String> calls = <String>[];
-
-  @override
-  void start(BuildContext context) => calls.add('start');
-
-  @override
-  void pause() => calls.add('pause');
-
-  @override
-  void resume() => calls.add('resume');
-
-  @override
-  void showScreen(String name) => calls.add('screen $name');
-
-  @override
-  void setUser(String? id) => calls.add('user $id');
 }

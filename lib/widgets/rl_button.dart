@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
-import '../services/session_replay/replay_masks.dart';
 import 'rl_motion.dart';
 import 'rl_pressable.dart';
 
@@ -128,20 +127,18 @@ class RlButton extends StatelessWidget {
                       // narrow row — shortens rather than overflowing the
                       // control it is inside.
                       Flexible(
-                        child: ShownInReplay(
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.typography.labelLarge?.copyWith(
-                              color: enabled || isBusy
-                                  ? foreground
-                                  : foreground.withValues(alpha: 0.6),
-                              fontSize: compact ? 14 : 15,
-                              fontWeight: compact
-                                  ? FontWeight.w600
-                                  : FontWeight.w700,
-                            ),
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.typography.labelLarge?.copyWith(
+                            color: enabled || isBusy
+                                ? foreground
+                                : foreground.withValues(alpha: 0.6),
+                            fontSize: compact ? 14 : 15,
+                            fontWeight: compact
+                                ? FontWeight.w600
+                                : FontWeight.w700,
                           ),
                         ),
                       ),

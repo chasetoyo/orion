@@ -4,9 +4,8 @@ import '../../../services/analytics/analytics_providers.dart';
 import '../../../services/auth/auth_providers.dart';
 import '../../../services/auth/auth_user.dart';
 import '../../../services/diagnostics/crash_reporter.dart';
-import '../../../services/session_replay/session_replay.dart';
 
-/// Ties crash reports, usage counts and recordings to the signed-in account, and unties
+/// Ties crash reports and usage counts to the signed-in account, and unties
 /// them on sign-out.
 ///
 /// By id only. Whoever has the database can look the account up; the reports
@@ -17,5 +16,4 @@ final Provider<void> reportedUserProvider = Provider<void>((Ref ref) {
   );
   ref.watch(crashReporterProvider).setUser(id);
   ref.watch(analyticsProvider).setUser(id);
-  ref.watch(sessionReplayProvider)?.setUser(id);
 }, name: 'reportedUser');
