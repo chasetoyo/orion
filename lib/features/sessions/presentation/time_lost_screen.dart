@@ -17,6 +17,7 @@ import '../../../widgets/rl_title_bar.dart';
 import '../application/lap_analysis.dart';
 import '../application/lap_trace_providers.dart';
 import '../application/retry_saved_session.dart';
+import '../application/sector_spans.dart';
 import '../application/session_time_lost.dart';
 import 'widgets/loss_curve.dart';
 import 'widgets/pick_bars.dart';
@@ -238,29 +239,27 @@ class _Sectors extends StatelessWidget {
   final SessionTimeLost lost;
   final StoredLap lap;
 
-  /// Between the two times as printed. Null when the lap wasn't timed there.
-  int? _gap(BestSector sector) =>
-      switch (lost.sectorMs(lap.lapNumber, sector)) {
-        null => null,
-        final int ms => LapTime.fromMilliseconds(
-          ms,
-        ).asShown.differenceTo(LapTime.fromMilliseconds(sector.bestMs).asShown),
-      };
+  /// Between the two times as printed. Null when there is no time.
+  int? _gap(SectorSpan span) => switch (span.ms) {
+    null => null,
+    final int ms => LapTime.fromMilliseconds(ms).asShown.differenceTo(
+      LapTime.fromMilliseconds(lost.bestMsOf(span)).asShown,
+    ),
+  };
 
   @override
   Widget build(BuildContext context) {
-    final List<int?> gaps = <int?>[
-      for (final BestSector s in lost.sectors) _gap(s),
-    ];
+    final List<SectorSpan> spans = lost.spansOf(lap);
+    final List<int?> gaps = <int?>[for (final SectorSpan s in spans) _gap(s)];
     final int most = gaps.nonNulls.fold(0, (int a, int b) => a > b ? a : b);
     return Column(
       children: <Widget>[
-        for (final (int i, BestSector sector)
-            in lost.sectors.indexed) ...<Widget>[
+        for (final (int i, SectorSpan span) in spans.indexed) ...<Widget>[
           if (i > 0) Divider(height: 1, color: context.palette.hairline),
           _SectorRow(
-            sector: sector,
-            ms: lost.sectorMs(lap.lapNumber, sector),
+            span: span,
+            bestMs: lost.bestMsOf(span),
+            bestLap: lost.sectors[span.first].lapNumber,
             gapMs: gaps[i],
             isWorst: most > 0 && gaps[i] == most,
             counts: lap.quality.isClean,
@@ -273,15 +272,21 @@ class _Sectors extends StatelessWidget {
 
 class _SectorRow extends StatelessWidget {
   const _SectorRow({
-    required this.sector,
-    required this.ms,
+    required this.span,
+    required this.bestMs,
+    required this.bestLap,
     required this.gapMs,
     required this.isWorst,
     required this.counts,
   });
 
-  final BestSector sector;
-  final int? ms;
+  final SectorSpan span;
+
+  /// The best times through its sectors, added up.
+  final int bestMs;
+
+  /// The lap that drove the best. Only means something for a single sector.
+  final int bestLap;
   final int? gapMs;
   final bool isWorst;
 
@@ -292,10 +297,10 @@ class _SectorRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final int? ms = this.ms;
+    final int? ms = span.ms;
     final int? gapMs = this.gapMs;
-    final bool isBest = counts && ms == sector.bestMs;
-    final String best = LapTime.fromMilliseconds(sector.bestMs).shortLabel;
+    final bool isBest = counts && span.isTimed && ms == bestMs;
+    final String best = LapTime.fromMilliseconds(bestMs).shortLabel;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
       child: Row(
@@ -304,20 +309,32 @@ class _SectorRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  strings.analysisSector(sector.number),
-                  style: context.typography.titleMedium,
-                ),
+                Text(switch (span.last - span.first) {
+                  0 => strings.analysisSector(span.first + 1),
+                  1 => strings.timeLostSectorPair(
+                    span.first + 1,
+                    span.last + 1,
+                  ),
+                  _ => strings.timeLostSectorRun(span.first + 1, span.last + 1),
+                }, style: context.typography.titleMedium),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(switch (ms) {
-                  null => strings.timeLostSectorMissing(best, sector.lapNumber),
+                  null when span.isCombined => strings.timeLostSectorsMissing(
+                    best,
+                  ),
+                  null => strings.timeLostSectorMissing(best, bestLap),
+                  final int own when span.isCombined =>
+                    strings.timeLostSectorsBest(
+                      LapTime.fromMilliseconds(own).shortLabel,
+                      best,
+                    ),
                   final int own when isBest => strings.timeLostSectorIsBest(
                     LapTime.fromMilliseconds(own).shortLabel,
                   ),
                   final int own => strings.timeLostSectorBest(
                     LapTime.fromMilliseconds(own).shortLabel,
                     best,
-                    sector.lapNumber,
+                    bestLap,
                   ),
                 }, style: context.typography.bodySmall),
               ],

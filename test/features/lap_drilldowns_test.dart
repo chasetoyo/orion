@@ -52,6 +52,7 @@ void main() {
     double everyS = 0.1,
     bool withCorners = true,
     bool withSegments = true,
+    Set<(int, int)> untimed = const <(int, int)>{},
     Size size = const Size(402, 874),
     double textScale = 1,
     ThemeData? theme,
@@ -122,13 +123,14 @@ void main() {
                     if (withSegments)
                       for (final int lap in driven.keys)
                         for (int i = 0; i < 3; i++)
-                          <String, Object?>{
-                            'lap_number': lap,
-                            'segment_index': i,
-                            'entry_offset_ms': msTo(lap, cuts[i]),
-                            'duration_ms':
-                                msTo(lap, cuts[i + 1]) - msTo(lap, cuts[i]),
-                          },
+                          if (!untimed.contains((lap, i)))
+                            <String, Object?>{
+                              'lap_number': lap,
+                              'segment_index': i,
+                              'entry_offset_ms': msTo(lap, cuts[i]),
+                              'duration_ms':
+                                  msTo(lap, cuts[i + 1]) - msTo(lap, cuts[i]),
+                            },
                   ],
                 },
                 '/corners': <String, Object?>{
@@ -220,6 +222,22 @@ void main() {
       await tester.tap(find.byType(ExplanationButton));
       await tester.pumpAndSettle();
       expect(find.text('How it’s measured'), findsOneWidget);
+    });
+
+    testWidgets('sectors either side of a dropout are shown together', (
+      WidgetTester tester,
+    ) async {
+      await open(
+        tester,
+        SummaryRoutes.timeLost(sessionId),
+        untimed: <(int, int)>{(1, 1), (1, 2)},
+      );
+      await tester.tap(find.bySemanticsLabel(RegExp('^Lap 1 lost')));
+      await tester.pumpAndSettle();
+      expect(find.text('Sector 1'), findsOneWidget);
+      expect(find.text('Sectors 2 and 3 together'), findsOneWidget);
+      expect(find.textContaining('best times add up to'), findsOneWidget);
+      expect(find.textContaining('Not timed'), findsNothing);
     });
 
     testWidgets('a layout without sectors says so', (

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/features/sessions/application/driving_line.dart';
 import 'package:orion/features/sessions/application/lap_trace.dart';
 import 'package:orion/features/sessions/application/lap_turns.dart';
+import 'package:orion/features/sessions/application/sector_spans.dart';
 import 'package:orion/features/sessions/application/session_time_lost.dart';
 import 'package:orion/features/sessions/application/session_turns.dart';
 import 'package:orion/services/api/models/session_analysis.dart';
@@ -264,6 +265,37 @@ void main() {
       expect(all.sectorMs(5, all.sectors[2]), isNotNull);
       expect(all.curveOf(5), isNull);
       expect(all.curveOf(1), isNotNull);
+    });
+
+    test('sectors that ran together still add up, and set no best', () {
+      // Lap 1 lost the GPS at the first boundary.
+      final SessionTimeLost all = lost(
+        segments: <ApiLapSegment>[
+          for (final int lap in driven.keys)
+            for (int i = 0; i < 3; i++)
+              if (lap != 1 || i == 2) segment(lap, i),
+        ],
+      );
+      final StoredLap lap = all.laps.first;
+      final List<SectorSpan> spans = all.spansOf(lap);
+      expect(spans.map((SectorSpan s) => (s.first, s.last)), <(int, int)>[
+        (0, 1),
+        (2, 2),
+      ]);
+      expect(
+        spans.first.ms,
+        segment(1, 0).durationMs + segment(1, 1).durationMs,
+      );
+      expect(
+        spans.fold<int>(
+          0,
+          (int sum, SectorSpan s) => sum + s.ms! - all.bestMsOf(s),
+        ),
+        all.lostMs(lap),
+      );
+      for (final BestSector s in all.sectors.take(2)) {
+        expect(s.lapNumber, isNot(1));
+      }
     });
   });
 }

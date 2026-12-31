@@ -4525,6 +4525,12 @@ abstract class AppStrings {
   /// **'S{number}'**
   String lapsSplitsSegment(int number);
 
+  /// No description provided for @lapsSplitsSpan.
+  ///
+  /// In en, this message translates to:
+  /// **'S{first}–S{last}'**
+  String lapsSplitsSpan(int first, int last);
+
   /// No description provided for @lapPlay.
   ///
   /// In en, this message translates to:
@@ -4578,6 +4584,30 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Not timed, best is {best} on lap {number}'**
   String timeLostSectorMissing(String best, int number);
+
+  /// No description provided for @timeLostSectorPair.
+  ///
+  /// In en, this message translates to:
+  /// **'Sectors {first} and {last} together'**
+  String timeLostSectorPair(int first, int last);
+
+  /// No description provided for @timeLostSectorRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sectors {first} to {last} together'**
+  String timeLostSectorRun(int first, int last);
+
+  /// No description provided for @timeLostSectorsBest.
+  ///
+  /// In en, this message translates to:
+  /// **'{time}, best times add up to {best}'**
+  String timeLostSectorsBest(String time, String best);
+
+  /// No description provided for @timeLostSectorsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not timed, best times add up to {best}'**
+  String timeLostSectorsMissing(String best);
 
   /// No description provided for @timeLostBest.
   ///

@@ -22,6 +22,11 @@ was lost, there is no figure.
 and a lap's loss is its time less that. Sectors are the ones Perseus timed.
 Gaps are taken between the times as printed, so the figures on screen add up.
 
+When the GPS was lost at a sector line, Perseus times neither side of it.
+`sectorSpans` gives those sectors one time together, from the end of the sector
+before to the start of the one after. It is shown and compared with their best
+times added up, but it never holds a best or counts towards the optimal lap.
+
 ## Turns
 
 `SessionTurns`. A turn runs from halfway to the apex before it to halfway to

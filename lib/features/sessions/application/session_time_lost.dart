@@ -4,6 +4,7 @@ import '../../../services/api/models/session_analysis.dart';
 import '../../../services/database/stored_session.dart';
 import 'driving_line.dart';
 import 'lap_trace.dart';
+import 'sector_spans.dart';
 import 'session_turns.dart';
 
 /// One sector of the track, and the quickest clean pass through it.
@@ -45,7 +46,9 @@ class SessionTimeLost {
     required this.line,
     required this.traces,
     required Map<(int, int), int> times,
-  }) : _times = times;
+    required Map<int, List<SectorSpan>> spans,
+  }) : _times = times,
+       _spans = spans;
 
   /// Null on a layout with no sectors, or before a clean lap has driven each.
   static SessionTimeLost? of({
@@ -97,6 +100,7 @@ class SessionTimeLost {
         ),
       );
     }
+    final Map<int, List<ApiLapSegment>> byLap = segments.byLap;
     return SessionTimeLost(
       laps: raced,
       sectors: sectors,
@@ -105,6 +109,14 @@ class SessionTimeLost {
       times: <(int, int), int>{
         for (final ApiLapSegment s in segments.segments)
           (s.lapNumber, s.segmentIndex): s.durationMs,
+      },
+      spans: <int, List<SectorSpan>>{
+        for (final StoredLap lap in raced)
+          lap.lapNumber: sectorSpans(
+            byLap[lap.lapNumber] ?? const <ApiLapSegment>[],
+            count: segments.segmentCount,
+            lapMs: lap.durationMs,
+          ),
       },
     );
   }
@@ -122,6 +134,8 @@ class SessionTimeLost {
   /// Milliseconds by lap number and sector index.
   final Map<(int, int), int> _times;
 
+  final Map<int, List<SectorSpan>> _spans;
+
   /// The best sectors put together.
   int get optimalMs =>
       sectors.fold(0, (int sum, BestSector s) => sum + s.bestMs);
@@ -130,6 +144,14 @@ class SessionTimeLost {
   /// there.
   int? sectorMs(int lapNumber, BestSector sector) =>
       _times[(lapNumber, sector.index)];
+
+  /// [lap]'s sectors, with those either side of a GPS dropout as one.
+  List<SectorSpan> spansOf(StoredLap lap) => _spans[lap.lapNumber]!;
+
+  /// The best times through [span]'s sectors, added up.
+  int bestMsOf(SectorSpan span) => sectors
+      .getRange(span.first, span.last + 1)
+      .fold(0, (int sum, BestSector s) => sum + s.bestMs);
 
   /// What a lap lost altogether.
   int lostMs(StoredLap lap) => lap.durationMs! - optimalMs;

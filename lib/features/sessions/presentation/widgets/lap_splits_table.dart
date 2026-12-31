@@ -13,6 +13,7 @@ import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_best_mark.dart';
 import '../../../../widgets/rl_list_row.dart';
 import '../../application/lap_analysis.dart';
+import '../../application/sector_spans.dart';
 import 'lap_quality_sheet.dart';
 
 /// Every lap's time and its time through each segment, the quickest marked.
@@ -73,15 +74,21 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
     final AppStrings strings = context.strings;
     final BestAndWorstLap bestWorst = LapAnalysis.bestAndWorstLap(widget.laps);
     final int count = widget.segments?.segmentCount ?? 0;
-    final Map<int, Map<int, int>> times = <int, Map<int, int>>{
-      for (final MapEntry<int, List<ApiLapSegment>> lap
-          in (widget.segments?.byLap ?? const <int, List<ApiLapSegment>>{})
-              .entries)
-        lap.key: <int, int>{
-          for (final ApiLapSegment s in lap.value) s.segmentIndex: s.durationMs,
+    final Map<int, List<ApiLapSegment>> timed =
+        widget.segments?.byLap ?? const <int, List<ApiLapSegment>>{};
+    // By lap, then by segment. Segments that ran together share a span.
+    final Map<int, Map<int, SectorSpan>> spans = <int, Map<int, SectorSpan>>{
+      for (final StoredLap lap in widget.laps)
+        lap.lapNumber: <int, SectorSpan>{
+          for (final SectorSpan span in sectorSpans(
+            timed[lap.lapNumber] ?? const <ApiLapSegment>[],
+            count: count,
+            lapMs: lap.durationMs,
+          ))
+            for (int i = span.first; i <= span.last; i++) i: span,
         },
     };
-    final Map<int, int> best = _bestPerSegment(times);
+    final Map<int, int> best = _bestPerSegment(timed);
 
     // One height for every piece of a row, so the columns line up.
     final TextScaler scaler = MediaQuery.textScalerOf(context);
@@ -223,7 +230,12 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
                       if (optimal != null)
                         optimalPiece(
                           _SegmentCell(
-                            ms: best[i],
+                            span: SectorSpan(
+                              first: i,
+                              last: i,
+                              ms: best[i],
+                              isTimed: true,
+                            ),
                             bestMs: best[i],
                             counts: true,
                           ),
@@ -232,8 +244,11 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
                         piece(
                           lap,
                           _SegmentCell(
-                            ms: times[lap.lapNumber]?[i],
-                            bestMs: best[i],
+                            span: spans[lap.lapNumber]![i]!,
+                            bestMs: _bestThrough(
+                              spans[lap.lapNumber]![i]!,
+                              best,
+                            ),
                             counts: _counts(lap),
                           ),
                         ),
@@ -260,13 +275,30 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
   static bool _counts(StoredLap lap) =>
       lap.quality.isClean && lap.isClosed && !lap.isOutLap;
 
-  Map<int, int> _bestPerSegment(Map<int, Map<int, int>> times) {
+  /// The best times through [span]'s segments, added up. Null when one of them
+  /// has none.
+  static int? _bestThrough(SectorSpan span, Map<int, int> best) {
+    int sum = 0;
+    for (int i = span.first; i <= span.last; i++) {
+      final int? ms = best[i];
+      if (ms == null) return null;
+      sum += ms;
+    }
+    return sum;
+  }
+
+  /// Only from segments Perseus timed, never from a span.
+  Map<int, int> _bestPerSegment(Map<int, List<ApiLapSegment>> timed) {
     final Map<int, int> best = <int, int>{};
     for (final StoredLap lap in widget.laps) {
       if (!_counts(lap)) continue;
-      times[lap.lapNumber]?.forEach((int index, int ms) {
-        if (ms < (best[index] ?? ms + 1)) best[index] = ms;
-      });
+      for (final ApiLapSegment s
+          in timed[lap.lapNumber] ?? const <ApiLapSegment>[]) {
+        final int? quickest = best[s.segmentIndex];
+        if (quickest == null || s.durationMs < quickest) {
+          best[s.segmentIndex] = s.durationMs;
+        }
+      }
     }
     return best;
   }
@@ -414,15 +446,16 @@ class _LapCell extends StatelessWidget {
   }
 }
 
-/// The best time through a segment, or how far off it this lap was.
+/// The best time through a segment, or how far off it this lap was. Segments
+/// that ran together each show the one figure, over which ones it covers.
 class _SegmentCell extends StatelessWidget {
   const _SegmentCell({
-    required this.ms,
+    required this.span,
     required this.bestMs,
     required this.counts,
   });
 
-  final int? ms;
+  final SectorSpan span;
   final int? bestMs;
 
   /// False on a lap that can't hold a record.
@@ -431,9 +464,9 @@ class _SegmentCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final int? ms = this.ms;
+    final int? ms = span.ms;
     final int? bestMs = this.bestMs;
-    final bool isBest = counts && ms != null && ms == bestMs;
+    final bool isBest = counts && span.isTimed && ms != null && ms == bestMs;
     final String text = switch (ms) {
       null => '—',
       // No clean lap set a best here, so there is only the time to give.
@@ -446,20 +479,35 @@ class _SegmentCell extends StatelessWidget {
     };
     return FittedBox(
       fit: BoxFit.scaleDown,
-      child: Row(
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (isBest) const RlBestMark(),
-          Text(
-            text,
-            style: AppTypography.numeric(
-              size: 16,
-              color: isBest
-                  ? palette.best
-                  : (counts ? palette.ink : palette.inkMuted),
-              weight: isBest ? FontWeight.w600 : FontWeight.w500,
-            ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (isBest) const RlBestMark(),
+              Text(
+                text,
+                style: AppTypography.numeric(
+                  size: 16,
+                  color: isBest
+                      ? palette.best
+                      : (counts ? palette.ink : palette.inkMuted),
+                  weight: isBest ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+            ],
           ),
+          if (span.isCombined && ms != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
+              context.strings.lapsSplitsSpan(span.first + 1, span.last + 1),
+              style: context.typography.labelSmall?.copyWith(
+                fontSize: 13,
+                color: palette.inkMuted,
+              ),
+            ),
+          ],
         ],
       ),
     );
