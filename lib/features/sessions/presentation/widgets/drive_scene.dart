@@ -9,9 +9,13 @@ import 'playback_line_view.dart';
 
 /// Looks down the driven line from behind and above the car.
 class DriveCamera {
-  DriveCamera.behind(DriveLine line, double atM, {required this.size})
-    : _forward = _aim(line, atM),
-      _eye = line.pointAt(atM) - _aim(line, atM) * _behindM;
+  DriveCamera.behind(
+    DriveLine line,
+    double atM, {
+    required this.size,
+    this.coveredBelow = 0,
+  }) : _forward = _aim(line, atM),
+       _eye = line.pointAt(atM) - _aim(line, atM) * _behindM;
 
   /// Mostly the way the car points, and partly the way the road goes next, so
   /// a corner comes into view before the car turns in.
@@ -23,17 +27,31 @@ class DriveCamera {
 
   static const double _behindM = 13;
   static const double _aboveM = 7;
+  static const double _halfCarM = 2;
   static const double _lookM = 16;
 
   /// Nothing closer than this is drawn: it would be under the lens.
   static const double nearM = 2.5;
 
   final Size size;
+
+  /// How much of the foot of the picture the dials lie over. The car is kept
+  /// above it.
+  final double coveredBelow;
   final Offset _eye;
   final Offset _forward;
 
-  late final double _focal = math.min(size.width * 0.77, size.height * 1.23);
-  late final double _horizon = size.height * 0.24;
+  /// Where the back of the car meets the road.
+  late final double _carY = size.height - coveredBelow - 10;
+
+  /// Low enough to leave the sky to the lap time and the map, as far as a
+  /// short phone allows.
+  late final double _horizon = (_carY - 196).clamp(
+    math.min(112, _carY * 0.45),
+    158,
+  );
+  late final double _focal =
+      (_carY - _horizon) * (_behindM - _halfCarM) / _aboveM;
 
   double depthOf(Offset ground) {
     final Offset d = ground - _eye;
@@ -53,8 +71,8 @@ class DriveCamera {
   }
 }
 
-/// The lap from just behind the car: the line ahead of it, coloured by what
-/// the car is about to do, the next turn, and the other lap's car.
+/// The lap from just behind the car: the line ahead of it, marked where the car
+/// is about to brake, the next turn, and the other lap's car.
 class DriveScenePainter extends CustomPainter {
   const DriveScenePainter({
     required this.lap,
@@ -66,6 +84,7 @@ class DriveScenePainter extends CustomPainter {
     required this.textScaler,
     this.nextTurns = const <LapTurn>[],
     this.phases,
+    this.coveredBelow = 0,
     this.other,
     this.otherM = 0,
   });
@@ -81,8 +100,12 @@ class DriveScenePainter extends CustomPainter {
   final TextStyle labelStyle;
   final TextScaler textScaler;
 
-  /// One per sample. Null draws the line in one colour.
+  /// One per sample. Null draws the line in one colour, as a comparison does:
+  /// two cars and the braking were more colours than a glance can sort.
   final List<DrivePhase>? phases;
+
+  /// See [DriveCamera.coveredBelow].
+  final double coveredBelow;
 
   final DriveLap? other;
 
@@ -98,24 +121,18 @@ class DriveScenePainter extends CustomPainter {
     canvas
       ..save()
       ..clipRect(Offset.zero & size);
-    final DriveCamera camera = DriveCamera.behind(lap.line, atM, size: size);
+    final DriveCamera camera = DriveCamera.behind(
+      lap.line,
+      atM,
+      size: size,
+      coveredBelow: coveredBelow,
+    );
     _paintGround(canvas, camera);
 
-    final DriveLap? other = this.other;
-    if (other != null) {
-      // From where that lap passed the car, whatever its car is doing.
-      final double from = atM / lap.line.lengthM * other.line.lengthM;
-      _paintLine(
-        canvas,
-        camera,
-        other.line,
-        from,
-        (_) => palette.compareLap.withValues(alpha: 0.5),
-      );
-    }
     _paintLine(canvas, camera, lap.line, atM, _phaseColor);
     _paintTurn(canvas, camera, size);
 
+    final DriveLap? other = this.other;
     void ownCar() => _paintCar(canvas, camera, lap.line, atM, palette.accent);
     if (other == null) {
       ownCar();
@@ -132,15 +149,11 @@ class DriveScenePainter extends CustomPainter {
     canvas.restore();
   }
 
-  Color _phaseColor(double m) {
-    final DrivePhase? phase = phases == null ? null : lap.phaseAt(m);
-    if (phase == null) return palette.inkFaint;
-    final Color color = phaseColor(palette, phase, onTiles: false);
-    // The car's own colour, held back so the car stands out on it.
-    return phase == DrivePhase.accelerating
-        ? Color.lerp(color, palette.surface, 0.45)!
-        : color;
-  }
+  /// Only the braking stands out. The rest is road.
+  Color _phaseColor(double m) =>
+      other == null && phases != null && lap.phaseAt(m) == DrivePhase.braking
+      ? phaseColor(palette, DrivePhase.braking, onTiles: false)
+      : palette.inkFaint;
 
   /// Lines across the road, fixed to it, which is what makes standing still
   /// and moving look different.
@@ -191,7 +204,8 @@ class DriveScenePainter extends CustomPainter {
       right.clear();
     }
 
-    for (double d = -_pieceM * 4; d <= _aheadM; d += _pieceM) {
+    // From the car on: what is behind it is under the dials.
+    for (double d = 0; d <= _aheadM; d += _pieceM) {
       // Fixed to the road, so the ends of the pieces do not crawl along it.
       final double m = ((fromM + d) / _pieceM).round() * _pieceM;
       if (!line.reaches(m)) continue;
@@ -397,6 +411,7 @@ class DriveScenePainter extends CustomPainter {
   bool shouldRepaint(DriveScenePainter old) =>
       old.atM != atM ||
       old.otherM != otherM ||
+      old.coveredBelow != coveredBelow ||
       old.lap != lap ||
       old.other != other ||
       old.palette != palette ||

@@ -494,7 +494,7 @@ void main() {
       expect(ghost(), findsNothing);
     });
 
-    testWidgets('on the Drive tab is up the road, both cars on the dials', (
+    testWidgets('on the Drive tab is up the road, its speed on the dial', (
       WidgetTester tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(375, 667));
@@ -505,7 +505,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.textContaining(RegExp(r'^\+2\.50 s, .* behind$')), findsOne);
+      expect(find.text('2.50 s behind'), findsOne);
       final PlaybackDriveView view = tester.widget<PlaybackDriveView>(
         find.byType(PlaybackDriveView),
       );
@@ -519,10 +519,11 @@ void main() {
             view.rival!.lap.line.lengthM,
         closeTo(0.5, 0.01),
       );
-      expect(
-        tester.widget<SpeedDial>(find.byType(SpeedDial)).otherSpeed,
-        isNotNull,
-      );
+      // The other lap's speed is said once on the dial, and once under it.
+      final String other = tester
+          .widget<SpeedDial>(find.byType(SpeedDial))
+          .otherSpeed!;
+      expect(find.text('vs $other'), findsNWidgets(2));
     });
 
     testWidgets('colours the graphs by the time lost and gained', (
@@ -1210,6 +1211,9 @@ void main() {
       expect(find.byType(PlaybackDriveView), findsOneWidget);
       final SpeedDial dial = tester.widget<SpeedDial>(find.byType(SpeedDial));
       expect(dial.rpm, greaterThanOrEqualTo(3200));
+      // The next thousand past the 5,400 it reached.
+      expect(dial.top, 6);
+      expect(dial.share, closeTo(dial.rpm! / 6000, 0.001));
 
       await showGraphs(tester);
       await tester.pumpWidget(const SizedBox());
@@ -1235,6 +1239,28 @@ void main() {
       expect(find.byType(GMeter), findsNothing);
       // Under the presets, even though the dial has it too.
       expect(find.text('Speed'), findsOneWidget);
+    });
+
+    testWidgets('very large type leaves the Drive tab its road', (
+      WidgetTester tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(375, 667));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.platformDispatcher.textScaleFactorTestValue = 1.8;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await seedWithObd(tester);
+      await tester.pumpWidget(host(tab: PlaybackTab.drive));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(tester.takeException(), isNull);
+      final Rect time = tester.getRect(
+        find.byWidgetPredicate(
+          (Widget w) => w is Semantics && w.properties.label == 'Lap time',
+        ),
+      );
+      final Rect dial = tester.getRect(find.byType(SpeedDial));
+      expect(time.bottom, lessThan(dial.top));
     });
 
     testWidgets('one map colour is used on every tab', (

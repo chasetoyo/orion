@@ -27,7 +27,8 @@ typedef DriveRival = ({DriveLap lap, double seconds, ApiLapCorner? corner});
 /// few figures the chosen preset is about.
 ///
 /// Both cars are shown where each was at this moment, so every figure here is
-/// by time. The Graphs view compares by place.
+/// by time. Their two colours are kept for the cars and their dots on the map.
+/// The Graphs view compares by place.
 class PlaybackDriveView extends StatelessWidget {
   const PlaybackDriveView({
     required this.lap,
@@ -76,191 +77,157 @@ class PlaybackDriveView extends StatelessWidget {
       builder: (BuildContext context, BoxConstraints panel) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.gutter,
-              0,
-              AppSpacing.gutter,
-              AppSpacing.sm,
-            ),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: _Moment(
-                    seconds: seconds,
-                    turn: turn,
-                    gapMs: rival == null ? null : gapMs,
-                    apart: rival == null
-                        ? null
-                        : Distance.fromMetres(
-                            (rival.lap.metresAt(rival.seconds) /
-                                        rival.lap.line.lengthM -
-                                    atM / lap.line.lengthM) *
-                                lap.line.lengthM,
-                          ),
-                    units: units,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Semantics(
-                  label: strings.driveTrackMap,
-                  // Only the cars move from frame to frame.
-                  child: CustomPaint(
-                    foregroundPainter: _CarsPainter(
-                      line: lap.line,
-                      car: lap.line.pointAt(atM),
-                      other: rival?.lap.line.pointAt(
-                        rival.lap.metresAt(rival.seconds),
-                      ),
-                      palette: context.palette,
-                    ),
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        size: const Size(104, 64),
-                        painter: _TrackPainter(line: lap.line, inks: inks),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
           Expanded(
-            child: Semantics(
-              label: strings.driveSceneLabel,
-              child: ColoredBox(
-                color: context.palette.surface,
-                child: CustomPaint(
-                  painter: DriveScenePainter(
-                    lap: lap,
-                    atM: atM,
-                    phases: phases,
-                    turns: turns,
-                    nextTurns: nextTurns,
-                    turnName: strings.turnNumber,
-                    other: rival?.lap,
-                    otherM: rival?.lap.metresAt(rival.seconds) ?? 0,
-                    palette: context.palette,
-                    labelStyle: context.typography.labelLarge!,
-                    textScaler: MediaQuery.textScalerOf(context),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          SizedBox(
-            // Smaller on a short phone, so the road keeps the larger share.
-            height: (panel.maxHeight * 0.3).clamp(104, 166),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.gutter,
-                AppSpacing.sm,
-                AppSpacing.gutter,
-                0,
-              ),
-              child: Row(
-                children: <Widget>[
-                  Expanded(child: _speedDial(strings)),
-                  if (lap.loads != null)
-                    Expanded(
-                      child: GMeter(
-                        lap: lap,
-                        seconds: seconds,
-                        fullG: _fullG(),
-                        other: rival?.lap,
-                        otherSeconds: rival?.seconds ?? 0,
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints road) {
+                // Smaller on a short phone, so the road keeps the larger share.
+                final double dial = (road.maxHeight * 0.31).clamp(104, 156);
+                return Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    Semantics(
+                      label: strings.driveSceneLabel,
+                      child: ColoredBox(
+                        color: context.palette.surface,
+                        child: CustomPaint(
+                          painter: DriveScenePainter(
+                            lap: lap,
+                            atM: atM,
+                            coveredBelow: dial + AppSpacing.sm,
+                            phases: phases,
+                            turns: turns,
+                            nextTurns: nextTurns,
+                            turnName: strings.turnNumber,
+                            other: rival?.lap,
+                            otherM: rival?.lap.metresAt(rival.seconds) ?? 0,
+                            palette: context.palette,
+                            labelStyle: context.typography.labelLarge!,
+                            textScaler: MediaQuery.textScalerOf(context),
+                          ),
+                        ),
                       ),
                     ),
-                ],
-              ),
+                    Positioned(
+                      left: AppSpacing.gutter,
+                      right: AppSpacing.gutter,
+                      top: AppSpacing.sm,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Expanded(
+                            // No taller than the map, so it stays in the sky.
+                            child: SizedBox(
+                              height: _TrackMap.size.height,
+                              child: _Moment(
+                                seconds: seconds,
+                                turn: turn,
+                                gapMs: rival == null ? null : gapMs,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          _TrackMap(
+                            lap: lap,
+                            atM: atM,
+                            rival: rival,
+                            inks: inks,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Positioned(
+                      left: AppSpacing.gutter,
+                      right: AppSpacing.gutter,
+                      bottom: AppSpacing.sm,
+                      height: dial,
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(child: Center(child: _speedDial(strings))),
+                          if (lap.loads != null)
+                            Expanded(
+                              child: Center(
+                                child: GMeter(
+                                  lap: lap,
+                                  seconds: seconds,
+                                  fullG: _fullG(),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
           presets,
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.gutter,
-              vertical: AppSpacing.sm,
+          ConstrainedBox(
+            // Names in very large type scroll, rather than push out the road.
+            constraints: BoxConstraints(maxHeight: panel.maxHeight * 0.26),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.gutter,
+                vertical: AppSpacing.sm,
+              ),
+              child: graphs.isEmpty
+                  ? Text(
+                      strings.playbackGraphsPickEmpty,
+                      style: context.typography.bodySmall,
+                    )
+                  : DriveReadings(
+                      readings: <DriveReading>[
+                        for (final PlaybackChannel graph in graphs)
+                          _readingOf(strings, graph),
+                      ],
+                    ),
             ),
-            child: graphs.isEmpty
-                ? Text(
-                    strings.playbackGraphsPickEmpty,
-                    style: context.typography.bodySmall,
-                  )
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      for (final PlaybackChannel graph in graphs)
-                        Expanded(
-                          child: _Cell(reading: _readingOf(strings, graph)),
-                        ),
-                    ],
-                  ),
           ),
         ],
       ),
     );
   }
 
-  /// A round figure past the hardest either lap pulled, so the rings mean
+  /// A round figure past the hardest the car pulled, so the rings mean
   /// something.
-  double _fullG() {
-    final double most = math.max(lap.peakG, rival?.lap.peakG ?? 0);
-    return math.max(1, (most * 4).ceil() / 4);
-  }
+  double _fullG() => math.max(1, (lap.peakG * 4).ceil() / 4);
 
   Widget _speedDial(AppStrings strings) {
     final DriveRival? rival = this.rival;
     final PlaybackChannel speed = PlaybackChannel.builtIns.firstWhere(
       (PlaybackChannel c) => c.id == PlaybackChannel.speedId,
     );
-    final String? revs = _find(lap, PlaybackSignal.rpm)?.id;
-    final String? otherRevs = rival == null
-        ? null
-        : _find(rival.lap, PlaybackSignal.rpm)?.id;
-    final double full = math.max(
-      1,
-      math.max(
-        lap.peakOf(revs ?? speed.id),
-        rival?.lap.peakOf(revs == null ? speed.id : otherRevs) ?? 0,
-      ),
-    );
+    final String? revs = _revsOf(lap);
     final double? rpm = revs == null ? null : lap.valueAt(revs, seconds);
-    final double? otherRpm = rival == null || otherRevs == null
-        ? null
-        : rival.lap.valueAt(otherRevs, rival.seconds);
     final double? mph = lap.valueAt(speed.id, seconds);
-    final double? otherMph = rival?.lap.valueAt(speed.id, rival.seconds);
     String shown(double? v) =>
         v == null ? strings.gpsValueUnknown : playbackReading(speed, v, units);
+    // On this car's own scale, whichever lap it is compared with.
+    final int top = revs == null
+        ? SpeedDial.topFor(speed.displayValue(lap.peakOf(speed.id), units), 20)
+        : SpeedDial.topFor(lap.peakOf(revs), 1000);
     return SpeedDial(
       speed: shown(mph),
       unit: speed.unitFor(units),
-      share: ((revs == null ? mph : rpm) ?? 0) / full,
+      share:
+          (revs == null ? speed.displayValue(mph ?? 0, units) : rpm ?? 0) / top,
+      top: revs == null ? top : top ~/ 1000,
       rpm: rpm,
-      otherSpeed: rival == null ? null : shown(otherMph),
-      otherShare: rival == null
+      otherSpeed: rival == null
           ? null
-          : ((revs == null ? otherMph : otherRpm) ?? 0) / full,
-      otherRpm: otherRpm,
+          : shown(rival.lap.valueAt(speed.id, rival.seconds)),
     );
   }
 
-  static PlaybackChannel? _find(DriveLap lap, PlaybackSignal signal) => lap
-      .values
-      .keys
-      .map(
-        (String id) =>
-            PlaybackChannel.builtIns
-                .where((PlaybackChannel c) => c.id == id)
-                .firstOrNull ??
-            PlaybackChannel.engine(id),
+  static String? _revsOf(DriveLap lap) => lap.values.keys
+      .where(
+        (String id) => PlaybackSignal.ofEngineChannel(id) == PlaybackSignal.rpm,
       )
-      .where(signal.matches)
       .firstOrNull;
 
   /// The same graphs the preset plots, whether or not a dial has the figure
   /// too, so what is under a tab never depends on what the car recorded.
-  _Reading _readingOf(AppStrings strings, PlaybackChannel graph) {
+  DriveReading _readingOf(AppStrings strings, PlaybackChannel graph) {
     final DriveRival? rival = this.rival;
     String shown(double? v) =>
         v == null ? strings.gpsValueUnknown : playbackReading(graph, v, units);
@@ -275,41 +242,172 @@ class PlaybackDriveView extends StatelessWidget {
   }
 }
 
-typedef _Reading = ({String label, String value, String? other, String unit});
+typedef DriveReading = ({
+  String label,
+  String value,
+  String? other,
+  String unit,
+});
 
-class _Cell extends StatelessWidget {
-  const _Cell({required this.reading});
+/// The figures under a preset, side by side.
+///
+/// A name is never cut off: an imported file calls its channels whatever it
+/// likes, and the end is often the part that tells two apart. Names get two
+/// lines, and when one needs more they all move to rows of their own.
+class DriveReadings extends StatelessWidget {
+  const DriveReadings({required this.readings, super.key});
 
-  final _Reading reading;
+  final List<DriveReading> readings;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextStyle? style = context.typography.bodySmall?.copyWith(
+      color: context.palette.inkMuted,
+      height: 1.2,
+    );
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints box) {
+        final double column =
+            (box.maxWidth - AppSpacing.md * (readings.length - 1)) /
+            readings.length;
+        return readings.every(
+              (DriveReading r) => _fits(context, r.label, style, column),
+            )
+            ? Row(
+                // So that the figures line up under names of one line and two.
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: AppSpacing.md,
+                children: <Widget>[
+                  for (final DriveReading reading in readings)
+                    Expanded(
+                      child: _Column(reading: reading, style: style),
+                    ),
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.xs,
+                children: <Widget>[
+                  for (final DriveReading reading in readings)
+                    _Row(reading: reading, style: style),
+                ],
+              );
+      },
+    );
+  }
+
+  static bool _fits(
+    BuildContext context,
+    String name,
+    TextStyle? style,
+    double width,
+  ) {
+    final TextPainter text = TextPainter(
+      text: TextSpan(
+        text: name,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 2,
+    )..layout(maxWidth: width);
+    // One long word would be broken in the middle rather than run over.
+    final bool fits =
+        !text.didExceedMaxLines && text.minIntrinsicWidth <= width;
+    text.dispose();
+    return fits;
+  }
+}
+
+class _Column extends StatelessWidget {
+  const _Column({required this.reading, required this.style});
+
+  final DriveReading reading;
+  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
-    child: Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            reading.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(reading.label, style: style),
+        const SizedBox(height: AppSpacing.xxs),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: _Value(reading: reading),
+        ),
+        if (reading.other case final String other)
+          _Versus(other: other, style: style),
+      ],
+    ),
+  );
+}
+
+class _Row extends StatelessWidget {
+  const _Row({required this.reading, required this.style});
+
+  final DriveReading reading;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Row(
+      children: <Widget>[
+        Expanded(child: Text(reading.label, style: style)),
+        const SizedBox(width: AppSpacing.lg),
+        _Value(reading: reading),
+        if (reading.other case final String other) ...<Widget>[
+          const SizedBox(width: AppSpacing.sm),
+          _Versus(other: other, style: style),
+        ],
+      ],
+    ),
+  );
+}
+
+class _Value extends StatelessWidget {
+  const _Value({required this.reading});
+
+  final DriveReading reading;
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(
+      children: <InlineSpan>[
+        TextSpan(text: reading.value),
+        if (reading.unit.isNotEmpty)
+          TextSpan(
+            text: ' ${reading.unit}',
             style: context.typography.bodySmall?.copyWith(
               color: context.palette.inkMuted,
             ),
           ),
-          const SizedBox(height: AppSpacing.xxs),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: DrivePair(
-              value: reading.value,
-              other: reading.other,
-              unit: reading.unit,
-              size: reading.other == null ? 20 : 18,
-            ),
-          ),
-        ],
-      ),
+      ],
+    ),
+    maxLines: 1,
+    style: AppTypography.numeric(size: 20, color: context.palette.ink),
+  );
+}
+
+/// The compared lap's figure, small and quiet: the cars carry the colours.
+class _Versus extends StatelessWidget {
+  const _Versus({required this.other, required this.style});
+
+  final String other;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    context.strings.driveVersus(other),
+    maxLines: 1,
+    style: style?.copyWith(
+      fontWeight: FontWeight.w600,
+      fontFeatures: AppTypography.numeric(
+        size: 13,
+        color: context.palette.inkMuted,
+      ).fontFeatures,
     ),
   );
 }
@@ -320,30 +418,19 @@ class _Moment extends StatelessWidget {
     required this.seconds,
     required this.turn,
     required this.gapMs,
-    required this.apart,
-    required this.units,
   });
 
   final double seconds;
   final LapTurn? turn;
   final double? gapMs;
 
-  /// How far up the road the other car is.
-  final Distance? apart;
-  final UnitSystem units;
-
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final double? gapMs = this.gapMs;
-    final Distance? apart = this.apart;
     final LapTurn? turn = this.turn;
-    final (String, Color)? under = switch ((gapMs, apart)) {
-      (final double gap, final Distance apart) => (
-        _standing(strings, gap, apart),
-        deltaInk(palette, gap),
-      ),
+    final (String, Color)? under = switch (gapMs) {
+      final double gap => (_standing(strings, gap), deltaInk(palette, gap)),
       _ when turn != null => (
         strings.turnNumber(turn.number),
         palette.inkMuted,
@@ -352,7 +439,7 @@ class _Moment extends StatelessWidget {
     };
     return FittedBox(
       fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
+      alignment: Alignment.topLeft,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -376,20 +463,54 @@ class _Moment extends StatelessWidget {
     );
   }
 
-  String _standing(AppStrings strings, double gapMs, Distance apart) {
-    final bool imperial = units == UnitSystem.imperial;
-    final int distance = (imperial ? apart.feet : apart.metres).abs().round();
-    final String unit = imperial
-        ? strings.unitFeetShort
-        : strings.unitMetresShort;
-    final String gap = LapTime.fromMilliseconds(
-      gapMs.round(),
-    ).deltaLabel(const LapTime.zero());
-    // Read off the gap, so the words never argue with its sign when the two
-    // cars are all but level.
-    return gapMs >= 0
-        ? strings.driveBehind(gap, distance, unit)
-        : strings.driveAhead(gap, distance, unit);
+  static String _standing(AppStrings strings, double gapMs) {
+    final String gap = (gapMs.abs() / 1000).toStringAsFixed(2);
+    return gapMs >= 0 ? strings.driveBehind(gap) : strings.driveAhead(gap);
+  }
+}
+
+/// Where on the track each car is.
+class _TrackMap extends StatelessWidget {
+  const _TrackMap({
+    required this.lap,
+    required this.atM,
+    required this.rival,
+    required this.inks,
+  });
+
+  static const Size size = Size(104, 64);
+
+  final DriveLap lap;
+  final double atM;
+  final DriveRival? rival;
+  final List<LapInk> inks;
+
+  @override
+  Widget build(BuildContext context) {
+    final DriveRival? rival = this.rival;
+    return Semantics(
+      label: context.strings.driveTrackMap,
+      // Only the cars move from frame to frame.
+      child: CustomPaint(
+        foregroundPainter: _CarsPainter(
+          line: lap.line,
+          car: lap.line.pointAt(atM),
+          other: rival?.lap.line.pointAt(rival.lap.metresAt(rival.seconds)),
+          palette: context.palette,
+        ),
+        child: RepaintBoundary(
+          child: CustomPaint(
+            size: size,
+            painter: _TrackPainter(
+              line: lap.line,
+              // Plain when comparing, so the two cars are what stands out.
+              inks: rival == null ? inks : const <LapInk>[],
+              plain: context.palette.inkFaint,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -409,19 +530,28 @@ Offset Function(Offset) _fitLine(DriveLine line, Size size) {
 
 /// The whole track, small.
 class _TrackPainter extends CustomPainter {
-  const _TrackPainter({required this.line, required this.inks});
+  const _TrackPainter({
+    required this.line,
+    required this.inks,
+    required this.plain,
+  });
 
   /// One point in this many is plenty at this size.
   static const int _step = 10;
 
   final DriveLine line;
+
+  /// Evenly spaced along the lap. Empty draws it all in [plain].
   final List<LapInk> inks;
+  final Color plain;
 
   @override
   void paint(Canvas canvas, Size size) {
     final Offset Function(Offset) at = _fitLine(line, size);
     final int last = line.points.length - 1;
-    Color inkAt(int i) => inks[(i / last * (inks.length - 1)).round()].color;
+    Color inkAt(int i) => inks.isEmpty
+        ? plain
+        : inks[(i / last * (inks.length - 1)).round()].color;
     void draw(List<Offset> points, Color color) => canvas.drawPath(
       Path()..addPolygon(points, false),
       Paint()
@@ -449,7 +579,7 @@ class _TrackPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TrackPainter old) =>
-      old.line != line || !identical(old.inks, inks);
+      old.line != line || old.plain != plain || !identical(old.inks, inks);
 }
 
 /// Each car on [_TrackPainter]'s track.
@@ -470,7 +600,7 @@ class _CarsPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final Offset Function(Offset) at = _fitLine(line, size);
     void dot(Offset p, Color color, double r) => canvas
-      ..drawCircle(at(p), r + 1.5, Paint()..color = palette.canvas)
+      ..drawCircle(at(p), r + 1.5, Paint()..color = palette.surface)
       ..drawCircle(at(p), r, Paint()..color = color);
     if (other case final Offset other) dot(other, palette.compareLap, 4);
     dot(car, palette.accent, 5);

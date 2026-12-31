@@ -138,4 +138,27 @@ void main() {
       lessThan(DriveCamera.nearM),
     );
   });
+
+  test('the car stays above the dials, on a tall phone and a short one', () {
+    for (final (Size size, double covered) in <(Size, double)>[
+      (const Size(402, 516), 164),
+      (const Size(375, 382), 126),
+      (const Size(360, 260), 112),
+    ]) {
+      final DriveCamera camera = DriveCamera.behind(
+        north.line,
+        200,
+        size: size,
+        coveredBelow: covered,
+      );
+      final double back = camera.toScreen(north.line.pointAt(198)).dy;
+      expect(back, lessThan(size.height - covered), reason: '$size');
+      // With road to see ahead of it.
+      expect(
+        back - camera.toScreen(north.line.pointAt(300)).dy,
+        greaterThan(50),
+        reason: '$size',
+      );
+    }
+  });
 }

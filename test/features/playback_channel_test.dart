@@ -35,6 +35,30 @@ void main() {
     expect(title('Engine RPM'), 'Engine RPM');
   });
 
+  test('a unit at the end of a name moves beside the figure', () {
+    (String, String) read(String id) {
+      final PlaybackChannel channel = PlaybackChannel.engine(id);
+      return (channel.name, channel.unitFor(UnitSystem.imperial));
+    }
+
+    expect(read('Coolant Temp (C)'), ('Coolant Temp', '°C'));
+    expect(read('Engine coolant temperature (℉)'), (
+      'Engine coolant temperature',
+      '°F',
+    ));
+    expect(read('Engine Speed (RPM)'), ('Engine Speed', 'rpm'));
+    expect(read('Throttle (%)'), ('Throttle', '%'));
+    // Not a unit, so it stays part of the name.
+    expect(read('Power (from Torque and RPM)'), (
+      'Power (from Torque and RPM)',
+      '',
+    ));
+    expect(read('Power (from Torque and RPM) (hp)'), (
+      'Power (from Torque and RPM)',
+      'hp',
+    ));
+  });
+
   group('fillObdForward', () {
     test('carries a reading forward into the samples that follow', () {
       final List<Map<String, double>> filled = fillObdForward(<StoredSample>[
