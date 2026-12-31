@@ -858,7 +858,7 @@ class AppStringsEn extends AppStrings {
   String get driveSpeedDial => 'Speed';
 
   @override
-  String get driveSpeedRpmDial => 'Speed and RPM';
+  String get driveRevDial => 'RPM';
 
   @override
   String get driveGMeter => 'G meter';

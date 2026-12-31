@@ -84,6 +84,7 @@ class DriveScenePainter extends CustomPainter {
     required this.textScaler,
     this.nextTurns = const <LapTurn>[],
     this.phases,
+    this.coveredAbove = 0,
     this.coveredBelow = 0,
     this.other,
     this.otherM = 0,
@@ -103,6 +104,9 @@ class DriveScenePainter extends CustomPainter {
   /// One per sample. Null draws the line in one colour, as a comparison does:
   /// two cars and the braking were more colours than a glance can sort.
   final List<DrivePhase>? phases;
+
+  /// How much of the top has figures laid over it. No turn sign goes there.
+  final double coveredAbove;
 
   /// See [DriveCamera.coveredBelow].
   final double coveredBelow;
@@ -287,12 +291,15 @@ class DriveScenePainter extends CustomPainter {
     final double height = text.height + 10;
     final Rect plate = Rect.fromLTWH(
       base.dx - text.width / 2 - 12,
-      math.max(8, camera.toScreen(foot, 7).dy - height),
+      math.max(coveredAbove, camera.toScreen(foot, 7).dy - height),
       text.width + 24,
       height,
     );
-    // Half a sign at the edge says less than none.
-    if (plate.left >= 0 && plate.right <= size.width) {
+    // Half a sign at the edge says less than none, as does one pushed down over
+    // its own turn.
+    if (plate.left >= 0 &&
+        plate.right <= size.width &&
+        plate.bottom <= base.dy) {
       final RRect shape = RRect.fromRectAndRadius(
         plate,
         const Radius.circular(6),
@@ -411,6 +418,7 @@ class DriveScenePainter extends CustomPainter {
   bool shouldRepaint(DriveScenePainter old) =>
       old.atM != atM ||
       old.otherM != otherM ||
+      old.coveredAbove != coveredAbove ||
       old.coveredBelow != coveredBelow ||
       old.lap != lap ||
       old.other != other ||

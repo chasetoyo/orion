@@ -1,43 +1,94 @@
 import 'dart:math' as math;
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../l10n/generated/app_strings.dart';
 import '../../application/drive_line.dart';
 import '../../application/lap_analysis.dart';
 
-/// Speed as a figure inside an arc of revs, or of speed on a car that logged
-/// none.
+/// One reading, with the compared lap's beside it.
+typedef DialValue = ({String value, String? other, String unit});
+
+/// The dials over the road: speed in the middle, with revs and the G meter
+/// smaller on either side.
 ///
-/// One lap's only, in one colour: a second arc for the compared lap made it a
-/// puzzle. There is no red end on it, because nothing recorded says where this
-/// engine's is, and no scale, because figures at its ends ran into the revs.
-class SpeedDial extends StatelessWidget {
-  const SpeedDial({
+/// One number to a dial, and one more, small and in its own colour, for a
+/// compared lap. Scales with figures on them were too much to read at speed.
+class DriveDials extends StatelessWidget {
+  const DriveDials({
     required this.speed,
-    required this.unit,
-    required this.share,
-    this.rpm,
-    this.otherSpeed,
+    required this.size,
+    required this.comparing,
+    this.revs,
+    this.load,
     super.key,
   });
 
-  final String speed;
-  final String unit;
+  final Widget speed;
+
+  /// Null leaves a dial out, and the two that are left are one size.
+  final Widget? revs;
+  final Widget? load;
+
+  /// How tall the row is, and how wide the speed dial is between two others.
+  final double size;
+
+  /// Whether there is a second figure under a side dial to leave room for.
+  final bool comparing;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool all = revs != null && load != null;
+    final double side =
+        size / (1 + SideDial.captionRoom(comparing: all || comparing));
+    return SizedBox(
+      height: size,
+      child: Row(
+        mainAxisAlignment: all
+            ? MainAxisAlignment.center
+            : MainAxisAlignment.spaceEvenly,
+        // Two circles are level with each other. Three are centred on the big one.
+        crossAxisAlignment: all
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.start,
+        spacing: all ? AppSpacing.sm : 0,
+        children: <Widget>[
+          if (revs case final Widget revs) Flexible(child: _sized(side, revs)),
+          SizedBox.square(
+            dimension: all || (revs ?? load) == null ? size : side,
+            child: speed,
+          ),
+          if (load case final Widget load) Flexible(child: _sized(side, load)),
+        ],
+      ),
+    );
+  }
+
+  static Widget _sized(double width, Widget dial) => ConstrainedBox(
+    constraints: BoxConstraints(maxWidth: width),
+    child: dial,
+  );
+}
+
+/// Speed as a figure inside an arc of it.
+class SpeedDial extends StatelessWidget {
+  const SpeedDial({
+    required this.reading,
+    required this.share,
+    required this.steps,
+    super.key,
+  });
+
+  final DialValue reading;
 
   /// How far round the arc is, 0 to 1.
   final double share;
 
-  /// Null leaves the revs out.
-  final double? rpm;
-
-  /// The compared lap's, said small.
-  final String? otherSpeed;
+  /// How many of [topFor]'s steps the arc is marked in.
+  final int steps;
 
   /// The end of an arc for a car that reached [peak]: the next whole [step]
   /// past it, so that the arc is never quite full.
@@ -47,91 +98,88 @@ class SpeedDial extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final String? otherSpeed = this.otherSpeed;
-    final double? rpm = this.rpm;
-    final TextStyle? small = context.typography.bodySmall?.copyWith(
-      color: palette.inkMuted,
-    );
-    return _Dial(
-      semanticLabel: rpm == null
-          ? context.strings.driveSpeedDial
-          : context.strings.driveSpeedRpmDial,
-      foot: rpm == null
-          ? null
-          : FractionallySizedBox(
-              widthFactor: 0.56,
-              heightFactor: 0.32,
+    return Semantics(
+      container: true,
+      label: context.strings.driveSpeedDial,
+      child: _Ground(
+        child: CustomPaint(
+          painter: _TickedArcPainter(
+            share: share,
+            steps: steps,
+            palette: palette,
+          ),
+          child: Center(
+            child: FractionallySizedBox(
+              widthFactor: 0.62,
+              heightFactor: 0.62,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Text(
-                      NumberFormat.decimalPattern(
-                        context.strings.localeName,
-                      ).format(rpm.round()),
+                      reading.value,
                       style: AppTypography.numeric(
-                        size: 24,
+                        size: 50,
                         color: palette.ink,
-                      ).copyWith(height: 1.1),
+                      ).copyWith(height: 1.05),
                     ),
-                    Text(context.strings.unitRpmShort, style: small),
+                    Text(
+                      reading.unit,
+                      style: context.typography.bodySmall?.copyWith(
+                        color: palette.inkMuted,
+                      ),
+                    ),
+                    if (reading.other case final String other)
+                      Text(
+                        other,
+                        style: AppTypography.numeric(
+                          size: 22,
+                          color: palette.compareLap,
+                        ).copyWith(height: 1.2),
+                      ),
                   ],
                 ),
               ),
             ),
-      child: CustomPaint(
-        painter: _ArcPainter(
-          share: share,
-          track: palette.dataRest,
-          color: palette.ink,
-        ),
-        child: Stack(
-          children: <Widget>[
-            Align(
-              // Raised to leave the revs a place of their own.
-              alignment: rpm == null
-                  ? Alignment.center
-                  : const Alignment(0, -0.6),
-              child: FractionallySizedBox(
-                widthFactor: 0.64,
-                heightFactor: rpm == null ? 0.62 : 0.5,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
-                        speed,
-                        style: AppTypography.numeric(
-                          size: 46,
-                          color: palette.ink,
-                        ).copyWith(height: 1.05),
-                      ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: AppSpacing.xs,
-                        children: <Widget>[
-                          Text(unit, style: small),
-                          if (otherSpeed != null)
-                            Text(
-                              context.strings.driveVersus(otherSpeed),
-                              style: small?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// The revs as a car's own tachometer has them, a needle on a marked ring.
+///
+/// There is no red end on it, because nothing recorded says where this
+/// engine's is.
+class RevDial extends StatelessWidget {
+  const RevDial({
+    required this.reading,
+    required this.share,
+    required this.steps,
+    super.key,
+  });
+
+  final DialValue reading;
+
+  /// How far round the needle is, 0 to 1.
+  final double share;
+
+  /// How many thousands the ring is marked in.
+  final int steps;
+
+  @override
+  Widget build(BuildContext context) => SideDial(
+    semanticLabel: context.strings.driveRevDial,
+    reading: reading,
+    painter: _TickedArcPainter(
+      share: share,
+      steps: steps,
+      needle: true,
+      palette: context.palette,
+    ),
+  );
 }
 
 /// The load on the car, forward at the top as on the grip plot: where it is
@@ -141,6 +189,7 @@ class GMeter extends StatelessWidget {
     required this.lap,
     required this.seconds,
     required this.fullG,
+    required this.reading,
     super.key,
   });
 
@@ -149,50 +198,40 @@ class GMeter extends StatelessWidget {
 
   /// The G at the outer ring.
   final double fullG;
+  final DialValue reading;
 
   @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    return _Dial(
-      semanticLabel: strings.driveGMeter,
-      foot: FractionallySizedBox(
-        widthFactor: 0.5,
-        heightFactor: 0.17,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: _Figure(
-            value:
-                lap.loadAt(seconds)?.distance.toStringAsFixed(2) ??
-                strings.gpsValueUnknown,
-            unit: strings.unitGShort,
-            size: 18,
-          ),
-        ),
-      ),
-      child: CustomPaint(
-        painter: _GPainter(
-          lap: lap,
-          seconds: seconds,
-          fullG: fullG,
-          palette: context.palette,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SideDial(
+    semanticLabel: context.strings.driveGMeter,
+    reading: reading,
+    painter: _GPainter(
+      lap: lap,
+      seconds: seconds,
+      fullG: fullG,
+      palette: context.palette,
+    ),
+  );
 }
 
-/// A square instrument laid over the road, with its figure in the gap at
-/// the [foot] of it.
-class _Dial extends StatelessWidget {
-  const _Dial({
+/// A drawn circle with its figure under it, clear of what moves inside.
+class SideDial extends StatelessWidget {
+  const SideDial({
     required this.semanticLabel,
-    required this.foot,
-    required this.child,
+    required this.painter,
+    required this.reading,
+    super.key,
   });
 
   final String semanticLabel;
-  final Widget? foot;
-  final Widget child;
+  final CustomPainter painter;
+  final DialValue reading;
+
+  /// The room for the figures under the circle, as a share of its width.
+  static double captionRoom({required bool comparing}) =>
+      comparing ? _valueRoom + _otherRoom : _valueRoom;
+
+  static const double _valueRoom = 0.22;
+  static const double _otherRoom = 0.17;
 
   @override
   Widget build(BuildContext context) {
@@ -200,92 +239,138 @@ class _Dial extends StatelessWidget {
     return Semantics(
       container: true,
       label: semanticLabel,
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: DecoratedBox(
-          // The road's own ground, so its lines stop short of the figures.
-          decoration: BoxDecoration(
-            color: palette.surface,
-            shape: BoxShape.circle,
-          ),
-          child: Stack(
-            fit: StackFit.expand,
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints box) {
+          final double width = math.min(
+            box.maxWidth,
+            box.maxHeight / (1 + captionRoom(comparing: reading.other != null)),
+          );
+          Widget line(double room, Widget text) => SizedBox(
+            width: width,
+            height: width * room,
+            child: FittedBox(child: text),
+          );
+          return Column(
+            mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              child,
-              if (foot case final Widget foot)
-                Align(alignment: Alignment.bottomCenter, child: foot),
+              SizedBox.square(
+                dimension: width,
+                child: _Ground(child: CustomPaint(painter: painter)),
+              ),
+              line(
+                _valueRoom,
+                Text.rich(
+                  TextSpan(
+                    children: <InlineSpan>[
+                      TextSpan(text: reading.value),
+                      TextSpan(
+                        text: ' ${reading.unit}',
+                        style: context.typography.bodySmall?.copyWith(
+                          color: palette.inkMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                  style: AppTypography.numeric(size: 18, color: palette.ink),
+                ),
+              ),
+              if (reading.other case final String other)
+                line(
+                  _otherRoom,
+                  Text(
+                    other,
+                    style: AppTypography.numeric(
+                      size: 18,
+                      color: palette.compareLap,
+                    ),
+                  ),
+                ),
             ],
-          ),
-        ),
+          );
+        },
       ),
     );
   }
 }
 
-class _Figure extends StatelessWidget {
-  const _Figure({required this.value, required this.unit, required this.size});
+/// The road's own ground behind a dial, so its lines stop short of it.
+class _Ground extends StatelessWidget {
+  const _Ground({required this.child});
 
-  final String value;
-  final String unit;
-  final double size;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) => Text.rich(
-    TextSpan(
-      children: <InlineSpan>[
-        TextSpan(text: value),
-        TextSpan(
-          text: ' $unit',
-          style: context.typography.bodySmall?.copyWith(
-            color: context.palette.inkMuted,
-          ),
-        ),
-      ],
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: context.palette.surface,
+      shape: BoxShape.circle,
     ),
-    maxLines: 1,
-    style: AppTypography.numeric(size: size, color: context.palette.ink),
+    child: child,
   );
 }
 
-class _ArcPainter extends CustomPainter {
-  const _ArcPainter({
+/// A closed ring like the G meter's, filled round to a reading and marked at
+/// each step and halfway.
+class _TickedArcPainter extends CustomPainter {
+  const _TickedArcPainter({
     required this.share,
-    required this.track,
-    required this.color,
+    required this.steps,
+    required this.palette,
+    this.needle = false,
   });
 
   final double share;
-  final Color track;
-  final Color color;
+  final int steps;
+  final bool needle;
+  final AppPalette palette;
 
   static const double _from = math.pi * 0.75;
   static const double _sweep = math.pi * 1.5;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Rect circle = Rect.fromCircle(
-      center: size.center(Offset.zero),
-      radius: size.shortestSide / 2 - AppSpacing.xs,
-    );
-    void arc(double share, Color color) => canvas.drawArc(
-      circle,
+    final Offset centre = size.center(Offset.zero);
+    final double radius = size.shortestSide / 2 - AppSpacing.xs;
+    Paint stroke(Color color, double width) => Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round;
+    Offset at(double share, double reach) =>
+        centre + Offset.fromDirection(_from + _sweep * share, radius * reach);
+
+    canvas.drawCircle(centre, radius, stroke(palette.dataRest, 3));
+    for (int i = 0; i <= steps * 2; i++) {
+      final bool whole = i.isEven;
+      final double mark = i / (steps * 2);
+      canvas.drawLine(
+        at(mark, 0.89),
+        at(mark, whole ? 0.8 : 0.85),
+        stroke(whole ? palette.inkMuted : palette.inkFaint, whole ? 2 : 1),
+      );
+    }
+    // A dot rather than nothing at zero, so the arc has a start.
+    final double shown = share.clamp(0.001, 1);
+    canvas.drawArc(
+      Rect.fromCircle(center: centre, radius: radius),
       _from,
-      // A dot rather than nothing at zero, so the arc has a start.
-      _sweep * share.clamp(0.001, 1),
+      _sweep * shown,
       false,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round,
+      stroke(palette.ink, needle ? 4 : 5),
     );
-    arc(1, track);
-    arc(share, color);
+    if (needle) {
+      canvas
+        ..drawLine(centre, at(shown, 0.72), stroke(palette.ink, 2.5))
+        ..drawCircle(centre, 4, Paint()..color = palette.ink);
+    }
   }
 
   @override
-  bool shouldRepaint(_ArcPainter old) =>
-      old.share != share || old.track != track || old.color != color;
+  bool shouldRepaint(_TickedArcPainter old) =>
+      old.share != share ||
+      old.steps != steps ||
+      old.needle != needle ||
+      old.palette != palette;
 }
 
 class _GPainter extends CustomPainter {
@@ -305,9 +390,8 @@ class _GPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Level with the top of the arc beside it, and clear of its own figure.
-    final double radius = size.shortestSide * 0.4;
-    final Offset centre = Offset(size.width / 2, radius + AppSpacing.xxs);
+    final double radius = size.shortestSide / 2 - AppSpacing.xs;
+    final Offset centre = size.center(Offset.zero);
     Offset at(Offset g) => centre + Offset(g.dx, -g.dy) * (radius / fullG);
     Paint stroke(Color color, double width) => Paint()
       ..color = color

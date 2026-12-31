@@ -70,6 +70,51 @@ void main() {
     }
   });
 
+  testWidgets('of three dials, speed is the big one in the middle', (
+    WidgetTester tester,
+  ) async {
+    Future<List<Rect>> dials(List<Key> keys) async {
+      Widget? dial(String key) => keys.contains(Key(key))
+          ? AspectRatio(aspectRatio: 1, key: Key(key))
+          : null;
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: SizedBox(
+              width: 370,
+              child: DriveDials(
+                size: 150,
+                comparing: false,
+                revs: dial('revs'),
+                speed: dial('speed')!,
+                load: dial('load'),
+              ),
+            ),
+          ),
+        ),
+      );
+      return <Rect>[
+        for (final Key key in keys) tester.getRect(find.byKey(key)),
+      ];
+    }
+
+    final List<Rect> three = await dials(const <Key>[
+      Key('revs'),
+      Key('speed'),
+      Key('load'),
+    ]);
+    expect(three[1].width, 150);
+    expect(three[0].size, three[2].size);
+    expect(three[0].width, lessThan(three[1].width));
+    expect(three[1].center.dx, moreOrLessEquals(400));
+
+    // Without revs the two left are a pair, level and one size.
+    final List<Rect> two = await dials(const <Key>[Key('speed'), Key('load')]);
+    expect(two[0].size, two[1].size);
+    expect(two[0].top, two[1].top);
+  });
+
   test('a dial ends at the next round figure past the peak', () {
     expect(SpeedDial.topFor(7079, 1000), 8000);
     expect(SpeedDial.topFor(7000, 1000), 8000);

@@ -349,7 +349,7 @@
   "driveSceneLabel": "The road ahead of the car",
   "driveTrackMap": "Track map",
   "driveSpeedDial": "Speed",
-  "driveSpeedRpmDial": "Speed and RPM",
+  "driveRevDial": "RPM",
   "driveGMeter": "G meter",
   "driveBehind": "{gap} s behind",
   "@driveBehind": {"placeholders": {"gap": {"type": "String"}}},

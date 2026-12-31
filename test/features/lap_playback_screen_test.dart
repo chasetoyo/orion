@@ -519,11 +519,24 @@ void main() {
             view.rival!.lap.line.lengthM,
         closeTo(0.5, 0.01),
       );
-      // The other lap's speed is said once on the dial, and once under it.
+      // The other lap's speed is on the dial, and again under its preset.
       final String other = tester
           .widget<SpeedDial>(find.byType(SpeedDial))
-          .otherSpeed!;
-      expect(find.text('vs $other'), findsNWidgets(2));
+          .reading
+          .other!;
+      // Its own speed, the unit and the other lap's.
+      expect(
+        tester
+            .widgetList<Text>(
+              find.descendant(
+                of: find.byType(SpeedDial),
+                matching: find.byType(Text),
+              ),
+            )
+            .map((Text t) => t.data),
+        <Object>[isNotNull, 'mph', other],
+      );
+      expect(find.text('vs $other'), findsOneWidget);
     });
 
     testWidgets('colours the graphs by the time lost and gained', (
@@ -1209,22 +1222,24 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.byType(PlaybackDriveView), findsOneWidget);
-      final SpeedDial dial = tester.widget<SpeedDial>(find.byType(SpeedDial));
-      expect(dial.rpm, greaterThanOrEqualTo(3200));
-      // The revs stand alone, with no scale figures beside them.
-      expect(
-        tester
-            .widgetList<Text>(
-              find.descendant(
-                of: find.byType(SpeedDial),
-                matching: find.byType(Text),
-              ),
-            )
-            .map((Text t) => t.data),
-        <Object>[dial.speed, dial.unit, matches(r'^\d,\d{3}$'), 'rpm'],
-      );
+      final RevDial revs = tester.widget<RevDial>(find.byType(RevDial));
+      final int rpm = int.parse(revs.reading.value.replaceAll(',', ''));
+      expect(rpm, greaterThanOrEqualTo(3200));
       // Of the next thousand past the 5,400 it reached.
-      expect(dial.share, closeTo(dial.rpm! / 6000, 0.001));
+      expect(revs.steps, 6);
+      expect(revs.share, closeTo(rpm / 6000, 0.001));
+      // One lap has one figure to a dial, and the scale has none.
+      final Finder figures = find.descendant(
+        of: find.byType(SpeedDial),
+        matching: find.byType(Text),
+      );
+      expect(figures, findsNWidgets(2));
+      expect(revs.reading.other, isNull);
+      expect(
+        tester.getSize(find.byType(SpeedDial)).width,
+        moreOrLessEquals(tester.getSize(find.byType(RevDial)).width),
+        reason: 'two dials are one size',
+      );
 
       await showGraphs(tester);
       await tester.pumpWidget(const SizedBox());
@@ -1246,7 +1261,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(tester.takeException(), isNull);
-      expect(tester.widget<SpeedDial>(find.byType(SpeedDial)).rpm, isNull);
+      expect(find.byType(RevDial), findsNothing);
       expect(find.byType(GMeter), findsNothing);
       // Under the presets, even though the dial has it too.
       expect(find.text('Speed'), findsOneWidget);

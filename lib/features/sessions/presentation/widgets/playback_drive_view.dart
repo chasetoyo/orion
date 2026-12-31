@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
@@ -93,6 +94,8 @@ class PlaybackDriveView extends StatelessWidget {
                           painter: DriveScenePainter(
                             lap: lap,
                             atM: atM,
+                            coveredAbove:
+                                _TrackMap.size.height + AppSpacing.sm * 2,
                             coveredBelow: dial + AppSpacing.sm,
                             phases: phases,
                             turns: turns,
@@ -139,22 +142,7 @@ class PlaybackDriveView extends StatelessWidget {
                       left: AppSpacing.gutter,
                       right: AppSpacing.gutter,
                       bottom: AppSpacing.sm,
-                      height: dial,
-                      child: Row(
-                        children: <Widget>[
-                          Expanded(child: Center(child: _speedDial(strings))),
-                          if (lap.loads != null)
-                            Expanded(
-                              child: Center(
-                                child: GMeter(
-                                  lap: lap,
-                                  seconds: seconds,
-                                  fullG: _fullG(),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
+                      child: _dials(strings, dial),
                     ),
                   ],
                 );
@@ -188,35 +176,75 @@ class PlaybackDriveView extends StatelessWidget {
     );
   }
 
-  /// A round figure past the hardest the car pulled, so the rings mean
-  /// something.
-  double _fullG() => math.max(1, (lap.peakG * 4).ceil() / 4);
-
-  Widget _speedDial(AppStrings strings) {
+  Widget _dials(AppStrings strings, double size) {
     final DriveRival? rival = this.rival;
     final PlaybackChannel speed = PlaybackChannel.builtIns.firstWhere(
       (PlaybackChannel c) => c.id == PlaybackChannel.speedId,
     );
     final String? revs = _revsOf(lap);
-    final double? rpm = revs == null ? null : lap.valueAt(revs, seconds);
-    final double? mph = lap.valueAt(speed.id, seconds);
-    String shown(double? v) =>
-        v == null ? strings.gpsValueUnknown : playbackReading(speed, v, units);
-    // On this car's own scale, whichever lap it is compared with.
-    final int top = revs == null
-        ? SpeedDial.topFor(speed.displayValue(lap.peakOf(speed.id), units), 20)
-        : SpeedDial.topFor(lap.peakOf(revs), 1000);
-    return SpeedDial(
-      speed: shown(mph),
-      unit: speed.unitFor(units),
-      share:
-          (revs == null ? speed.displayValue(mph ?? 0, units) : rpm ?? 0) / top,
-      rpm: rpm,
-      otherSpeed: rival == null
+    DialValue read(
+      String unit,
+      String? Function(DriveLap lap, double seconds) of,
+    ) => (
+      value: of(lap, seconds) ?? strings.gpsValueUnknown,
+      other: rival == null ? null : of(rival.lap, rival.seconds),
+      unit: unit,
+    );
+
+    final double shown = speed.displayValue(
+      lap.valueAt(speed.id, seconds) ?? 0,
+      units,
+    );
+    final int top = SpeedDial.topFor(
+      speed.displayValue(lap.peakOf(speed.id), units),
+      _speedStep,
+    );
+    final int topRpm = SpeedDial.topFor(lap.peakOf(revs), _revStep);
+    final NumberFormat whole = NumberFormat.decimalPattern(strings.localeName);
+    return DriveDials(
+      size: size,
+      comparing: rival != null,
+      speed: SpeedDial(
+        reading: read(speed.unitFor(units), (DriveLap lap, double seconds) {
+          final double? v = lap.valueAt(speed.id, seconds);
+          return v == null ? null : playbackReading(speed, v, units);
+        }),
+        share: shown / top,
+        steps: top ~/ _speedStep,
+      ),
+      revs: revs == null
           ? null
-          : shown(rival.lap.valueAt(speed.id, rival.seconds)),
+          : RevDial(
+              reading: read(strings.unitRpmShort, (
+                DriveLap lap,
+                double seconds,
+              ) {
+                final String? id = _revsOf(lap);
+                final double? v = id == null ? null : lap.valueAt(id, seconds);
+                return v == null ? null : whole.format(v.round());
+              }),
+              share: (lap.valueAt(revs, seconds) ?? 0) / topRpm,
+              steps: topRpm ~/ _revStep,
+            ),
+      load: lap.loads == null
+          ? null
+          : GMeter(
+              lap: lap,
+              seconds: seconds,
+              // A round figure past the hardest the car pulled, so the rings
+              // mean something.
+              fullG: math.max(1, (lap.peakG * 4).ceil() / 4),
+              reading: read(
+                strings.unitGShort,
+                (DriveLap lap, double seconds) =>
+                    lap.loadAt(seconds)?.distance.toStringAsFixed(2),
+              ),
+            ),
     );
   }
+
+  static const int _speedStep = 20;
+  static const int _revStep = 1000;
 
   static String? _revsOf(DriveLap lap) => lap.values.keys
       .where(

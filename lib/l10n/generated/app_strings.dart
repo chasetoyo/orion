@@ -1615,11 +1615,11 @@ abstract class AppStrings {
   /// **'Speed'**
   String get driveSpeedDial;
 
-  /// No description provided for @driveSpeedRpmDial.
+  /// No description provided for @driveRevDial.
   ///
   /// In en, this message translates to:
-  /// **'Speed and RPM'**
-  String get driveSpeedRpmDial;
+  /// **'RPM'**
+  String get driveRevDial;
 
   /// No description provided for @driveGMeter.
   ///
