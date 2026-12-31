@@ -125,6 +125,10 @@ class SpringBluetoothService implements BluetoothService {
   /// and fixes all come from a single decode of each packet.
   final Map<String, _GpsLink> _gpsLinks = <String, _GpsLink>{};
 
+  /// The set-up conversation with each linked adapter. One per link, so the
+  /// channel screen, a one-shot test and a session take turns on it.
+  final Map<String, _ObdSession> _obdSessions = <String, _ObdSession>{};
+
   /// What each device last advertised as. The only thing that tells a RaceBox
   /// Micro from a Mini — see [_reportsCharge].
   final Map<String, String> _advertisedNames = <String, String>{};
@@ -832,7 +836,7 @@ class SpringBluetoothService implements BluetoothService {
   ) async* {
     if (channels.isEmpty) return;
 
-    Elm327Client? obd;
+    _ObdSession? session;
     PidPoller? poller;
     try {
       // The standby link, kept rather than replaced.
@@ -846,10 +850,7 @@ class SpringBluetoothService implements BluetoothService {
       // the reconnect sweep runs once, at launch. The card read "Not
       // connected" until the app was restarted.
       //
-      // An ELM327 cannot merely add a listener the way [_shareStandbyLink]
-      // does — it needs its AT init run over the link, where a RaceBox needs
-      // nothing — but the connection underneath is the same one, and the
-      // session borrows it instead of owning it.
+      // The adapter's setup is kept with the link, in [_obdSession].
       final BleConnection? connection = await _standbyFor(
         hardwareId,
         ApiDeviceType.veepeak,
@@ -858,28 +859,18 @@ class SpringBluetoothService implements BluetoothService {
         throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
       }
 
-      obd = Elm327Client(
-        _ElmTransport(connection, replyTimeout: _obdInitTimeout),
-      );
-      // "The radio link is open" and "the adapter session is configured" are
-      // different facts, and only the second is this call. Bounded, because
-      // an adapter that answers the connect and then goes quiet leaves
-      // `sendRaw` waiting on a `>` prompt that is never coming — and the
-      // vehicle tile would read "Connecting" for the rest of the session.
-      await obd.connect().timeout(_obdInitTimeout);
-      if (_isDauntless(_advertisedNames[hardwareId])) {
-        await startDauntlessSession(obd);
-      }
+      session = await _obdSession(hardwareId, connection);
       if (stop.requested) return;
       debugPrint('Orion: OBD adapter ready, polling ${channels.length}');
 
       poller = PidPoller(
-        client: obd,
+        client: session.client,
         definitions: <PidDefinition>[
           for (final ObdChannel channel in channels) _toDefinition(channel),
         ],
       );
       stop.poller = poller;
+      session.polls++;
 
       final Map<String, double> values = <String, double>{};
       int skippedCount = 0;
@@ -925,15 +916,98 @@ class SpringBluetoothService implements BluetoothService {
         'Orion: OBD polling ended, every channel refused: '
         '${poller.retired.map((PidDefinition pid) => pid.name).join(', ')}',
       );
+      // The car may be off, or the adapter lost its settings. Not when someone
+      // else is polling: then it was only these channels that were refused.
+      if (session.polls == 1) session.needsSetup = true;
+    } catch (_) {
+      // A command that was never answered leaves the client waiting for it, so
+      // the next poll needs a new one.
+      if (session != null) await _closeObdSession(hardwareId, session);
+      // Nobody is left to hear why.
+      if (stop.requested) return;
+      rethrow;
     } finally {
-      poller?.stop();
-      // Only the OBD conversation is torn down. [Elm327Client.dispose] lets
-      // go of its listener on the link and nothing else, so the link itself
-      // stays up and stays this app's standby — which is the whole point:
-      // the adapter is connected before the session and still connected
-      // after it.
-      await obd?.dispose();
+      // The link and the adapter's setup both stay, so the next poll starts
+      // where this one stopped.
+      if (poller != null) {
+        poller.stop();
+        session?.polls--;
+      }
     }
+  }
+
+  /// The set-up conversation with the adapter on [connection].
+  ///
+  /// Shared because setting up again is what a driver waits for: it resets the
+  /// adapter, which then takes about five seconds to find the car's protocol.
+  /// Two clients on one link also cut each other's commands off.
+  Future<_ObdSession> _obdSession(
+    String hardwareId,
+    BleConnection connection,
+  ) async {
+    _ObdSession? session = _obdSessions[hardwareId];
+    if (session != null && !identical(session.connection, connection)) {
+      await _closeObdSession(hardwareId, session);
+      session = _obdSessions[hardwareId];
+    }
+    session ??= _obdSessions[hardwareId] = _ObdSession(
+      connection,
+      replyTimeout: _obdInitTimeout,
+    );
+    session.transport.restartLog();
+    try {
+      await (session.setup ??= _setUpObd(
+        hardwareId,
+        session,
+      ).whenComplete(() => session!.setup = null));
+    } catch (_) {
+      await _closeObdSession(hardwareId, session);
+      rethrow;
+    }
+    return session;
+  }
+
+  Future<void> _setUpObd(String hardwareId, _ObdSession session) async {
+    if (!session.needsSetup && await _keptSettings(session.client)) {
+      debugPrint('Orion: OBD adapter already set up');
+      return;
+    }
+    // "The radio link is open" and "the adapter session is configured" are
+    // different facts, and only the second is this call. Bounded, because
+    // an adapter that answers the connect and then goes quiet leaves
+    // `sendRaw` waiting on a `>` prompt that is never coming — and the
+    // vehicle tile would read "Connecting" for the rest of the session.
+    await session.client.connect().timeout(_obdInitTimeout);
+    if (_isDauntless(_advertisedNames[hardwareId])) {
+      await startDauntlessSession(session.client);
+    }
+    session.needsSetup = false;
+  }
+
+  /// Whether the adapter still has the settings it was given.
+  ///
+  /// Starting the engine can dip the voltage enough to restart an adapter
+  /// without dropping the link. One that restarted repeats each command back.
+  Future<bool> _keptSettings(Elm327Client client) async {
+    try {
+      return !(await client.sendRawCommand('ATI')).contains('ATI');
+    } on Elm327Exception {
+      return false;
+    }
+  }
+
+  /// Ends [session], or whichever one [hardwareId] has. The link is not
+  /// touched.
+  Future<void> _closeObdSession(
+    String hardwareId, [
+    _ObdSession? session,
+  ]) async {
+    final _ObdSession? closing = session ?? _obdSessions[hardwareId];
+    if (closing == null) return;
+    if (identical(_obdSessions[hardwareId], closing)) {
+      _obdSessions.remove(hardwareId);
+    }
+    await closing.client.dispose();
   }
 
   /// Proves the device on [connection] speaks ELM327, by getting any reply.
@@ -1008,6 +1082,7 @@ class SpringBluetoothService implements BluetoothService {
     if (!_connections.containsKey(hardwareId)) return;
     await _linkWatchers.remove(hardwareId)?.cancel();
     await _gpsLinks.remove(hardwareId)?.close();
+    await _closeObdSession(hardwareId);
     await _connections.remove(hardwareId)?.disconnect();
     // The link map is deliberately left alone: every caller sets `connecting`
     // in the next statement, and publishing `disconnected` in between would
@@ -1145,6 +1220,7 @@ class SpringBluetoothService implements BluetoothService {
     await _gpsFeeds.remove(hardwareId)?.close();
     await _linkWatchers.remove(hardwareId)?.cancel();
     await _gpsLinks.remove(hardwareId)?.close();
+    await _closeObdSession(hardwareId);
     await _connections.remove(hardwareId)?.disconnect();
     _platformIds.remove(hardwareId);
     _links.remove(hardwareId);
@@ -1240,6 +1316,10 @@ class SpringBluetoothService implements BluetoothService {
       await link.close();
     }
     _gpsLinks.clear();
+    for (final _ObdSession session in _obdSessions.values) {
+      await session.client.dispose();
+    }
+    _obdSessions.clear();
     for (final BleConnection connection in _connections.values) {
       await connection.disconnect();
     }
@@ -1267,6 +1347,7 @@ class SpringBluetoothService implements BluetoothService {
         debugPrint('Orion: link $hardwareId dropped');
         _linkWatchers.remove(hardwareId)?.cancel();
         unawaited(_gpsLinks.remove(hardwareId)?.close());
+        unawaited(_closeObdSession(hardwareId));
         _connections.remove(hardwareId);
         _links.remove(hardwareId);
         _publish();
@@ -1570,6 +1651,24 @@ class _NameOnlyProfile extends DeviceProfile {
   bool matches(BleDeviceLike device) => namePattern!.hasMatch(device.name);
 }
 
+/// One adapter's conversation, kept for as long as its link is up.
+class _ObdSession {
+  _ObdSession(this.connection, {required Duration replyTimeout})
+    : transport = _ElmTransport(connection, replyTimeout: replyTimeout);
+
+  final BleConnection connection;
+  final _ElmTransport transport;
+  late final Elm327Client client = Elm327Client(transport);
+
+  /// The setup or check under way, for a second poll to wait on.
+  Future<void>? setup;
+
+  bool needsSetup = true;
+
+  /// How many polls are reading from the car.
+  int polls = 0;
+}
+
 /// Ends one OBD poll from outside its generator, polling yet or not.
 class _ObdStop {
   PidPoller? poller;
@@ -1602,6 +1701,9 @@ class _ElmTransport extends BleElm327Transport {
   static const int _maxLines = 60;
 
   int _lines = 0;
+
+  /// Gives a new poll its own share of the log.
+  void restartLog() => _lines = 0;
 
   @override
   Stream<List<int>> get input => super.input.map((List<int> bytes) {

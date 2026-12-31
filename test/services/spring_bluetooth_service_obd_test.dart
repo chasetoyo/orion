@@ -232,6 +232,116 @@ void main() {
     );
   });
 
+  group('SpringBluetoothService.obdReadings, one after another', () {
+    const Map<String, String> car = <String, String>{
+      'ATI': 'ELM327 v2.2',
+      'ATDPN': 'A6',
+      '010C': '41 0C 1A F8',
+      '010C1': '41 0C 1A F8',
+      '0111': '41 11 22',
+      '01111': '41 11 22',
+    };
+    const List<ObdChannel> throttle = <ObdChannel>[
+      ObdChannel(name: 'Throttle', unit: '%', mode: 1, pidHex: '11'),
+    ];
+
+    late FakeBleBackend backend;
+    late SpringBluetoothService service;
+
+    setUp(() {
+      backend = _backendWithAdapter();
+      backend.connections[_adapterId]!.elm327Replies = car;
+      service = SpringBluetoothService(
+        backend,
+        obdInitTimeout: const Duration(milliseconds: 100),
+      );
+      addTearDown(service.dispose);
+    });
+
+    int resets(FakeBleConnection adapter) => adapter.written
+        .where((List<int> b) => String.fromCharCodes(b).trim() == 'ATZ')
+        .length;
+
+    Future<ObdSnapshot> read([List<ObdChannel> channels = _channels]) =>
+        service.obdReadings(_adapterId, channels).first;
+
+    test('a session goes on from the channel screen without a reset', () async {
+      final FakeBleConnection adapter = backend.connections[_adapterId]!;
+      await read();
+      final ObdSnapshot session = await read();
+
+      expect(session.values, <String, double>{'Engine RPM': 1726});
+      expect(resets(adapter), 1);
+    });
+
+    test('a second reader does not cut the first one off', () async {
+      final FakeBleConnection adapter = backend.connections[_adapterId]!;
+      final List<ObdSnapshot> preview = <ObdSnapshot>[];
+      final List<Object> errors = <Object>[];
+      final StreamSubscription<ObdSnapshot> watching = service
+          .obdReadings(_adapterId, _channels)
+          .listen(preview.add, onError: errors.add);
+      addTearDown(watching.cancel);
+
+      // Asked for while the first is still being set up, then again after.
+      expect((await read(throttle)).values, contains('Throttle'));
+      expect((await read(throttle)).values, contains('Throttle'));
+      final int before = preview.length;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(preview.length, greaterThan(before));
+      expect(errors, isEmpty);
+      expect(resets(adapter), 1);
+    });
+
+    test('an adapter that restarted is set up again', () async {
+      final FakeBleConnection adapter = backend.connections[_adapterId]!;
+      await read();
+      // Echo is back on, so the command comes back ahead of the answer.
+      adapter.elm327Replies = <String, String>{
+        ...car,
+        'ATI': 'ATI\rELM327 v2.2',
+      };
+      await read();
+
+      expect(resets(adapter), 2);
+    });
+
+    test('a car that refused everything is set up again', () async {
+      final FakeBleConnection adapter = backend.connections[_adapterId]!
+        ..elm327Replies = const <String, String>{'ATI': 'ELM327 v2.2'};
+      await service.obdReadings(_adapterId, _channels).drain<void>();
+      adapter.elm327Replies = car;
+      await read();
+
+      expect(resets(adapter), 2);
+    });
+
+    test('an adapter that went quiet is set up again', () async {
+      final FakeBleConnection adapter = backend.connections[_adapterId]!;
+      await read();
+      adapter.answersBeforeSilence = 0;
+      await expectLater(read(), throwsA(isA<TimeoutException>()));
+      adapter.answersBeforeSilence = null;
+
+      expect((await read()).values, contains('Engine RPM'));
+      expect(resets(adapter), 2);
+    });
+
+    test('a new link is set up from the start', () async {
+      await read();
+      backend.connections.remove(_adapterId)!.drop();
+      await pumpEventQueue();
+      final FakeBleConnection next = backend.connections[_adapterId] =
+          FakeBleConnection(deviceId: _adapterId)
+            ..answersAsElm327 = true
+            ..elm327Replies = car;
+
+      expect((await read()).values, contains('Engine RPM'));
+      expect(resets(next), 1);
+    });
+  });
+
   test('an extra shares a request on CAN and is left out elsewhere', () async {
     for (final (String protocol, bool shares) in <(String, bool)>[
       ('A6', true),
