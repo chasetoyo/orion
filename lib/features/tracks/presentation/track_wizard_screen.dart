@@ -26,6 +26,7 @@ class TrackWizardScreen extends ConsumerStatefulWidget {
 
   static Route<String?> route(TrackWizardTarget target) =>
       MaterialPageRoute<String?>(
+        settings: const RouteSettings(name: 'track_wizard'),
         builder: (_) => TrackWizardScreen(target: target),
       );
 
@@ -191,6 +192,7 @@ class TrackWizardStepScreen extends ConsumerStatefulWidget {
 
   static Route<void> route(TrackWizardTarget target, TrackWizardStep step) =>
       MaterialPageRoute<void>(
+        settings: RouteSettings(name: 'track_wizard_${step.name}'),
         builder: (_) => TrackWizardStepScreen(target: target, step: step),
       );
 

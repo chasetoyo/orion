@@ -11,10 +11,12 @@ import 'package:orion/features/auth/presentation/verify_email_screen.dart';
 import 'package:orion/features/settings/presentation/account_settings_screen.dart';
 import 'package:orion/features/settings/presentation/settings_screen.dart';
 import 'package:orion/features/shell/presentation/home_shell.dart';
+import 'package:orion/services/analytics/analytics_providers.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_track.dart';
+import 'package:orion/services/diagnostics/crash_reporter.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/widgets/rl_avatar.dart';
 import 'package:orion/widgets/rl_button.dart';
@@ -22,6 +24,7 @@ import 'package:orion/widgets/rl_sheet.dart';
 import 'package:orion/widgets/rl_tab_bar.dart';
 
 import '../support/fake_auth_service.dart';
+import '../support/fake_reporting.dart';
 import '../support/fake_session_store.dart';
 import '../support/fake_track_store.dart';
 
@@ -41,10 +44,17 @@ const AuthUser _driver = AuthUser(
 /// tests ask their actual question, which is only ever which screen the gate
 /// chose. Sign-out clears both stores, so they are also what keeps it off the
 /// real database.
-Widget _app(FakeAuthService auth, {FakeTrackStore? tracks}) {
+Widget _app(
+  FakeAuthService auth, {
+  FakeTrackStore? tracks,
+  FakeAnalytics? analytics,
+  FakeCrashReporter? crashes,
+}) {
   return ProviderScope(
     overrides: <Override>[
       accountCheckProvider.overrideWith((_) => true),
+      analyticsProvider.overrideWithValue(analytics ?? FakeAnalytics()),
+      crashReporterProvider.overrideWithValue(crashes ?? FakeCrashReporter()),
       authServiceProvider.overrideWithValue(auth),
       keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
       trackStoreProvider.overrideWithValue(tracks ?? FakeTrackStore()),
@@ -88,6 +98,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SignInScreen), findsOneWidget);
+  });
+
+  testWidgets('reports follow the account, and let go of it at sign-out', (
+    WidgetTester tester,
+  ) async {
+    final FakeAuthService auth = FakeAuthService(initialUser: _driver);
+    final FakeAnalytics analytics = FakeAnalytics();
+    final FakeCrashReporter crashes = FakeCrashReporter();
+    await tester.pumpWidget(_app(auth, analytics: analytics, crashes: crashes));
+    await tester.pumpAndSettle();
+    expect(analytics.screens, <String>['timer']);
+
+    await auth.signOut();
+    await tester.pumpAndSettle();
+
+    expect(analytics.screens, <String>['timer', 'sign_in']);
+    expect(analytics.users, <String?>['uid-1', null]);
+    expect(crashes.users, <String?>['uid-1', null]);
   });
 
   testWidgets('clears the cached data when the account is deleted', (

@@ -20,8 +20,10 @@ import 'appearance_settings_screen.dart';
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute<void>(builder: (_) => const SettingsScreen());
+  static Route<void> route() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'settings'),
+    builder: (_) => const SettingsScreen(),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

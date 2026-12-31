@@ -51,6 +51,7 @@ class TrackMapScreen extends ConsumerStatefulWidget {
     GeoPoint? centre,
   }) {
     return MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'track_map'),
       builder: (_) => TrackMapScreen(
         trackId: trackId,
         config: config,

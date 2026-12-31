@@ -12,6 +12,9 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/share_picture_palette.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../services/analytics/analytics.dart';
+import '../../../services/analytics/analytics_event.dart';
+import '../../../services/analytics/analytics_providers.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../services/export/export_providers.dart';
@@ -68,16 +71,19 @@ class _ShareSessionSheetState extends ConsumerState<ShareSessionSheet> {
 
   /// Draws the picture on show and passes it to [send].
   Future<void> _share(
-    Future<Result<void>> Function(PictureSharer sharer, Uint8List png) send,
-  ) async {
+    Future<Result<void>> Function(PictureSharer sharer, Uint8List png) send, {
+    required String to,
+  }) async {
     if (_sharing) return;
     setState(() {
       _sharing = true;
       _failed = false;
     });
     final PictureSharer sharer = ref.read(pictureSharerProvider);
+    final Analytics analytics = ref.read(analyticsProvider);
     final Uint8List? png = await _png();
     final bool sent = png != null && await send(sharer, png) is Ok<void>;
+    if (sent) analytics.log(AnalyticsEvent.pictureShared(to: to));
     if (!mounted) return;
     setState(() {
       _sharing = false;
@@ -218,6 +224,7 @@ class _ShareSessionSheetState extends ConsumerState<ShareSessionSheet> {
                     onApp: (ShareApp app) => _share(
                       (PictureSharer sharer, Uint8List png) =>
                           sharer.shareTo(app, png: png, fileName: fileName),
+                      to: app.name,
                     ),
                     onMore: (Rect origin) => _share(
                       (PictureSharer sharer, Uint8List png) =>
@@ -227,6 +234,7 @@ class _ShareSessionSheetState extends ConsumerState<ShareSessionSheet> {
                             title: content.shareTitle,
                             originRect: origin,
                           ),
+                      to: 'menu',
                     ),
                   ),
                 ],

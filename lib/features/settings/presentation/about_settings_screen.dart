@@ -24,8 +24,10 @@ import 'widgets/settings_outcome_sheet.dart';
 class AboutSettingsScreen extends ConsumerWidget {
   const AboutSettingsScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute<void>(builder: (_) => const AboutSettingsScreen());
+  static Route<void> route() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'about_settings'),
+    builder: (_) => const AboutSettingsScreen(),
+  );
 
   Future<void> _openLink(
     BuildContext context,

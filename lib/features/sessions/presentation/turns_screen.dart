@@ -37,6 +37,7 @@ class TurnsScreen extends ConsumerWidget {
   const TurnsScreen({required this.sessionId, super.key});
 
   static Route<void> route(String sessionId) => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'turns'),
     builder: (_) => TurnsScreen(sessionId: sessionId),
   );
 

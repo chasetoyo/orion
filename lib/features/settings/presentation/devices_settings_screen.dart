@@ -33,8 +33,10 @@ import 'gps_source_settings_screen.dart';
 class DevicesSettingsScreen extends ConsumerWidget {
   const DevicesSettingsScreen({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute<void>(builder: (_) => const DevicesSettingsScreen());
+  static Route<void> route() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'devices_settings'),
+    builder: (_) => const DevicesSettingsScreen(),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

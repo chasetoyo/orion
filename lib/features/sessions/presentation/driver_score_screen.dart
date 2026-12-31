@@ -43,6 +43,7 @@ class DriverScoreScreen extends ConsumerWidget {
   const DriverScoreScreen({required this.sessionId, super.key});
 
   static Route<void> route(String sessionId) => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'driver_score'),
     builder: (_) => DriverScoreScreen(sessionId: sessionId),
   );
 

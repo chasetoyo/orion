@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
+import '../../../services/analytics/analytics.dart';
+import '../../../services/analytics/analytics_event.dart';
+import '../../../services/analytics/analytics_providers.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/bluetooth/bluetooth_service.dart';
@@ -186,6 +189,8 @@ class PairingController
   /// device we did not register would hold the radio against the next attempt
   /// and show a connected pill for a device that isn't on the account.
   Future<void> pair(DiscoveredDevice device) async {
+    // Read now: the screen can be left while the device is answering.
+    final Analytics analytics = ref.read(analyticsProvider);
     await _scan?.cancel();
     _scan = null;
     state = state.copyWith(
@@ -203,6 +208,9 @@ class PairingController
         // this line.
         debugPrint(
           'Orion: pairing verify rejected ${device.platformId}: $failure',
+        );
+        analytics.log(
+          AnalyticsEvent.devicePairingFailed(type: arg.name, failure: failure),
         );
         state = state.copyWith(
           stage: PairingStage.idle,
@@ -226,6 +234,7 @@ class PairingController
           // stays open either way, because the device is paired as far as this
           // phone is concerned and that is the half that matters at a track.
           case Ok<ApiDevice>(:final ApiDevice value):
+            analytics.log(AnalyticsEvent.devicePaired(type: arg.name));
             state = state.copyWith(
               stage: PairingStage.paired,
               paired: value,
@@ -239,6 +248,12 @@ class PairingController
             debugPrint(
               'Orion: Perseus refused ${value.type.name} ${value.hardwareId} '
               '(identity: ${value.identitySource.name}): $failure',
+            );
+            analytics.log(
+              AnalyticsEvent.devicePairingFailed(
+                type: arg.name,
+                failure: failure,
+              ),
             );
             // Registration failed, so the link we opened to verify is now
             // orphaned. Drop it.

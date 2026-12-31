@@ -20,6 +20,7 @@ class DrivenTracksScreen extends ConsumerWidget {
   const DrivenTracksScreen({super.key});
 
   static Route<void> route() => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'driven_tracks'),
     builder: (BuildContext context) => const DrivenTracksScreen(),
   );
 

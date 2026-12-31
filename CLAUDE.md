@@ -52,7 +52,9 @@ lib/
     export/              FileExporter, PictureSharer: files and pictures out
     files/               DocumentPicker: the platform's file browser;
                          SharedDocuments: files other apps share to Orion
-    diagnostics/         AppLog: keeps every `debugPrint` in a shareable file
+    diagnostics/         AppLog: keeps every `debugPrint` in a shareable file;
+                         CrashReporter + Crashlytics implementation
+    analytics/           Analytics, AnalyticsEvent + Firebase implementation
 
   features/<name>/
     application/         controllers, providers, no widgets
@@ -104,6 +106,13 @@ The app depends on **interfaces**, never on vendors.
   phone in the palette's `map*` colours. Free, no key, and it can be served from
   our own machine by changing one address. Always show its three credits
   (`roadMapCredits`).
+* `CrashReporter` and `Analytics` report from release builds with a prod config
+  and nowhere else (`package:firebase_crashlytics` only in
+  `services/diagnostics/firebase/`, `package:firebase_analytics` only in
+  `services/analytics/firebase/`). Every event is a constructor on
+  `AnalyticsEvent`: kinds and counts, never a name, an email, a place or a lap
+  time. A new screen's route needs a `RouteSettings` name, or its visits aren't
+  counted. See `docs/crash-reports-and-analytics.md`.
 * The transport gets its bearer tokens through `AuthTokenProvider`, so it knows
   nothing about auth. The bridge is `AuthTokenProviderAdapter`, and the
   dependency runs auth → http, never the other way.

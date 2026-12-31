@@ -12,6 +12,8 @@ import 'package:orion/core/units/measured_acceleration.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
+import 'package:orion/services/analytics/analytics_event.dart';
+import 'package:orion/services/analytics/analytics_providers.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/track_geometry.dart';
@@ -33,6 +35,7 @@ import 'package:orion/services/telemetry/telemetry_source.dart';
 
 import '../support/fake_bluetooth_service.dart';
 import '../support/fake_recording_store.dart';
+import '../support/fake_reporting.dart';
 import '../support/fake_track_store.dart';
 
 /// The gate the synthetic car drives through, on the prime meridian.
@@ -103,6 +106,7 @@ void main() {
     LocationAvailability availability = LocationAvailability.grantedAlways,
     FakeBluetoothService? bluetooth,
     String? pairedRaceBox,
+    FakeAnalytics? analytics,
   }) {
     final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
     if (pairedRaceBox != null) {
@@ -111,6 +115,7 @@ void main() {
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
         recordingStoreProvider.overrideWithValue(store),
+        analyticsProvider.overrideWithValue(analytics ?? FakeAnalytics()),
         keyValueStoreProvider.overrideWithValue(prefs),
         bluetoothServiceProvider.overrideWithValue(
           bluetooth ?? FakeBluetoothService(),
@@ -488,6 +493,31 @@ void main() {
       expect(laps.single.startedAt, origin);
       // Nothing has crossed the line, so nothing is closed.
       expect(laps.single.isClosed, isFalse);
+    });
+
+    test('counts the session once, with its finished laps', () async {
+      final FakeAnalytics analytics = FakeAnalytics();
+      final ProviderContainer container = containerWith(analytics: analytics);
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+      await recorder.start(setup, now: origin);
+      await drive(passAt(10));
+      await drive(passAt(50));
+      await recorder.stop();
+      await recorder.stop();
+
+      expect(analytics.events.map((AnalyticsEvent e) => e.name), <String>[
+        'session_started',
+        'session_finished',
+      ]);
+      expect(analytics.events.last.parameters, <String, Object>{
+        'session_type': 'circuit',
+        'gps_source': 'phone',
+        'laps': 1,
+        'minutes': 0,
+        'had_obd': 'false',
+      });
     });
 
     test('a crossing closes one lap and opens the next', () async {

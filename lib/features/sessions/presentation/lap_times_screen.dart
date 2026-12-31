@@ -25,6 +25,7 @@ class LapTimesScreen extends ConsumerWidget {
 
   static Route<void> route(String sessionId) {
     return MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'lap_times'),
       builder: (_) => LapTimesScreen(sessionId: sessionId),
     );
   }

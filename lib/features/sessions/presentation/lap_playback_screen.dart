@@ -89,6 +89,7 @@ class LapPlaybackScreen extends ConsumerStatefulWidget {
     int? turn,
   }) {
     return MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'lap_playback'),
       builder: (_) => LapPlaybackScreen(
         sessionId: sessionId,
         lapNumber: lapNumber,

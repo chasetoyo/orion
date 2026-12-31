@@ -75,6 +75,17 @@
 	<!-- Orion reads its own copy, never the other app's original. -->
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
+	<!-- Both start off, and bootstrap.dart turns them on in builds that
+	     report. Without this, a dev build reports until Dart is up. -->
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<false/>
+	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
+	<false/>
+	<!-- One view controller holds every screen, so ScreenReporter counts them. -->
+	<key>FirebaseAutomaticScreenReportingEnabled</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<!-- Both are mandatory: iOS terminates the app if a usage description is

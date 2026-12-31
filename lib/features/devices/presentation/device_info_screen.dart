@@ -24,8 +24,10 @@ import 'device_label.dart';
 class DeviceInfoScreen extends ConsumerWidget {
   const DeviceInfoScreen({required this.device, super.key});
 
-  static Route<void> route(ApiDevice device) =>
-      MaterialPageRoute<void>(builder: (_) => DeviceInfoScreen(device: device));
+  static Route<void> route(ApiDevice device) => MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'device_info'),
+    builder: (_) => DeviceInfoScreen(device: device),
+  );
 
   final ApiDevice device;
 

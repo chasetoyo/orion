@@ -18,7 +18,8 @@ main()
      ├─ SystemChrome.setPreferredOrientations(portrait)
      ├─ AppConfig.fromEnvironment()          ← --dart-define values
      ├─ SharedPreferencesStore.open()        ← theme mode, units
-     └─ Firebase.initializeApp()             ← skipped if placeholders unset
+     ├─ Firebase.initializeApp()             ← skipped if placeholders unset
+     └─ crash reports and analytics          ← on only in prod release builds
  └─ runApp(ProviderScope(overrides, OrionApp))
 ```
 

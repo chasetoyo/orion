@@ -12,6 +12,8 @@ import '../../../core/units/lap_time.dart';
 import '../../../core/units/measured_acceleration.dart';
 import '../../../core/units/measurements.dart';
 import '../../../core/units/position_fix.dart';
+import '../../../services/analytics/analytics_event.dart';
+import '../../../services/analytics/analytics_providers.dart';
 import '../../../services/api/models/api_session.dart';
 import '../../../services/api/models/track_geometry.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
@@ -409,6 +411,14 @@ class SessionRecorder extends Notifier<LapTimerState> {
       'Orion: session $id started (${setup.sessionType.name}, '
       'GPS from ${_source.kind.name})',
     );
+    ref
+        .read(analyticsProvider)
+        .log(
+          AnalyticsEvent.sessionStarted(
+            sessionType: setup.sessionType.name,
+            gpsSource: _source.kind.name,
+          ),
+        );
     _samples = 0;
     _obdSamples = 0;
     _staleFixes = 0;
@@ -548,6 +558,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     _set(state.copyWith(phase: LapTimerPhase.finished));
     unawaited(fixes?.cancel());
     _logTotals('session $id stopped');
+    _countFinished();
 
     await _recordRetiredObdChannels();
     unawaited(_obd?.stop());
@@ -567,6 +578,23 @@ class SessionRecorder extends Notifier<LapTimerState> {
       debugPrint('Orion: could not close the recording: $error');
       _set(state.copyWith(failure: const StorageFailure()));
     }
+  }
+
+  void _countFinished() {
+    final LapTimerSetup? setup = _setup;
+    final DateTime? from = state.sessionStartedAt;
+    if (setup == null || from == null) return;
+    ref
+        .read(analyticsProvider)
+        .log(
+          AnalyticsEvent.sessionFinished(
+            sessionType: setup.sessionType.name,
+            gpsSource: _source.kind.name,
+            laps: state.completedLaps,
+            length: (_previousFix?.timestamp ?? from).difference(from),
+            hadObd: _obdSamples > 0,
+          ),
+        );
   }
 
   /// Returns to idle once the driver has seen the finished session.

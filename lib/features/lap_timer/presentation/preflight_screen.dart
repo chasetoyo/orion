@@ -39,6 +39,7 @@ class PreflightScreen extends ConsumerStatefulWidget {
 
   static Route<void> route(LapTimerSetup setup) {
     return MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'preflight'),
       fullscreenDialog: true,
       builder: (_) => PreflightScreen(setup: setup),
     );

@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
+import '../../../services/analytics/analytics.dart';
+import '../../../services/analytics/analytics_event.dart';
+import '../../../services/analytics/analytics_providers.dart';
 import '../../../services/auth/auth_providers.dart';
 import '../../../services/auth/auth_service.dart';
 import '../../../services/auth/auth_user.dart';
@@ -69,7 +72,10 @@ class AuthFormController
   }
 
   Future<void> signIn({required String email, required String password}) {
-    return _submit(() => _auth.signIn(email: email, password: password));
+    return _submit(
+      () => _auth.signIn(email: email, password: password),
+      done: const AnalyticsEvent.signedIn(),
+    );
   }
 
   Future<void> signUp({required String email, required String password}) {
@@ -100,7 +106,7 @@ class AuthFormController
         sendFailed();
       }
       return result;
-    });
+    }, done: const AnalyticsEvent.signedUp());
   }
 
   /// Asks for a reset link, or goes straight to "Check your inbox" when one
@@ -146,10 +152,17 @@ class AuthFormController
     }
   }
 
-  Future<void> _submit(Future<Result<AuthUser>> Function() action) async {
+  /// Counts [done] when [action] works.
+  Future<void> _submit(
+    Future<Result<AuthUser>> Function() action, {
+    required AnalyticsEvent done,
+  }) async {
     if (state.isSubmitting) return;
+    // Read now: the form is gone by the time there is an account.
+    final Analytics analytics = ref.read(analyticsProvider);
     state = state.copyWith(isSubmitting: true, clearFailure: true);
     final Result<AuthUser> result = await action();
+    if (result.isOk) analytics.log(done);
     state = switch (result) {
       Ok<AuthUser>() => const AuthFormState(),
       Err<AuthUser>(:final AppFailure failure) => AuthFormState(

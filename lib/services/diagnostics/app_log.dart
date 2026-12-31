@@ -34,6 +34,12 @@ class AppLog {
   final File _current;
   final File _previous;
 
+  /// Also given each line, once crash reporting is up.
+  ///
+  /// `Orion/…` lines are left out. They are the raw detail, such as every
+  /// answer from the car, which can hold its VIN.
+  void Function(String line)? mirror;
+
   /// Copies every `debugPrint` into the file, and still prints it.
   void captureDebugPrint() {
     final DebugPrintCallback console = debugPrint;
@@ -44,6 +50,7 @@ class AppLog {
   }
 
   void write(String message) {
+    if (!message.startsWith('Orion/')) mirror?.call(message);
     try {
       if (_current.existsSync() && _current.lengthSync() >= maxBytes) {
         _current.renameSync(_previous.path);
