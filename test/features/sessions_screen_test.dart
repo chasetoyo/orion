@@ -868,21 +868,22 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('asks first, and cancelling brings the card back', (
+    testWidgets('asks first, with the card back behind the sheet', (
       WidgetTester tester,
     ) async {
       _tall(tester);
       await swipe(tester);
       expect(find.byType(RlSheet), findsOneWidget);
+      expect(
+        tester.getRect(find.text('Summit Point')).left,
+        greaterThanOrEqualTo(0),
+      );
 
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 
       expect(find.byType(RlSheet), findsNothing);
-      expect(
-        tester.getRect(find.text('Summit Point')).left,
-        greaterThanOrEqualTo(0),
-      );
+      expect(find.text('Summit Point'), findsOneWidget);
     });
 
     Future<void> confirm(WidgetTester tester) async {
@@ -895,7 +896,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('a delete that fails brings the card back and says so', (
+    testWidgets('a delete that fails keeps the card and says so', (
       WidgetTester tester,
     ) async {
       _tall(tester);

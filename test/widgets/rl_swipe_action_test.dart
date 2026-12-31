@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,7 +9,7 @@ const Key _card = Key('card');
 const double _width = 400;
 const EdgeInsets _insets = EdgeInsets.only(left: 16, right: 16, bottom: 12);
 
-Widget _host(Future<bool> Function() onTriggered) => MaterialApp(
+Widget _host(VoidCallback onTriggered) => MaterialApp(
   theme: AppTheme.light(),
   home: Align(
     alignment: Alignment.topLeft,
@@ -56,7 +54,7 @@ void main() {
   testWidgets('the button stretches to fill what the card uncovers', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(_host(() async => false));
+    await tester.pumpWidget(_host(() {}));
     final Rect rest = tester.getRect(find.byKey(_card));
     expect(_button, findsNothing);
 
@@ -83,12 +81,7 @@ void main() {
     WidgetTester tester,
   ) async {
     int asked = 0;
-    await tester.pumpWidget(
-      _host(() async {
-        asked++;
-        return false;
-      }),
-    );
+    await tester.pumpWidget(_host(() => asked++));
     final Rect rest = tester.getRect(find.byKey(_card));
 
     final TestGesture gesture = await _pull(tester, 60);
@@ -100,58 +93,34 @@ void main() {
     expect(_button, findsNothing);
   });
 
-  testWidgets('a long pull stands the button in the card until answered no', (
+  testWidgets('a long pull fills the card, then brings it back as it asks', (
     WidgetTester tester,
   ) async {
     int asked = 0;
-    final Completer<bool> answer = Completer<bool>();
+    double? filledWidth;
     await tester.pumpWidget(
       _host(() {
         asked++;
-        return answer.future;
+        filledWidth = tester.getRect(_button).width;
       }),
     );
     final Rect rest = tester.getRect(find.byKey(_card));
 
     final TestGesture gesture = await _pull(tester, 180);
     await gesture.up();
+    expect(asked, 0);
     await tester.pumpAndSettle();
-    expect(asked, 1);
-    expect(tester.getRect(_button).width, rest.width);
 
-    // A second swipe while the first is waiting asks nothing more.
-    final TestGesture again = await _pull(tester, 180);
-    await again.up();
-    await tester.pumpAndSettle();
     expect(asked, 1);
-
-    answer.complete(false);
-    await tester.pumpAndSettle();
+    expect(filledWidth, greaterThan(rest.width / 2));
+    // Nobody has answered anything, and the card is already home.
     expect(tester.getRect(find.byKey(_card)), rest);
     expect(_button, findsNothing);
   });
 
-  testWidgets('the card stays away once the row is gone', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(_host(() async => true));
-    final Rect rest = tester.getRect(find.byKey(_card));
-
-    final TestGesture gesture = await _pull(tester, 180);
-    await gesture.up();
-    await tester.pumpAndSettle();
-
-    expect(tester.getRect(_button).width, rest.width);
-  });
-
   testWidgets('a quick flick is enough', (WidgetTester tester) async {
     int asked = 0;
-    await tester.pumpWidget(
-      _host(() async {
-        asked++;
-        return false;
-      }),
-    );
+    await tester.pumpWidget(_host(() => asked++));
 
     await tester.fling(find.byType(RlSwipeAction), const Offset(-100, 0), 1500);
     await tester.pumpAndSettle();
@@ -163,12 +132,7 @@ void main() {
     WidgetTester tester,
   ) async {
     int asked = 0;
-    await tester.pumpWidget(
-      _host(() async {
-        asked++;
-        return false;
-      }),
-    );
+    await tester.pumpWidget(_host(() => asked++));
 
     final Semantics semantics = tester.widget<Semantics>(
       find
