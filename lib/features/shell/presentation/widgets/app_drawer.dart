@@ -26,8 +26,8 @@ import '../../../settings/presentation/settings_screen.dart';
 /// Holds the destinations that don't earn a tab: profile, devices, settings,
 /// and the account actions. GPS and OBD-II live under Devices.
 ///
-/// Everything in it starts on one left edge: the photo, the name, the icons,
-/// the dividers and the mark. The margin there is the same as on the right.
+/// Everything in it starts on one left edge: the photo, the icons, the dividers
+/// and the mark. The margin there is the same as on the right.
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
 
@@ -243,35 +243,32 @@ class _DrawerIdentity extends ConsumerWidget {
       onPressed: () => AppDrawer._open(context, ProfileScreen.route()),
       scale: 0.99,
       child: Padding(
-        // Vertical only: the photo and the name set the drawer's left edge.
+        // Vertical only: the photo sits on the drawer's left edge.
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Row(
           children: <Widget>[
-            Align(
-              alignment: Alignment.centerLeft,
+            if (unknown)
+              const RlSkeleton.circle(diameter: AppDrawer._photoDiameter)
+            else
+              RlAvatar(
+                diameter: AppDrawer._photoDiameter,
+                path: photoPath,
+                fallbackLabel: ref.watch(avatarLabelProvider),
+              ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
               child: unknown
-                  ? const RlSkeleton.circle(diameter: AppDrawer._photoDiameter)
-                  : RlAvatar(
-                      diameter: AppDrawer._photoDiameter,
-                      path: photoPath,
-                      fallbackLabel: ref.watch(avatarLabelProvider),
+                  // A bar roughly the length of the name it stands in for.
+                  ? const Align(
+                      alignment: Alignment.centerLeft,
+                      child: RlSkeleton(width: 132, height: 15),
+                    )
+                  : Text(
+                      name ?? strings.menuSignedOutName,
+                      style: context.typography.titleLarge,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            // The bar sits in the name's own line, so the rows below don't
-            // move when the real thing lands.
-            Stack(
-              alignment: Alignment.centerLeft,
-              children: <Widget>[
-                Text(
-                  unknown ? '' : name ?? strings.menuSignedOutName,
-                  style: context.typography.titleLarge,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (unknown) const RlSkeleton(width: 132, height: 15),
-              ],
             ),
           ],
         ),
