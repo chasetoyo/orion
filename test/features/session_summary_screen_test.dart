@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/features/lap_timer/presentation/widgets/road_map.dart';
 import 'package:orion/features/sessions/presentation/drive_replay_screen.dart';
 import 'package:orion/features/sessions/presentation/driver_score_screen.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
@@ -19,9 +20,11 @@ import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_score_bar.dart';
 
+import '../support/fake_map_tile_source.dart';
 import '../support/fake_session_store.dart';
 import '../support/fake_track_store.dart';
 import '../support/saved_session_seeds.dart';
@@ -63,6 +66,9 @@ void main() {
               ),
         ),
         keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+        roadMapTileSourceProvider.overrideWith(
+          (Ref ref, Brightness brightness) => FakeMapTileSource(),
+        ),
         ...overrides,
       ],
       child: MaterialApp(
@@ -228,8 +234,13 @@ void main() {
     expect(find.text('Free drive'), findsOneWidget);
     expect(find.text('Unknown track'), findsNothing);
     // The route, drawn from the trace, stands in for a layout outline.
+    // On the roads, with no line across the eight minutes without GPS.
+    final RoadMap map = tester.widget<RoadMap>(find.byType(RoadMap));
+    expect(map.route, hasLength(4));
+    expect(map.breaks, <int>{3});
+    expect(find.text('© OpenStreetMap'), findsOneWidget);
     // Drawn again small, for where the top speed was.
-    expect(find.byType(DriveRouteMark), findsNWidgets(2));
+    expect(find.byType(DriveRouteMark), findsOneWidget);
     // No scorecard: a free drive is never scored.
     expect(find.textContaining('miles driven', findRichText: true), findsOne);
     expect(find.text('Avg speed'), findsOneWidget);
@@ -297,7 +308,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DriveRouteMark).first);
+    await tester.tap(find.byType(RoadMap));
     await tester.pumpAndSettle();
 
     expect(find.byType(DriveReplayScreen), findsOneWidget);

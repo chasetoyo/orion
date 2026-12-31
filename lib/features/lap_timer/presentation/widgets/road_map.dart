@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -49,17 +50,21 @@ class RoadMap extends ConsumerStatefulWidget {
     this.zoom = areaZoom,
     this.explorable = false,
     super.key,
-  }) : _finished = false;
+  }) : breaks = const <int>{},
+       _finished = false;
 
   /// A drive that is over: all of it in view, from its start to its end.
-  RoadMap.finished({required this.route, super.key})
-    : position = route.lastOrNull,
-      isLastKnown = false,
-      focus = Alignment.center,
-      creditsInset = EdgeInsets.zero,
-      zoom = drivingZoom,
-      explorable = false,
-      _finished = true;
+  RoadMap.finished({
+    required this.route,
+    this.breaks = const <int>{},
+    super.key,
+  }) : position = route.lastOrNull,
+       isLastKnown = false,
+       focus = Alignment.center,
+       creditsInset = EdgeInsets.zero,
+       zoom = drivingZoom,
+       explorable = false,
+       _finished = true;
 
   /// Null until the phone knows where it is, which leaves the bare grid.
   final GeoPoint? position;
@@ -68,6 +73,9 @@ class RoadMap extends ConsumerStatefulWidget {
   /// but doesn't claim the car is on it.
   final bool isLastKnown;
   final List<GeoPoint> route;
+
+  /// Points the GPS dropped out before, by index, so no line leads to them.
+  final Set<int> breaks;
 
   /// Where in the box to centre things, for a screen that covers part of it.
   final Alignment focus;
@@ -179,6 +187,7 @@ class _RoadMapState extends ConsumerState<RoadMap> {
                       position: here,
                       route: widget.route,
                       routeLength: widget.route.length,
+                      breaks: widget.breaks,
                       finished: widget._finished,
                       ink: palette.ink,
                       line: palette.accent,
@@ -306,6 +315,7 @@ class _DrivePainter extends CustomPainter {
     required this.position,
     required this.route,
     required this.routeLength,
+    required this.breaks,
     required this.finished,
     required this.ink,
     required this.line,
@@ -319,6 +329,7 @@ class _DrivePainter extends CustomPainter {
   /// The route is one list that grows, so its length is what tells an old
   /// painter from a new one.
   final int routeLength;
+  final Set<int> breaks;
 
   /// Marks where the drive began and ended instead of where the car is.
   final bool finished;
@@ -349,8 +360,13 @@ class _DrivePainter extends CustomPainter {
         last = next;
       }
 
-      for (final GeoPoint point in route) {
-        final Offset next = camera.toScreen(point);
+      for (int i = 0; i < route.length; i++) {
+        final Offset next = camera.toScreen(route[i]);
+        if (breaks.contains(i)) {
+          drawing = false;
+          last = next;
+          continue;
+        }
         // Zoomed out, most of a long drive lands on the pixel before it.
         if ((next - last).distanceSquared >= 1) to(next);
       }
@@ -386,6 +402,7 @@ class _DrivePainter extends CustomPainter {
       old.position != position ||
       old.routeLength != routeLength ||
       old.finished != finished ||
+      !setEquals(old.breaks, breaks) ||
       old.ink != ink ||
       old.line != line ||
       old.ring != ring;

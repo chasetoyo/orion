@@ -18,6 +18,7 @@ import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
+import '../../lap_timer/presentation/widgets/road_map.dart';
 import '../../tracks/application/track_config_names.dart';
 import '../../tracks/presentation/widgets/track_layout_mark.dart';
 import '../application/drive_trace.dart';
@@ -41,7 +42,6 @@ import 'summary/stat_tiles.dart';
 import 'summary/summary_header.dart';
 import 'summary/summary_loading.dart';
 import 'summary/time_lost_card.dart';
-import 'widgets/drive_route_mark.dart';
 import 'widgets/session_title.dart';
 
 /// A session's scored summary: where it was, how quick, and the way in to the
@@ -437,7 +437,7 @@ class _ReplayTap extends StatelessWidget {
   );
 }
 
-/// The drive's route, or nothing while it loads or if it cannot: the figures
+/// The drive's route on the roads, or nothing while it loads or if it cannot: the figures
 /// below stand on their own. The same trace the list row drew, so coming from
 /// the list it needs no request of its own.
 class _DriveRoute extends ConsumerWidget {
@@ -456,28 +456,32 @@ class _DriveRoute extends ConsumerWidget {
           : _ReplayTap(
               label: context.strings.freeDriveReplay,
               route: () => DriveReplayScreen.route(sessionId),
-              child: SizedBox.expand(child: _RouteMark(trace: trace)),
+              child: SizedBox.expand(child: _RouteMap(trace: trace)),
             ),
     );
   }
 }
 
-class _RouteMark extends StatelessWidget {
-  const _RouteMark({required this.trace});
+class _RouteMap extends StatelessWidget {
+  const _RouteMap({required this.trace});
 
   final ApiSessionTrace trace;
 
   @override
   Widget build(BuildContext context) {
-    final List<double> elapsed = <double>[
-      for (final ApiTracePoint p in trace.points) p.elapsedS,
-    ];
-    return DriveRouteMark(
-      positions: <GeoPoint>[
-        for (final ApiTracePoint p in trace.points) p.position,
-      ],
-      elapsedS: elapsed,
-      maxGapS: dropoutGapS(elapsed),
+    final List<ApiTracePoint> points = trace.points;
+    final double gapS = dropoutGapS(<double>[
+      for (final ApiTracePoint p in points) p.elapsedS,
+    ]);
+    return ClipRRect(
+      borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sheet)),
+      child: RoadMap.finished(
+        route: <GeoPoint>[for (final ApiTracePoint p in points) p.position],
+        breaks: <int>{
+          for (int i = 1; i < points.length; i++)
+            if (points[i].elapsedS - points[i - 1].elapsedS > gapS) i,
+        },
+      ),
     );
   }
 }
