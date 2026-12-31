@@ -16,9 +16,9 @@ import 'rl_glyph.dart';
 /// removes the row, and `confirmDismiss` may veto it", which puts the row's
 /// existence in the widget layer. Here the row's existence belongs to the
 /// server: a removal is only real once the API has agreed. So a full swipe
-/// only stands the button where the card was and asks [onTriggered]; the card
-/// slides back unless the answer is that it is gone, and the row itself leaves
-/// when the list rebuilds without it.
+/// stands the button where the card was only for a moment: [onTriggered] opens
+/// whatever asks the question, the card slides back under it, and the row
+/// itself leaves when the list rebuilds without it.
 ///
 /// One drag direction, right-to-left. There is nothing to reveal on the other
 /// side.
@@ -35,10 +35,9 @@ class RlSwipeAction extends StatefulWidget {
 
   final Widget child;
 
-  /// Asked once per swipe, when the button has taken the card's place. True
-  /// leaves it there, because the row is about to go; false brings the card
-  /// back.
-  final Future<bool> Function() onTriggered;
+  /// Fired once per swipe, when the button has taken the card's place and as
+  /// the card starts back.
+  final VoidCallback onTriggered;
 
   /// The action's name for screen readers. The button itself is only a glyph.
   final String actionLabel;
@@ -82,8 +81,8 @@ class _RlSwipeActionState extends State<RlSwipeAction>
 
   bool _armed = false;
 
-  /// Set from the release until the action is answered, so a second swipe
-  /// can't ask twice.
+  /// Set from the release until the action fires, so a second swipe can't
+  /// fire it twice.
   bool _busy = false;
 
   @override
@@ -141,21 +140,15 @@ class _RlSwipeActionState extends State<RlSwipeAction>
   Future<void> _trigger() async {
     _busy = true;
     _setArmed(true);
-    bool gone = false;
-    try {
-      await _travel.animateTo(
-        1,
-        duration: AppDurations.quick,
-        curve: AppCurves.standard,
-      );
-      if (!mounted) return;
-      gone = await widget.onTriggered();
-    } finally {
-      if (mounted && !gone) {
-        _busy = false;
-        _slideBack();
-      }
-    }
+    await _travel.animateTo(
+      1,
+      duration: AppDurations.quick,
+      curve: AppCurves.standard,
+    );
+    if (!mounted) return;
+    _busy = false;
+    _slideBack();
+    widget.onTriggered();
   }
 
   @override
@@ -164,9 +157,7 @@ class _RlSwipeActionState extends State<RlSwipeAction>
       customSemanticsActions: <CustomSemanticsAction, VoidCallback>{
         // Without this the action is reachable only by a drag, which a screen
         // reader user cannot perform.
-        CustomSemanticsAction(label: widget.actionLabel): () {
-          if (!_busy) _trigger();
-        },
+        CustomSemanticsAction(label: widget.actionLabel): widget.onTriggered,
       },
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
