@@ -57,10 +57,6 @@ abstract interface class AuthService {
   /// bypass any cached token.
   Future<Result<String?>> idToken({bool forceRefresh = false});
 
-  /// Permanently removes the account at the identity provider. The backend's
-  /// `DELETE /api/v1/users/{id}` handles its own cascade separately.
-  Future<VoidResult> deleteAccount();
-
   /// Releases stream controllers and provider subscriptions.
   Future<void> dispose();
 }

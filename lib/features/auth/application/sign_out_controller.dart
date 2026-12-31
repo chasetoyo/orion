@@ -1,12 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/storage/key_value_store.dart';
 import '../../../core/storage/storage_providers.dart';
 import '../../../core/theme/color_safe_controller.dart';
 import '../../../core/theme/theme_controller.dart';
 import '../../../services/analytics/usage_sharing_controller.dart';
+import '../../../services/api/account_api.dart';
+import '../../../services/api/models/api_user.dart';
 import '../../../services/auth/auth_providers.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/bluetooth/bluetooth_service.dart';
@@ -99,8 +102,25 @@ class SignOutController extends Notifier<bool> {
     }
   }
 
+  /// Deletes the account, then signs out of what is left of it.
+  ///
+  /// Perseus deletes the data and the sign-in together, so a failure leaves
+  /// both in place and nothing on the phone has been touched.
+  Future<VoidResult> deleteAccount() async {
+    final AccountApi api = ref.read(accountApiProvider);
+    final Result<ApiUser> user = await api.currentUser();
+    if (user case Err<ApiUser>(:final AppFailure failure)) {
+      // Not there any more: an earlier try worked, and its answer got lost.
+      if (failure is! NotFoundFailure) return Err<void>(failure);
+    } else if (user case Ok<ApiUser>(:final ApiUser value)) {
+      final VoidResult deleted = await api.deleteAccount(value.id);
+      if (deleted case Err<void>()) return deleted;
+    }
+    return signOut();
+  }
+
   /// Clears what belonged to the account after a session that ended without
-  /// [signOut]: the account was deleted, or its session was rejected.
+  /// [signOut]: its session was rejected.
   ///
   /// Skipped while a drive is recording. Nobody asked for that one to end, and
   /// the leftover cache costs less than the rest of the drive.

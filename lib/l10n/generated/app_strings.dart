@@ -2830,7 +2830,7 @@ abstract class AppStrings {
   /// No description provided for @settingsDeleteAccountSheetBody.
   ///
   /// In en, this message translates to:
-  /// **'This permanently removes your account.'**
+  /// **'Your account, sessions and tracks are deleted, and you can’t get them back.'**
   String get settingsDeleteAccountSheetBody;
 
   /// No description provided for @settingsDeleteAccountConfirm.

@@ -115,7 +115,8 @@ class AccountApi {
     );
   }
 
-  /// `DELETE /api/v1/users/{id}` — soft-deletes the account and cascades.
+  /// `DELETE /api/v1/users/{id}` — deletes the account, its data and its
+  /// sign-in.
   Future<VoidResult> deleteAccount(String userId) {
     return _http.delete<void>(
       ApiEndpoints.user(userId),

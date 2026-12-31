@@ -139,17 +139,6 @@ class FirebaseAuthService implements AuthService {
   }
 
   @override
-  Future<VoidResult> deleteAccount() {
-    return _run(() async {
-      final fb.User? user = _auth.currentUser;
-      if (user == null) {
-        throw const AuthFailure(AuthFailureReason.invalidCredentials);
-      }
-      await user.delete();
-    });
-  }
-
-  @override
   Future<void> dispose() async {
     await _subscription.cancel();
     await _users.close();

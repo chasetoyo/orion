@@ -21,13 +21,9 @@ deploy publishes the [password manager files](password-managers.md).
 
 ## Before the first publish
 
-The policy promises these, and they aren't true yet:
-
-* **Deleting an account erases its data within 30 days.** The app deletes only
-  the Firebase sign-in and never calls `DELETE /users/{id}`. That endpoint only
-  marks most rows as deleted, and nothing erases them later.
-* **A deleted session or track is erased within 30 days.** These are only marked
-  as deleted too.
+The policy promises that a deleted account, session or track is erased within 30
+days. Perseus does that in its hourly job run, so deploy a version that has it
+first (`docs/deleting-data.md` in that repo).
 
 Two settings outside the code to check: Google Analytics keeps data for at most
 14 months, and Cloud Logging keeps logs for 30 days.
