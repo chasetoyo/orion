@@ -68,7 +68,7 @@ class RaceDash extends StatelessWidget {
                     label: strings.driveSpeedDial,
                     reading: speed,
                     size: 0.7,
-                    comparedSize: 0.58,
+                    comparedSize: 0.52,
                     otherSize: 0.3,
                   ),
                 ),
@@ -95,8 +95,8 @@ class RaceDash extends StatelessWidget {
   }
 }
 
-/// A figure, with its unit under it, or beside it where the compared lap's
-/// figure is underneath.
+/// A figure, the compared lap's under it, and their unit once at the foot, where
+/// it belongs to both.
 ///
 /// Sized by the panel rather than the phone's text size, like the face of a
 /// gauge. All sizes are shares of its height.
@@ -159,17 +159,7 @@ class _FigureState extends State<_Figure> {
     final TextStyle otherStyle = _bold.copyWith(
       color: context.palette.compareLap,
     );
-    TextSpan line(String value) => TextSpan(
-      text: value,
-      style: _bold,
-      children: <InlineSpan>[
-        if (other != null)
-          TextSpan(
-            text: ' ${reading.unit}',
-            style: _unit.copyWith(fontSize: _Line.size * 0.14 / share),
-          ),
-      ],
-    );
+    TextSpan line(String value) => TextSpan(text: value, style: _bold);
     return Semantics(
       container: true,
       label: widget.label,
@@ -182,21 +172,14 @@ class _FigureState extends State<_Figure> {
             children: <Widget>[
               // By baselines, so that speed and revs line up at their two sizes.
               _Line(
-                height: h * (other == null ? 0.51 : 0.42),
+                height: h * (other == null ? 0.51 : 0.37),
                 fontSize: _fit(line(reading.widest), share * h, box.maxWidth),
                 inset: FigureInk.before(reading.value, _bold),
                 text: line(reading.value),
               ),
-              if (other == null)
+              if (other != null)
                 _Line(
-                  height: h * 0.2,
-                  fontSize: 0.15 * h,
-                  inset: FigureInk.before(reading.unit, _unit),
-                  text: TextSpan(text: reading.unit, style: _unit),
-                )
-              else
-                _Line(
-                  height: h * 0.32,
+                  height: h * 0.3,
                   fontSize: _fit(
                     TextSpan(text: other, style: otherStyle),
                     widget.otherSize * h,
@@ -205,6 +188,12 @@ class _FigureState extends State<_Figure> {
                   inset: FigureInk.before(other, _bold),
                   text: TextSpan(text: other, style: otherStyle),
                 ),
+              _Line(
+                height: h * (other == null ? 0.2 : 0.19),
+                fontSize: h * (other == null ? 0.15 : 0.145),
+                inset: FigureInk.before(reading.unit, _unit),
+                text: TextSpan(text: reading.unit, style: _unit),
+              ),
             ],
           );
         },

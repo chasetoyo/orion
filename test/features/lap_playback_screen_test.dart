@@ -527,7 +527,8 @@ void main() {
           of: find.byKey(RaceDash.speedKey),
           matching: find.text(other),
         ),
-        findsOneWidget,
+        // The two laps can be at one speed.
+        findsNWidgets(dash.speed.value == other ? 2 : 1),
       );
       expect(dash.load?.other, view.rival!.lap.loadAt(view.rival!.seconds));
       expect(find.text('vs $other'), findsOneWidget);
