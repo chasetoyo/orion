@@ -1221,6 +1221,8 @@ class _LapTimeTile extends StatelessWidget {
     return RlPressable(
       onPressed: tap,
       semanticLabel: '${cell.label} ${cell.value}',
+      // Bare type, which the shade's rounded corners would cut into.
+      darkenOnPress: false,
       // As wide as its neighbours, which are given their width.
       child: SizedBox(width: double.infinity, child: content),
     );

@@ -19,6 +19,7 @@ import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/features/lap_timer/presentation/lap_timer_screen.dart';
 import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
 import 'package:orion/features/lap_timer/presentation/widgets/ready_tile.dart';
+import 'package:orion/features/lap_timer/presentation/widgets/timer_track_hero.dart';
 import 'package:orion/features/obd/presentation/obd_screen.dart';
 import 'package:orion/features/settings/presentation/gps_source_settings_screen.dart';
 import 'package:orion/features/shell/shell_tab.dart';
@@ -316,6 +317,21 @@ void main() {
 
     expect(find.text('Summit Point'), findsOneWidget);
     expect(find.text('Best lap'), findsNothing);
+  });
+
+  testWidgets('nothing cuts the corners off the track and its layout', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host());
+    await tester.pumpAndSettle();
+    expect(find.byType(TimerTrackHero), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(TimerTrackHero),
+        matching: find.byType(ClipRRect),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('shows the selected track and a working Start button', (

@@ -69,7 +69,10 @@ class TimerTrackHero extends ConsumerWidget {
     return RlPressable(
       onPressed: () =>
           Navigator.of(context).push(TrackDetailScreen.route(track.track.id)),
-      scale: 0.99,
+      scale: 0.98,
+      // The press shade is clipped to rounded corners, and there is no card here
+      // to round: it cut into the type along the left edge.
+      darkenOnPress: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
