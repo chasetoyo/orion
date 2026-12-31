@@ -47,6 +47,11 @@ FakeLocationService replayedPhone(DriveClock clock, {required int hz}) {
 /// Talks to the emulator's console, which listens on the host machine's
 /// loopback: 10.0.2.2 from in here. The console wants a password unless the
 /// host's `~/.emulator_console_auth_token` was empty when the emulator started.
+///
+/// Android's emulator hangs, and then restarts, if the app stops listening for
+/// positions at the moment one is being delivered. So [pause] before anything
+/// that makes the app stop or restart its receiver, and positions are sent only
+/// once a second until the car sets off.
 class EmulatorGps {
   EmulatorGps._(this._console, this._clock);
 
@@ -77,12 +82,23 @@ class EmulatorGps {
       console.destroy();
       throw StateError('The emulator console refused a position: $heard');
     }
-    gps._timer = Timer.periodic(
-      const Duration(milliseconds: 200),
-      (_) => gps._send(),
-    );
+    gps._sendEvery(const Duration(seconds: 1));
     return gps;
   }
+
+  void _sendEvery(Duration interval) {
+    _timer?.cancel();
+    _timer = Timer.periodic(interval, (_) => _send());
+  }
+
+  /// Stops sending, and waits for the last position to be delivered.
+  Future<void> pause() async {
+    _timer?.cancel();
+    await Future<void>.delayed(const Duration(seconds: 1));
+  }
+
+  /// Sends often enough to follow a moving car.
+  void drive() => _sendEvery(const Duration(milliseconds: 200));
 
   void _send() {
     final CarState car = _clock.car;

@@ -254,7 +254,11 @@ void main() {
         locationServiceProvider.overrideWithValue(replayedPhone(clock, hz: 1)),
     ]);
     await shot(tester, '20_timer');
+    // The app restarts its receiver as a session starts, and stops it at the
+    // end.
+    await emulator?.pause();
     await startSession(tester);
+    emulator?.drive();
     clock.go();
     await waitUntil(
       tester,
@@ -263,6 +267,7 @@ void main() {
       timeout: drive.duration * 2,
     );
     await shot(tester, '21_stopwatch');
+    await emulator?.pause();
     await endSession(tester);
     await waitFor(
       tester,
