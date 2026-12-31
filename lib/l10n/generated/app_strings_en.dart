@@ -1399,6 +1399,12 @@ class AppStringsEn extends AppStrings {
   String get unitSecondsShort => 's';
 
   @override
+  String get unitMinutesShort => 'min';
+
+  @override
+  String get unitHoursShort => 'hr';
+
+  @override
   String get unitFeetShort => 'ft';
 
   @override

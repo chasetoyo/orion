@@ -110,6 +110,7 @@ class StatTile extends StatelessWidget {
     required this.label,
     required this.value,
     this.unit,
+    this.leading,
     this.detail,
     super.key,
   });
@@ -122,12 +123,25 @@ class StatTile extends StatelessWidget {
   /// Null shows a dash.
   final String? value;
   final String? unit;
+
+  /// A larger unit in front of [value]: the hours of "1 hr 4 min".
+  final ({String value, String unit})? leading;
   final Widget? detail;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final String? value = this.value;
+    final TextStyle figureStyle = AppTypography.numericIn(
+      context,
+      size: 32,
+      color: palette.ink,
+    ).copyWith(height: 1.1, letterSpacing: -1.1);
+    final TextStyle? unitStyle = context.typography.bodyMedium?.copyWith(
+      fontSize: 15,
+      fontWeight: FontWeight.w500,
+      color: palette.inkMuted,
+    );
     return StatTileSurface(
       label: label,
       child: Column(
@@ -141,23 +155,16 @@ class StatTile extends StatelessWidget {
             child: Text.rich(
               TextSpan(
                 children: <InlineSpan>[
-                  TextSpan(
-                    text: value ?? '—',
-                    style: AppTypography.numericIn(
-                      context,
-                      size: 32,
-                      color: palette.ink,
-                    ).copyWith(height: 1.1, letterSpacing: -1.1),
-                  ),
+                  if (leading case (
+                    :final String value,
+                    :final String unit,
+                  )) ...<InlineSpan>[
+                    TextSpan(text: value, style: figureStyle),
+                    TextSpan(text: ' $unit ', style: unitStyle),
+                  ],
+                  TextSpan(text: value ?? '—', style: figureStyle),
                   if ((value, unit) case (_?, final String unit))
-                    TextSpan(
-                      text: ' $unit',
-                      style: context.typography.bodyMedium?.copyWith(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                        color: palette.inkMuted,
-                      ),
-                    ),
+                    TextSpan(text: ' $unit', style: unitStyle),
                 ],
               ),
               maxLines: 1,

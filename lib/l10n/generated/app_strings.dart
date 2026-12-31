@@ -2533,6 +2533,18 @@ abstract class AppStrings {
   /// **'s'**
   String get unitSecondsShort;
 
+  /// No description provided for @unitMinutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get unitMinutesShort;
+
+  /// No description provided for @unitHoursShort.
+  ///
+  /// In en, this message translates to:
+  /// **'hr'**
+  String get unitHoursShort;
+
   /// No description provided for @unitFeetShort.
   ///
   /// In en, this message translates to:
