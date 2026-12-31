@@ -18,19 +18,11 @@ class DriveRouteMark extends StatelessWidget {
     required this.elapsedS,
     required this.maxGapS,
     this.compact = false,
-    this.padding,
-    this.spotIndex,
     super.key,
   });
 
   /// Just the line, in the quiet ink and weight a row's layout outline has.
   final bool compact;
-
-  /// Space kept clear around the route.
-  final double? padding;
-
-  /// A point to pick out, by index. Its dot takes the place of the end marks.
-  final int? spotIndex;
 
   final List<GeoPoint> positions;
   final List<double> elapsedS;
@@ -52,12 +44,10 @@ class DriveRouteMark extends StatelessWidget {
         minSpan: _minRouteM / _metresPerDegree / projection.scale,
         elapsedS: elapsedS,
         maxGapS: maxGapS,
-        padding: padding ?? (compact ? AppSpacing.xs : AppSpacing.xl),
+        padding: compact ? AppSpacing.xs : AppSpacing.xl,
         halo: null,
         line: compact ? palette.inkMuted : palette.accent,
         lineWidth: compact ? 2.6 : 4,
-        spotIndex: spotIndex,
-        spot: palette.accent,
         mark: compact ? null : palette.ink,
         background: palette.canvas,
       ),
@@ -95,13 +85,7 @@ class DriveRoutePainter extends CustomPainter {
     this.fit = true,
     this.minSpan = 1e-9,
     this.haloWidth = 14,
-    this.spotIndex,
-    this.spot,
   });
-
-  /// One point to pick out in [spot].
-  final int? spotIndex;
-  final Color? spot;
 
   /// The least extent, in the units of [points], to fit to the box.
   final double minSpan;
@@ -225,15 +209,6 @@ class DriveRoutePainter extends CustomPainter {
         ..drawCircle(at(points.last), 5, Paint()..color = ink);
     }
 
-    if ((spotIndex, spot) case (
-      final int i,
-      final Color color,
-    ) when i < points.length) {
-      canvas
-        ..drawCircle(at(points[i]), 7.5, Paint()..color = background)
-        ..drawCircle(at(points[i]), 5.5, Paint()..color = color);
-    }
-
     if (carAt != null && car != null) {
       canvas
         ..drawCircle(carAt, 14, Paint()..color = car!.withValues(alpha: 0.22))
@@ -253,7 +228,5 @@ class DriveRoutePainter extends CustomPainter {
       old.pointColors != pointColors ||
       old.carIndex != carIndex ||
       old.carFraction != carFraction ||
-      old.fit != fit ||
-      old.spotIndex != spotIndex ||
-      old.spot != spot;
+      old.fit != fit;
 }

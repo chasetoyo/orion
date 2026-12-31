@@ -8,6 +8,7 @@ import 'package:orion/core/result/result.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/features/lap_timer/presentation/widgets/road_map.dart';
 import 'package:orion/features/sessions/presentation/drive_replay_screen.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_lanes.dart';
@@ -89,7 +90,7 @@ void main() {
       expect(find.text('29m'), findsOneWidget);
       await binding.takeScreenshot('free_drive_${theme}_1_summary');
 
-      await tester.tap(find.text('Replay drive'));
+      await tester.tap(find.byType(RoadMap));
       await tester.pumpAndSettle();
       expect(find.byType(DriveReplayScreen), findsOneWidget);
 

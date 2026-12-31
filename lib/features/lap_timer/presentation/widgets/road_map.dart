@@ -97,7 +97,7 @@ class RoadMap extends ConsumerStatefulWidget {
   static const double drivingZoom = 15.4;
 
   /// The credits' height, kept clear under a finished drive.
-  static const double _credits = 56;
+  static const double _credits = 80;
 
   /// How far from the car the map can be dragged.
   static const Distance _reach = Distance.fromKilometres(100);
@@ -177,6 +177,7 @@ class _RoadMapState extends ConsumerState<RoadMap> {
             attributionSemanticLabel: attribution,
             onAttributionTap: () => open(tiles.copyright),
             extraCredits: others,
+            stackCredits: true,
             recentreSemanticLabel: strings.mapRecentre,
             overlayBuilder: (BuildContext context, MapCamera camera) =>
                 widget.isLastKnown

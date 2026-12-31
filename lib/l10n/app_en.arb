@@ -841,6 +841,7 @@
   "scoreReasonNoSubscores": "Not enough data to score this session",
   "scoreReasonUnknown": "Not enough data for this one",
 
+  "freeDriveDistance": "Distance",
   "freeDriveDuration": "Duration",
   "freeDriveRecentre": "Back to the car",
   "freeDriveReplay": "Replay drive",
@@ -948,8 +949,6 @@
   "summaryMaxG": "Max G",
   "summaryLateral": "Lat",
   "summaryLongitudinal": "Long",
-  "freeDriveMilesDriven": "miles driven",
-  "freeDriveKilometresDriven": "km driven",
   "freeDriveSpeedIn": "Speed, {unit}",
   "@freeDriveSpeedIn": {
     "placeholders": { "unit": { "type": "String" } }

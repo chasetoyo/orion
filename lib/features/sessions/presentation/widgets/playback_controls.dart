@@ -356,6 +356,7 @@ class PlaybackGroundMap extends ConsumerWidget {
               semanticLabel: strings.mapboxLogo,
             )
           : null,
+      stackCredits: roads,
       extraCredits: <RlMapCredit>[
         ...?roadCredits?.others,
         if (tiles.isImagery)

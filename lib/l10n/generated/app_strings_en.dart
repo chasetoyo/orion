@@ -1981,6 +1981,9 @@ class AppStringsEn extends AppStrings {
   String get scoreReasonUnknown => 'Not enough data for this one';
 
   @override
+  String get freeDriveDistance => 'Distance';
+
+  @override
   String get freeDriveDuration => 'Duration';
 
   @override
@@ -2225,12 +2228,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get summaryLongitudinal => 'Long';
-
-  @override
-  String get freeDriveMilesDriven => 'miles driven';
-
-  @override
-  String get freeDriveKilometresDriven => 'km driven';
 
   @override
   String freeDriveSpeedIn(String unit) {

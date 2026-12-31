@@ -352,16 +352,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
 
-      // The route on its map, and the small one beside the top speed.
-      for (final Type route in <Type>[RoadMap, DriveRouteMark]) {
-        expect(
-          find.descendant(
-            of: find.byType(SessionSummaryScreen),
-            matching: find.byType(route),
-          ),
-          findsOneWidget,
-        );
-      }
+      expect(
+        find.descendant(
+          of: find.byType(SessionSummaryScreen),
+          matching: find.byType(RoadMap),
+        ),
+        findsOneWidget,
+      );
 
       gate.complete();
       await tester.pumpAndSettle();

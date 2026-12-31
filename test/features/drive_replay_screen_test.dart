@@ -358,6 +358,23 @@ void main() {
       expect(find.text('OpenFreeMap'), findsOneWidget);
       expect(find.text('© OpenMapTiles'), findsOneWidget);
       expect(find.text('© OpenStreetMap'), findsOneWidget);
+      // One under the other in the corner, not out across the map.
+      final List<Rect> credits = <Rect>[
+        for (final String credit in <String>[
+          'OpenFreeMap',
+          '© OpenMapTiles',
+          '© OpenStreetMap',
+        ])
+          tester.getRect(find.text(credit)),
+      ];
+      for (int i = 1; i < credits.length; i++) {
+        expect(credits[i].top, greaterThanOrEqualTo(credits[i - 1].bottom));
+        expect(credits[i].right, closeTo(credits[0].right, 0.5));
+      }
+      expect(
+        tester.getRect(find.byType(RlMap)).right - credits[0].right,
+        lessThan(AppSpacing.xl),
+      );
     });
 
     testWidgets('the graph opens on a minute, pans, and zooms on tap', (

@@ -12,7 +12,6 @@ import 'package:orion/features/sessions/presentation/lap_times_screen.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
 import 'package:orion/features/sessions/presentation/summary/driver_score_card.dart';
 import 'package:orion/features/sessions/presentation/summary/summary_header.dart';
-import 'package:orion/features/sessions/presentation/widgets/drive_route_mark.dart';
 import 'package:orion/features/tracks/presentation/widgets/track_layout_mark.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
@@ -239,10 +238,8 @@ void main() {
     expect(map.route, hasLength(4));
     expect(map.breaks, <int>{3});
     expect(find.text('© OpenStreetMap'), findsOneWidget);
-    // Drawn again small, for where the top speed was.
-    expect(find.byType(DriveRouteMark), findsOneWidget);
     // No scorecard: a free drive is never scored.
-    expect(find.textContaining('miles driven', findRichText: true), findsOne);
+    expect(find.text('Distance'), findsOneWidget);
     expect(find.text('Avg speed'), findsOneWidget);
     expect(find.byType(DriverScoreCard), findsNothing);
     // The server's first-to-last-sample duration, not end minus start.
@@ -250,39 +247,11 @@ void main() {
     // No score row: a drive with no laps is not graded.
     expect(find.text('Control'), findsNothing);
     expect(find.text('68'), findsNothing);
-    expect(find.text('Replay drive'), findsOneWidget);
+    // The map is the way in to the replay, and says so.
+    expect(find.text('Replay drive'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('^Replay drive')), findsOneWidget);
     expect(find.text('Not applicable to a free drive'), findsNothing);
     expect(find.textContaining('no driver score'), findsNothing);
-  });
-
-  testWidgets('a free drive opens its replay', (WidgetTester tester) async {
-    store = FakeSessionStore(<StoredSession>[
-      storedSession(
-        id: sessionId,
-        trackName: null,
-        sessionType: SessionType.freeDrive,
-      ),
-    ]);
-    await store.upsertSummary(
-      sessionId,
-      ApiSessionSummary.fromJson(freeDriveSummaryJson()),
-    );
-
-    await tester.pumpWidget(
-      host(
-        http: ScriptedHttpService(
-          const <Object?>[],
-          routes: <String, Object?>{'/analysis/trace': driveTraceJson()},
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Replay drive'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Replay drive'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(DriveReplayScreen), findsOneWidget);
   });
 
   testWidgets('tapping the route opens the replay of the drive', (

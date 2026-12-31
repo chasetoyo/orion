@@ -3583,6 +3583,12 @@ abstract class AppStrings {
   /// **'Not enough data for this one'**
   String get scoreReasonUnknown;
 
+  /// No description provided for @freeDriveDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get freeDriveDistance;
+
   /// No description provided for @freeDriveDuration.
   ///
   /// In en, this message translates to:
@@ -3990,18 +3996,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Long'**
   String get summaryLongitudinal;
-
-  /// No description provided for @freeDriveMilesDriven.
-  ///
-  /// In en, this message translates to:
-  /// **'miles driven'**
-  String get freeDriveMilesDriven;
-
-  /// No description provided for @freeDriveKilometresDriven.
-  ///
-  /// In en, this message translates to:
-  /// **'km driven'**
-  String get freeDriveKilometresDriven;
 
   /// No description provided for @freeDriveSpeedIn.
   ///

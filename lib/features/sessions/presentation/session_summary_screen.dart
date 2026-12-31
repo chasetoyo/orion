@@ -437,9 +437,9 @@ class _ReplayTap extends StatelessWidget {
   );
 }
 
-/// The drive's route on the roads, or nothing while it loads or if it cannot: the figures
-/// below stand on their own. The same trace the list row drew, so coming from
-/// the list it needs no request of its own.
+/// The drive's route on the roads, or nothing while it loads or if it cannot:
+/// the figures below stand on their own. The same trace the list row drew, so
+/// coming from the list it needs no request of its own.
 class _DriveRoute extends ConsumerWidget {
   const _DriveRoute({required this.sessionId});
 
@@ -456,8 +456,38 @@ class _DriveRoute extends ConsumerWidget {
           : _ReplayTap(
               label: context.strings.freeDriveReplay,
               route: () => DriveReplayScreen.route(sessionId),
-              child: SizedBox.expand(child: _RouteMap(trace: trace)),
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  _RouteMap(trace: trace),
+                  // In the strip the route is kept out of, by the credits.
+                  const Positioned(
+                    left: AppSpacing.sm,
+                    bottom: AppSpacing.sm,
+                    child: _PlayMark(),
+                  ),
+                ],
+              ),
             ),
+    );
+  }
+}
+
+/// Says the map can be pressed, and what for. The press is the whole map's.
+class _PlayMark extends StatelessWidget {
+  const _PlayMark();
+
+  static const double _size = 40;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Container(
+      width: _size,
+      height: _size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: palette.accent, shape: BoxShape.circle),
+      child: RlGlyph(RlGlyphs.play, size: 14, color: palette.onAccent),
     );
   }
 }
