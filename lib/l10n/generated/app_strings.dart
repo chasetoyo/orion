@@ -3925,18 +3925,6 @@ abstract class AppStrings {
   /// **'{value} g'**
   String summaryGForce(String value);
 
-  /// No description provided for @summaryCostliestTurns.
-  ///
-  /// In en, this message translates to:
-  /// **'Costliest turns'**
-  String get summaryCostliestTurns;
-
-  /// No description provided for @summaryCostliestSectors.
-  ///
-  /// In en, this message translates to:
-  /// **'Costliest sectors'**
-  String get summaryCostliestSectors;
-
   /// No description provided for @summaryOverall.
   ///
   /// In en, this message translates to:
@@ -4537,12 +4525,6 @@ abstract class AppStrings {
   /// **'S{number}'**
   String lapsSplitsSegment(int number);
 
-  /// No description provided for @lapTimesTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Lap times'**
-  String get lapTimesTitle;
-
   /// No description provided for @lapPlay.
   ///
   /// In en, this message translates to:
@@ -4657,12 +4639,6 @@ abstract class AppStrings {
   /// **'Track map'**
   String get turnsMap;
 
-  /// No description provided for @turnsPhoneGps.
-  ///
-  /// In en, this message translates to:
-  /// **'Phone GPS, to the nearest tenth'**
-  String get turnsPhoneGps;
-
   /// No description provided for @turnsEmptyTitle.
   ///
   /// In en, this message translates to:
@@ -4672,7 +4648,7 @@ abstract class AppStrings {
   /// No description provided for @turnsEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'This needs a layout with turns and at least three clean laps.'**
+  /// **'This needs a layout with turns, at least three clean laps, and a faster GPS than the phone’s.'**
   String get turnsEmptyBody;
 
   /// No description provided for @lapTimesColumnLap.
@@ -5634,30 +5610,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'The tallest bar is where you have the most to gain. The speeds below show whether you lose it going in, at the slowest point, or coming out.'**
   String get explainTurnsMeans;
-
-  /// No description provided for @explainSectorsLine.
-  ///
-  /// In en, this message translates to:
-  /// **'What each sector usually costs you.'**
-  String get explainSectorsLine;
-
-  /// No description provided for @explainSectorsMeasures.
-  ///
-  /// In en, this message translates to:
-  /// **'The gap between your usual time through a sector and your quickest.'**
-  String get explainSectorsMeasures;
-
-  /// No description provided for @explainSectorsMeasured.
-  ///
-  /// In en, this message translates to:
-  /// **'Each sector is timed on every clean lap. Phone GPS isn’t precise enough to time single turns, so this page shows sectors instead.'**
-  String get explainSectorsMeasured;
-
-  /// No description provided for @explainSectorsMeans.
-  ///
-  /// In en, this message translates to:
-  /// **'The sector in red is where you have the most to gain.'**
-  String get explainSectorsMeans;
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {

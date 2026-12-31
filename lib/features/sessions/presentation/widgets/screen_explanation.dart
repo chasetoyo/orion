@@ -88,15 +88,6 @@ class ScreenExplanation {
     means: strings.explainTurnsMeans,
   );
 
-  /// The Turns page on phone GPS, which shows sectors instead.
-  factory ScreenExplanation.sectors(AppStrings strings) => ScreenExplanation(
-    title: strings.turnsTitle,
-    line: strings.explainSectorsLine,
-    measures: strings.explainSectorsMeasures,
-    measured: strings.explainSectorsMeasured,
-    means: strings.explainSectorsMeans,
-  );
-
   final String title;
   final String line;
   final String measures;

@@ -934,8 +934,6 @@
   "@summaryGForce": {
     "placeholders": { "value": { "type": "String" } }
   },
-  "summaryCostliestTurns": "Costliest turns",
-  "summaryCostliestSectors": "Costliest sectors",
   "summaryOverall": "Overall",
   "summaryOnLap": "On lap {number}",
   "@summaryOnLap": {
@@ -1158,7 +1156,6 @@
   },
   "lapsSplitsSegment": "S{number}",
   "@lapsSplitsSegment": {"placeholders": {"number": {"type": "int"}}},
-  "lapTimesTitle": "Lap times",
   "lapPlay": "Play lap",
   "timeLostTitle": "Time lost",
   "timeLostLap": "Lap {number} lost",
@@ -1194,9 +1191,8 @@
   "turnsQuickest": "Quickest",
   "turnsSeeLine": "See your line",
   "turnsMap": "Track map",
-  "turnsPhoneGps": "Phone GPS, to the nearest tenth",
   "turnsEmptyTitle": "No turns to compare",
-  "turnsEmptyBody": "This needs a layout with turns and at least three clean laps.",
+  "turnsEmptyBody": "This needs a layout with turns, at least three clean laps, and a faster GPS than the phone’s.",
   "lapTimesColumnLap": "Lap",
   "tracksConfigCount": "{count, plural, =1{1 layout} other{{count} layouts}}",
   "@tracksConfigCount": {"placeholders": {"count": {"type": "int"}}},
@@ -1385,9 +1381,5 @@
   "explainTurnsLine": "What each turn usually costs you.",
   "explainTurnsMeasures": "The gap between your usual time through a turn and your quickest.",
   "explainTurnsMeasured": "Each turn is timed on every clean lap, including the run in and the run out.",
-  "explainTurnsMeans": "The tallest bar is where you have the most to gain. The speeds below show whether you lose it going in, at the slowest point, or coming out.",
-  "explainSectorsLine": "What each sector usually costs you.",
-  "explainSectorsMeasures": "The gap between your usual time through a sector and your quickest.",
-  "explainSectorsMeasured": "Each sector is timed on every clean lap. Phone GPS isn’t precise enough to time single turns, so this page shows sectors instead.",
-  "explainSectorsMeans": "The sector in red is where you have the most to gain."
+  "explainTurnsMeans": "The tallest bar is where you have the most to gain. The speeds below show whether you lose it going in, at the slowest point, or coming out."
 }

@@ -287,16 +287,12 @@ void main() {
       expect(at, greaterThan(0));
     });
 
-    testWidgets('phone GPS shows sectors to a tenth', (
+    testWidgets('phone GPS is too rough for one turn, and says so', (
       WidgetTester tester,
     ) async {
       await open(tester, SummaryRoutes.turns(sessionId), everyS: 1);
-      expect(find.text('Phone GPS, to the nearest tenth'), findsOneWidget);
-      expect(find.text('What each sector usually costs you.'), findsOneWidget);
-      expect(find.text('Sector 3'), findsOneWidget);
-      expect(find.textContaining(RegExp(r'^\d\.\ds$')), findsNWidgets(3));
+      expect(find.text('No turns to compare'), findsOneWidget);
       expect(find.text('See your line'), findsNothing);
-      expect(find.byType(TrackPartsMap), findsOneWidget);
     });
 
     testWidgets('a layout without turns says so', (WidgetTester tester) async {
@@ -328,7 +324,7 @@ void main() {
       ),
     );
 
-    testWidgets('Time lost and Costliest turns match the pages they open', (
+    testWidgets('Time lost and Turns match the pages they open', (
       WidgetTester tester,
     ) async {
       final Finder seconds = find.textContaining(RegExp(r'^\d+\.\d\ds$'));
@@ -348,19 +344,17 @@ void main() {
       tester.state<NavigatorState>(find.byType(Navigator)).pop();
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Costliest turns'));
+      await tester.tap(find.text('Turns'));
       await tester.pumpAndSettle();
       expect(find.byType(TurnsScreen), findsOneWidget);
       expect(find.text('+${shown[1]}'), findsOneWidget);
     });
 
-    testWidgets('phone GPS names sectors, not turns', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('phone GPS has no turns to show', (WidgetTester tester) async {
       await openSummary(tester, everyS: 1);
-      expect(find.text('Costliest sectors'), findsOneWidget);
-      expect(find.text('Costliest turns'), findsNothing);
-      expect(find.byType(TrackPartsMap), findsOneWidget);
+      expect(find.text('Time lost'), findsOneWidget);
+      expect(find.text('Turns'), findsNothing);
+      expect(find.byType(TrackPartsMap), findsNothing);
     });
 
     testWidgets('cards with nothing to show are left out', (

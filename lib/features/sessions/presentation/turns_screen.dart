@@ -17,10 +17,8 @@ import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_title_bar.dart';
 import '../../settings/application/units_controller.dart';
-import '../application/driving_line.dart';
 import '../application/lap_trace_providers.dart';
 import '../application/retry_saved_session.dart';
-import '../application/session_time_lost.dart';
 import '../application/session_turns.dart';
 import 'lap_playback_screen.dart';
 import 'widgets/pick_bars.dart';
@@ -29,8 +27,8 @@ import 'widgets/track_parts_map.dart';
 
 /// What each turn of the track usually costs, one picked at a time.
 ///
-/// A session recorded on phone GPS shows its sectors instead. A fix a second
-/// is about a tenth out in one turn, which is most of what a turn costs.
+/// Not for a session recorded on phone GPS. A fix a second is about a tenth out
+/// in one turn, which is most of what a turn costs.
 class TurnsScreen extends ConsumerWidget {
   const TurnsScreen({required this.sessionId, super.key});
 
@@ -46,41 +44,23 @@ class TurnsScreen extends ConsumerWidget {
     final AsyncValue<SessionTurns?> turns = ref.watch(
       sessionTurnsProvider(sessionId),
     );
-    final bool isCoarse = turns.valueOrNull?.isCoarse ?? false;
-    final AsyncValue<SessionTimeLost?>? sectors = isCoarse
-        ? ref.watch(sessionTimeLostProvider(sessionId))
-        : null;
-    final bool showsSectors =
-        sectors?.valueOrNull?.sectors.every(
-          (BestSector s) => s.startM != null,
-        ) ??
-        false;
-    final bool showsTurns = !isCoarse && turns.valueOrNull != null;
+    final bool showsTurns = !(turns.valueOrNull?.isCoarse ?? true);
     return RlScaffold(
       appBar: RlTitleBar(
         title: strings.turnsTitle,
         actions: <Widget>[
-          if (showsSectors)
-            ExplanationButton(ScreenExplanation.sectors(strings))
-          else if (showsTurns)
-            ExplanationButton(ScreenExplanation.turns(strings)),
+          if (showsTurns) ExplanationButton(ScreenExplanation.turns(strings)),
         ],
       ),
-      body: switch ((turns, sectors)) {
-        (AsyncValue<SessionTurns?>(hasError: true, :final Object? error), _) ||
-        (
-          _,
-          AsyncValue<SessionTimeLost?>(hasError: true, :final Object? error),
-        ) => RlFailureState(
-          error: error,
-          onRetry: () => retrySavedSession(ref, sessionId),
-        ),
-        (AsyncLoading<SessionTurns?>(), _) ||
-        (_, AsyncLoading<SessionTimeLost?>()) => const SizedBox.shrink(),
-        (_, AsyncData<SessionTimeLost?>(value: final SessionTimeLost lost))
-            when showsSectors =>
-          _Sectors(lost: lost, line: turns.valueOrNull!.line),
-        (AsyncData<SessionTurns?>(value: final SessionTurns value), null) =>
+      body: switch (turns) {
+        AsyncValue<SessionTurns?>(hasError: true, :final Object? error) =>
+          RlFailureState(
+            error: error,
+            onRetry: () => retrySavedSession(ref, sessionId),
+          ),
+        AsyncLoading<SessionTurns?>() => const SizedBox.shrink(),
+        AsyncData<SessionTurns?>(value: final SessionTurns value)
+            when showsTurns =>
           _Turns(sessionId: sessionId, turns: value),
         _ => RlEmptyState(
           glyph: RlGlyphs.laps,
@@ -360,87 +340,4 @@ class _SpeedRow extends StatelessWidget {
         ),
     ],
   );
-}
-
-/// The phone GPS version: what each sector usually costs, to a tenth.
-class _Sectors extends StatelessWidget {
-  const _Sectors({required this.lost, required this.line});
-
-  final SessionTimeLost lost;
-  final DrivingLine line;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-
-    final Map<BestSector, int> tenths = <BestSector, int>{
-      for (final BestSector s in lost.sectors) s: sectorTenths(lost, s),
-    };
-    final List<BestSector> ranked = <BestSector>[...lost.sectors]
-      ..sort((BestSector a, BestSector b) {
-        final int byLoss = tenths[b]!.compareTo(tenths[a]!);
-        return byLoss != 0 ? byLoss : a.index.compareTo(b.index);
-      });
-    final int most = tenths[ranked.first]!;
-    bool isWorst(BestSector s) => most > 0 && tenths[s] == most;
-    String shown(BestSector s) =>
-        strings.timeLostSeconds((tenths[s]! / 10).toStringAsFixed(1));
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
-        AppSpacing.lg,
-        AppSpacing.page,
-        AppSpacing.xxl,
-      ),
-      children: <Widget>[
-        ExplanationLine(ScreenExplanation.sectors(strings)),
-        const SizedBox(height: AppSpacing.lg),
-        LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints box) => SizedBox(
-            height: TrackPartsMap.heightFor(
-              line,
-              box.maxWidth,
-              least: 230,
-              most: 360,
-            ),
-            child: TrackPartsMap(
-              line: line,
-              parts: sectorParts(strings, lost),
-              semanticLabel: strings.turnsMap,
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        for (final (int i, BestSector s) in ranked.indexed) ...<Widget>[
-          if (i > 0) Divider(height: 1, color: palette.hairline),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    strings.analysisSector(s.number),
-                    style: context.typography.bodyLarge?.copyWith(
-                      color: palette.ink,
-                    ),
-                  ),
-                ),
-                Text(
-                  shown(s),
-                  style: AppTypography.numeric(
-                    size: 17,
-                    color: isWorst(s) ? palette.danger : palette.ink,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-        const SizedBox(height: AppSpacing.md),
-        Text(strings.turnsPhoneGps, style: context.typography.bodySmall),
-      ],
-    );
-  }
 }

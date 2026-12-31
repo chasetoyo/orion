@@ -8,7 +8,6 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../application/driving_line.dart';
 import '../../application/lap_trace_providers.dart';
-import '../../application/session_time_lost.dart';
 import '../../application/session_turns.dart';
 import '../widgets/track_parts_map.dart';
 import 'summary_card.dart';
@@ -17,14 +16,10 @@ import 'summary_routes.dart';
 
 /// The three turns that usually cost the most, picked out on the track.
 ///
-/// Sectors instead on phone GPS, as on the screen behind it: a fix a second is
-/// too rough for one turn. Nothing at all without a driving line.
-class CostliestTurnsCard extends ConsumerWidget {
-  const CostliestTurnsCard({
-    required this.sessionId,
-    this.cleanLaps,
-    super.key,
-  });
+/// Nothing at all without a driving line, or on phone GPS. Time lost has the
+/// sectors, which are long enough for a phone to time.
+class TurnsCard extends ConsumerWidget {
+  const TurnsCard({required this.sessionId, this.cleanLaps, super.key});
 
   final String sessionId;
 
@@ -52,27 +47,8 @@ class CostliestTurnsCard extends ConsumerWidget {
           : const SizedBox.shrink();
     }
 
-    if (turns.isCoarse) {
-      final SessionTimeLost? lost = ref
-          .watch(sessionTimeLostProvider(sessionId))
-          .valueOrNull;
-      if (lost == null ||
-          lost.sectors.any((BestSector s) => s.startM == null)) {
-        return const SizedBox.shrink();
-      }
-      return SummaryCard.next(
-        title: strings.summaryCostliestSectors,
-        route: () => SummaryRoutes.turns(sessionId),
-        child: _Map(
-          line: turns.line,
-          child: TrackPartsMap(
-            line: turns.line,
-            parts: sectorParts(strings, lost),
-            semanticLabel: strings.turnsMap,
-          ),
-        ),
-      );
-    }
+    // A fix a second is too rough to say what one turn cost.
+    if (turns.isCoarse) return const SizedBox.shrink();
 
     // A turn that costs nothing as shown is not a costly one.
     final List<TurnLoss> costly = <TurnLoss>[
@@ -81,7 +57,7 @@ class CostliestTurnsCard extends ConsumerWidget {
     ];
     if (costly.isEmpty) return const SizedBox.shrink();
     return SummaryCard.next(
-      title: strings.summaryCostliestTurns,
+      title: strings.turnsTitle,
       route: () => SummaryRoutes.turns(sessionId),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -136,8 +112,8 @@ class _Map extends StatelessWidget {
   }
 }
 
-/// The card at its finished height. Untitled, because whether it is about turns
-/// or sectors depends on the recording being read.
+/// The card at its finished height. Untitled, because whether it belongs on the
+/// page depends on the recording being read.
 class _Loading extends StatelessWidget {
   const _Loading({required this.line});
 
