@@ -96,18 +96,6 @@ class DriveLap {
   /// showing, as some imports do not.
   final List<Offset>? loads;
 
-  /// [loads] without the points too close together to see, for drawing the
-  /// whole lap on every frame.
-  late final List<Offset> loadTrace = <Offset>[
-    ...?loads?.fold<List<Offset>>(
-      <Offset>[],
-      (List<Offset> kept, Offset g) =>
-          kept.isEmpty || (g - kept.last).distance >= _seenG
-          ? (kept..add(g))
-          : kept,
-    ),
-  ];
-
   /// The hardest the lap, or its session, pulled.
   late final double peakG = <Offset>[...?loads].fold(
     scales?.peakG ?? 0,
@@ -126,8 +114,6 @@ class DriveLap {
             (double top, double? v) => math.max(top, v ?? 0),
           ),
         );
-
-  static const double _seenG = 0.05;
 
   double metresAt(double seconds) => motion.metresAt(seconds);
 

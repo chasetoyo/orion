@@ -148,7 +148,7 @@ class _Named extends StatelessWidget {
   );
 }
 
-/// One of two compared laps, in the colour it is drawn in everywhere below.
+/// One of two compared laps, with a dot of the colour it is drawn in below.
 class _LapChip extends StatelessWidget {
   const _LapChip({
     required this.name,
@@ -176,29 +176,40 @@ class _LapChip extends StatelessWidget {
         color: context.palette.surfaceRaised,
         borderRadius: const BorderRadius.all(Radius.circular(AppRadii.lg)),
       ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            _Named(
-              name: name,
-              style: context.typography.titleMedium?.copyWith(
-                color: color,
-                height: 1.2,
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: AppSpacing.sm,
+            height: AppSpacing.sm,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  _Named(
+                    name: name,
+                    style: context.typography.titleMedium?.copyWith(
+                      height: 1.2,
+                    ),
+                  ),
+                  Text(
+                    detail,
+                    style: AppTypography.numeric(
+                      size: 13,
+                      color: context.palette.inkMuted,
+                      weight: FontWeight.w400,
+                    ).copyWith(letterSpacing: 0, height: 1.2),
+                  ),
+                ],
               ),
             ),
-            Text(
-              detail,
-              style: AppTypography.numeric(
-                size: 13,
-                color: color,
-                weight: FontWeight.w600,
-              ).copyWith(letterSpacing: 0, height: 1.2),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );

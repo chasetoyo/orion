@@ -1630,14 +1630,20 @@ abstract class AppStrings {
   /// No description provided for @driveBehind.
   ///
   /// In en, this message translates to:
-  /// **'{gap} s, {distance} {unit} behind'**
-  String driveBehind(String gap, int distance, String unit);
+  /// **'{gap} s behind'**
+  String driveBehind(String gap);
 
   /// No description provided for @driveAhead.
   ///
   /// In en, this message translates to:
-  /// **'{gap} s, {distance} {unit} ahead'**
-  String driveAhead(String gap, int distance, String unit);
+  /// **'{gap} s ahead'**
+  String driveAhead(String gap);
+
+  /// No description provided for @driveVersus.
+  ///
+  /// In en, this message translates to:
+  /// **'vs {value}'**
+  String driveVersus(String value);
 
   /// No description provided for @playbackViewLine.
   ///

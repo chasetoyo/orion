@@ -864,13 +864,18 @@ class AppStringsEn extends AppStrings {
   String get driveGMeter => 'G meter';
 
   @override
-  String driveBehind(String gap, int distance, String unit) {
-    return '$gap s, $distance $unit behind';
+  String driveBehind(String gap) {
+    return '$gap s behind';
   }
 
   @override
-  String driveAhead(String gap, int distance, String unit) {
-    return '$gap s, $distance $unit ahead';
+  String driveAhead(String gap) {
+    return '$gap s ahead';
+  }
+
+  @override
+  String driveVersus(String value) {
+    return 'vs $value';
   }
 
   @override

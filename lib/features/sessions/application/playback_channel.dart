@@ -24,8 +24,7 @@ class PlaybackChannel {
     : this(
         id: name,
         label: name,
-        // The name already carries the unit for a standard channel, 'Coolant
-        // Temp (C)', so repeating it in the readout would read as a stutter.
+        // Read off the end of the name when it is there: see [unitFor].
         unit: '',
         isBuiltIn: false,
         decimals: 0,
@@ -109,16 +108,51 @@ class PlaybackChannel {
     ].join(' ');
   }
 
-  /// [title] beside a reading, which brings its own percent sign.
-  String get name => title.replaceAll(RegExp(r'\s*\(%\)'), '');
+  /// [title] beside a reading, which brings its own unit.
+  String get name =>
+      (_namedUnit == null ? title : title.replaceFirst(_unitAtEnd, ''))
+          .replaceAll(RegExp(r'\s*\(%\)'), '');
+
+  /// The unit an engine channel's name ends in, or null when what is in the
+  /// brackets is not one: 'Power (from Torque and RPM)' is all name.
+  String? get _namedUnit => isBuiltIn
+      ? null
+      : _units[_unitAtEnd.firstMatch(title)?.group(1)?.trim().toLowerCase()];
+
+  static final RegExp _unitAtEnd = RegExp(r'\s*\(([^()]*)\)\s*$');
+
+  /// Units loggers put after a name, as they are written beside a reading.
+  static const Map<String, String> _units = <String, String>{
+    '%': '%',
+    'c': '\u00b0C',
+    '\u00b0c': '\u00b0C',
+    '\u2103': '\u00b0C',
+    'f': '\u00b0F',
+    '\u00b0f': '\u00b0F',
+    '\u2109': '\u00b0F',
+    'rpm': 'rpm',
+    'mph': 'mph',
+    'km/h': 'km/h',
+    'kph': 'km/h',
+    'hp': 'hp',
+    'kw': 'kW',
+    'nm': 'Nm',
+    'lb-ft': 'lb-ft',
+    'ft-lb': 'lb-ft',
+    'psi': 'psi',
+    'kpa': 'kPa',
+    'bar': 'bar',
+    'inhg': 'inHg',
+    'v': 'V',
+    'g/s': 'g/s',
+  };
 
   /// The unit [displayValue] returns, for [system].
   String unitFor(UnitSystem system) => switch (id) {
     speedId => system == UnitSystem.metric ? 'km/h' : 'mph',
     altitudeId => system == UnitSystem.imperial ? 'ft' : 'm',
-    // The one engine unit shown twice: a bare 13 does not read as a percentage.
     _ when id.contains('%') => '%',
-    _ => unit,
+    _ => _namedUnit ?? unit,
   };
 
   /// This channel's id on the trace endpoint.
