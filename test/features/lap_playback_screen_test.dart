@@ -890,18 +890,13 @@ void main() {
         tester.widget<LapShapeView>(find.byType(LapShapeView)).zoom;
 
     Future<void> tapSecondTurn(WidgetTester tester) async {
-      // It is three quarters of the way round, and the car is always in
-      // the middle of the strip.
-      final double at =
-          0.5 +
-          0.74 -
-          tester.widget<RlScrubber>(find.byType(RlScrubber)).progress;
+      // It is three quarters of the way round.
       final Rect strip = tester.getRect(find.byType(LaneTurnStrip));
       await tester.tapAt(
         Offset(
           strip.left +
               LaneGuide.left +
-              (strip.width - LaneGuide.left - LaneGuide.right) * at.clamp(0, 1),
+              (strip.width - LaneGuide.left - LaneGuide.right) * 0.74,
           strip.center.dy,
         ),
       );
@@ -919,8 +914,6 @@ void main() {
       final List<PlaybackChannel> graphs = lanes(tester).channels;
       expect(graphs, hasLength(greaterThan(1)));
 
-      lanes(tester).onScrub(0.4);
-      await tester.pumpAndSettle();
       final double from = progress();
       await tapSecondTurn(tester);
       await tester.pump();
@@ -959,8 +952,6 @@ void main() {
       WidgetTester tester,
     ) async {
       await seedTurns(tester, tab: PlaybackTab.graphs);
-      lanes(tester).onScrub(0.4);
-      await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.play_arrow_rounded));
       await tester.pump();
       await tapSecondTurn(tester);
@@ -1477,54 +1468,53 @@ void main() {
       expect(shown.controller!.position.maxScrollExtent, greaterThan(0));
     });
 
-    testWidgets('a sideways drag pans the graphs, wherever it starts', (
-      WidgetTester tester,
-    ) async {
-      await seedWithObd(tester);
-      await tester.pumpWidget(host());
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      await showGraphs(tester);
-      double progress() =>
-          tester.widget<RlScrubber>(find.byType(RlScrubber)).progress;
+    testWidgets(
+      'the playhead follows a swipe over the whole lap, from anywhere',
+      (WidgetTester tester) async {
+        await seedWithObd(tester);
+        await tester.pumpWidget(host());
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        await showGraphs(tester);
+        double progress() =>
+            tester.widget<RlScrubber>(find.byType(RlScrubber)).progress;
 
-      await tester.tap(find.byIcon(Icons.pause_rounded));
-      await tester.pumpAndSettle();
-      tester.widget<RlScrubber>(find.byType(RlScrubber)).onScrub(0.5);
-      await tester.pumpAndSettle();
-      final ProviderContainer container = ProviderScope.containerOf(
-        tester.element(find.byType(LapPlaybackScreen)),
-      );
-      final List<String> before = container.read(
-        playbackChannelsControllerProvider,
-      );
-      final Rect lanes = tester.getRect(find.byType(PlaybackLanes));
-      final double plot = lanes.width - LaneGuide.left - LaneGuide.right;
-      final Offset middle = Offset(
-        lanes.left + LaneGuide.left + plot / 2,
-        lanes.top + 60,
-      );
-      Future<void> swipe(Offset from, double by) async {
-        // The first of a drag goes on telling it from a tap.
-        await tester.dragFrom(
-          from,
-          Offset(plot * by + kDragSlopDefault * by.sign, 0),
-        );
+        await tester.tap(find.byIcon(Icons.pause_rounded));
         await tester.pumpAndSettle();
-      }
+        tester.widget<RlScrubber>(find.byType(RlScrubber)).onScrub(0.5);
+        await tester.pumpAndSettle();
+        final ProviderContainer container = ProviderScope.containerOf(
+          tester.element(find.byType(LapPlaybackScreen)),
+        );
+        final List<String> before = container.read(
+          playbackChannelsControllerProvider,
+        );
+        final Rect lanes = tester.getRect(find.byType(PlaybackLanes));
+        final double plot = lanes.width - LaneGuide.left - LaneGuide.right;
+        final Offset middle = Offset(
+          lanes.left + LaneGuide.left + plot / 2,
+          lanes.top + 60,
+        );
+        Future<void> swipe(Offset from, double by) async {
+          // The first of a drag goes on telling it from a tap.
+          await tester.dragFrom(
+            from,
+            Offset(plot * by + kDragSlopDefault * by.sign, 0),
+          );
+          await tester.pumpAndSettle();
+        }
 
-      // A tap is not a way to move it.
-      await tester.tapAt(middle + Offset(plot / 4, 0));
-      await tester.pumpAndSettle();
-      expect(progress(), 0.5);
-
-      // From the playhead itself, and from a lane's name.
-      await swipe(middle, -0.2);
-      expect(progress(), closeTo(0.7, 0.01));
-      await swipe(tester.getCenter(find.text('Speed')), 0.3);
-      expect(progress(), closeTo(0.4, 0.01));
-      expect(container.read(playbackChannelsControllerProvider), before);
-    });
+        // From the playhead itself, and from a lane's name.
+        await swipe(middle, 0.2);
+        expect(progress(), closeTo(0.7, 0.01));
+        await swipe(tester.getCenter(find.text('Lat G')), -0.3);
+        expect(progress(), closeTo(0.4, 0.01));
+        await tester.tapAt(middle + Offset(plot / 4, 0));
+        await tester.pumpAndSettle();
+        expect(progress(), closeTo(0.75, 0.01));
+        expect(container.read(playbackChannelsControllerProvider), before);
+      },
+    );
 
     testWidgets('a lap with no engine data still plots speed', (
       WidgetTester tester,
