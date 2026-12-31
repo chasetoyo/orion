@@ -10,22 +10,18 @@ import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/units/geo_point.dart';
 import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_analysis.dart';
 import '../../../../services/database/stored_session.dart';
-import '../../../../widgets/rl_button.dart';
 import '../../../settings/application/units_controller.dart';
 import '../../application/drive_trace.dart';
-import '../drive_replay_screen.dart';
-import '../widgets/drive_route_mark.dart';
 import 'stat_tiles.dart';
 import 'summary_card.dart';
 import 'summary_loading.dart';
 
-/// A free drive under its route: how far, how fast along the way, the way in
-/// to the replay, and the same figure tiles a track session ends with.
+/// A free drive under its route: how fast along the way, and the same figure
+/// tiles a track session ends with.
 ///
 /// No score. With no laps there is nothing to grade.
 class DriveSummary extends ConsumerWidget {
@@ -45,62 +41,41 @@ class DriveSummary extends ConsumerWidget {
         trace != null &&
         trace.channel == TraceChannel.speed &&
         trace.points.length >= 2;
-    final double? lat = summary.maxLatG;
-    final double? long = summary.maxLongG;
-
-    // With no G beside it the tile is as wide as the page, and a route under
-    // the figure would float in the middle of it.
-    final bool alone = lat == null && long == null;
-    final Widget? where = drawable || answer.isFirstLoad
-        ? _TopSpeedRoute(points: drawable ? trace.points : null, aside: alone)
-        : null;
-    final Widget topSpeed = SpeedTile(
-      label: strings.sessionSummaryTopSpeed,
-      mph: summary.topSpeedMph,
-      detail: alone ? null : where,
-      aside: alone ? where : null,
-    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        _Distance(metres: summary.totalDistanceM),
-        const SizedBox(height: AppSpacing.lg),
-        if (drawable || answer.isFirstLoad) ...<Widget>[
+        if (drawable || answer.isFirstLoad)
           _SpeedCard(
             points: drawable ? trace.points : null,
             startedAt: session.startedAt,
           ),
-          const SizedBox(height: StatTile.gap),
-        ],
-        RlButton(
-          label: strings.freeDriveReplay,
-          icon: Icons.play_arrow_rounded,
-          onPressed: () =>
-              Navigator.of(context).push(DriveReplayScreen.route(session.id)),
-        ),
         const OverallHeading(),
         StatTileRow(
-          first: StatTile(
+          first: _DistanceTile(metres: summary.totalDistanceM),
+          second: StatTile(
             label: strings.freeDriveDuration,
             value: switch (summary.durationMs ?? _wallClockMs) {
               final int ms => _duration(ms, strings),
               null => null,
             },
           ),
-          second: SpeedTile(
+        ),
+        const SizedBox(height: StatTile.gap),
+        StatTileRow(
+          first: SpeedTile(
             label: strings.summaryAvgSpeed,
             mph: summary.avgSpeedMph,
           ),
-        ),
-        const SizedBox(height: StatTile.gap),
-        if (alone)
-          topSpeed
-        else
-          StatTileRow(
-            first: topSpeed,
-            second: MaxGTile(sessionId: session.id, summary: summary),
+          second: SpeedTile(
+            label: strings.sessionSummaryTopSpeed,
+            mph: summary.topSpeedMph,
           ),
+        ),
+        if (summary.maxLatG != null || summary.maxLongG != null) ...<Widget>[
+          const SizedBox(height: StatTile.gap),
+          MaxGTile(sessionId: session.id, summary: summary),
+        ],
       ],
     );
   }
@@ -127,15 +102,14 @@ class DriveSummary extends ConsumerWidget {
   }
 }
 
-class _Distance extends ConsumerWidget {
-  const _Distance({required this.metres});
+class _DistanceTile extends ConsumerWidget {
+  const _DistanceTile({required this.metres});
 
   final double? metres;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
     final UnitSystem units = ref.watch(unitsProvider);
     final Distance? distance = metres == null
         ? null
@@ -144,96 +118,18 @@ class _Distance extends ConsumerWidget {
       UnitSystem.imperial => distance?.miles,
       UnitSystem.metric => distance?.kilometres,
     };
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: AlignmentDirectional.centerStart,
-      child: Text.rich(
-        TextSpan(
-          children: <InlineSpan>[
-            TextSpan(
-              text: value == null
-                  ? '—'
-                  : NumberFormat.decimalPatternDigits(
-                      locale: strings.localeName,
-                      decimalDigits: 1,
-                    ).format(value),
-              style: AppTypography.numericIn(
-                context,
-                size: 60,
-                color: palette.ink,
-                weight: FontWeight.w800,
-              ).copyWith(height: 1.1, letterSpacing: -2.4),
-            ),
-            TextSpan(
-              text:
-                  '  ${switch (units) {
-                    UnitSystem.imperial => strings.freeDriveMilesDriven,
-                    UnitSystem.metric => strings.freeDriveKilometresDriven,
-                  }}',
-              style: context.typography.bodyLarge?.copyWith(
-                fontSize: 17,
-                color: palette.inkMuted,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The route again, small, with where the top speed was.
-class _TopSpeedRoute extends StatelessWidget {
-  const _TopSpeedRoute({required this.points, required this.aside});
-
-  static const double _height = 64;
-  static const double _asideWidth = 128;
-
-  /// Beside the figure rather than under it.
-  final bool aside;
-
-  /// Null while the route loads.
-  final List<ApiTracePoint>? points;
-
-  @override
-  Widget build(BuildContext context) {
-    final List<ApiTracePoint>? points = this.points;
-    return Padding(
-      padding: EdgeInsets.only(top: aside ? 0 : AppSpacing.sm),
-      child: Semantics(
-        label: context.strings.summaryTopSpeedMapLabel,
-        image: true,
-        child: LoadingGraph(
-          width: aside ? _asideWidth : double.infinity,
-          height: _height,
-          child: points == null ? null : _SmallRoute(points: points),
-        ),
-      ),
-    );
-  }
-}
-
-class _SmallRoute extends StatelessWidget {
-  const _SmallRoute({required this.points});
-
-  final List<ApiTracePoint> points;
-
-  @override
-  Widget build(BuildContext context) {
-    int fastest = 0;
-    for (int i = 1; i < points.length; i++) {
-      if (points[i].value > points[fastest].value) fastest = i;
-    }
-    final List<double> elapsed = <double>[
-      for (final ApiTracePoint p in points) p.elapsedS,
-    ];
-    return DriveRouteMark(
-      positions: <GeoPoint>[for (final ApiTracePoint p in points) p.position],
-      elapsedS: elapsed,
-      maxGapS: dropoutGapS(elapsed),
-      compact: true,
-      padding: AppSpacing.sm,
-      spotIndex: fastest,
+    return StatTile(
+      label: strings.freeDriveDistance,
+      value: value == null
+          ? null
+          : NumberFormat.decimalPatternDigits(
+              locale: strings.localeName,
+              decimalDigits: 1,
+            ).format(value),
+      unit: switch (units) {
+        UnitSystem.imperial => strings.unitMilesShort,
+        UnitSystem.metric => strings.unitKilometresShort,
+      },
     );
   }
 }

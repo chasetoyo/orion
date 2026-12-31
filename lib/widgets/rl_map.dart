@@ -118,6 +118,7 @@ class RlMap extends StatefulWidget {
     this.controlsInset = EdgeInsets.zero,
     this.onAttributionTap,
     this.extraCredits = const <RlMapCredit>[],
+    this.stackCredits = false,
     this.logo,
     this.overlayBuilder,
     this.showTiles = true,
@@ -166,6 +167,9 @@ class RlMap extends StatefulWidget {
 
   /// Shown after [attribution], for a provider that asks for several links.
   final List<RlMapCredit> extraCredits;
+
+  /// One credit to a line in the corner, instead of as many as fit across.
+  final bool stackCredits;
 
   /// The provider's own mark, for one that asks for it. Bottom left.
   final Widget? logo;
@@ -407,10 +411,8 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
                       children: <Widget>[
                         ?widget.logo,
                         Expanded(
-                          child: Wrap(
-                            alignment: WrapAlignment.end,
-                            spacing: AppSpacing.xxs,
-                            runSpacing: AppSpacing.xxs,
+                          child: _Credits(
+                            stacked: widget.stackCredits,
                             children: <Widget>[
                               _Attribution(
                                 label: widget.attribution,
@@ -836,6 +838,29 @@ class _TileLayer extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The credits against the map's right edge.
+class _Credits extends StatelessWidget {
+  const _Credits({required this.stacked, required this.children});
+
+  final bool stacked;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => stacked
+      ? Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          spacing: AppSpacing.xxs,
+          children: children,
+        )
+      : Wrap(
+          alignment: WrapAlignment.end,
+          spacing: AppSpacing.xxs,
+          runSpacing: AppSpacing.xxs,
+          children: children,
+        );
 }
 
 class _Attribution extends StatelessWidget {
