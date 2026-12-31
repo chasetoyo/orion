@@ -241,8 +241,10 @@ void main() {
       await open(tester, SummaryRoutes.turns(sessionId));
       expect(find.byType(TurnsScreen), findsOneWidget);
       expect(find.text('Turn 4'), findsOneWidget);
-      expect(find.text('46'), findsOneWidget); // usual
-      expect(find.text('52'), findsOneWidget); // quickest
+      expect(find.text('46 mph'), findsOneWidget); // usual
+      expect(find.text('52 mph'), findsOneWidget); // quickest
+      expect(find.textContaining('Your quickest pass '), findsOneWidget);
+      expect(find.textContaining('carried 6 mph more'), findsOneWidget);
       expect(
         tester
             .state<ScrollableState>(find.byType(Scrollable).first)
@@ -264,6 +266,27 @@ void main() {
         tester.widget<RlScrubber>(find.byType(RlScrubber).first).progress,
         greaterThan(0.05),
       );
+    });
+
+    testWidgets('the parts of a turn add up to what it cost', (
+      WidgetTester tester,
+    ) async {
+      await open(tester, SummaryRoutes.turns(sessionId));
+      int hundredths(Text t) =>
+          (double.parse(t.data!.replaceAll('s', '').replaceAll('−', '-')) * 100)
+              .round();
+      for (int turn = 1; turn <= 6; turn++) {
+        await tester.tap(find.bySemanticsLabel(RegExp('^Turn $turn,')));
+        await tester.pumpAndSettle();
+        final List<int> shown = <int>[
+          for (final Text t in tester.widgetList<Text>(
+            find.textContaining(RegExp(r'^[+−]?\d+\.\d\ds$')),
+          ))
+            hundredths(t),
+        ];
+        expect(shown, hasLength(4), reason: 'turn $turn');
+        expect(shown[1] + shown[2] + shown[3], shown[0], reason: 'turn $turn');
+      }
     });
 
     testWidgets('See your line opens both laps at that turn, paused', (

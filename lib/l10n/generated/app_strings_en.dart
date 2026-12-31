@@ -2635,6 +2635,58 @@ class AppStringsEn extends AppStrings {
   String get turnsQuickest => 'Quickest';
 
   @override
+  String get turnsGoingIn => 'Going in';
+
+  @override
+  String get turnsMiddle => 'Middle';
+
+  @override
+  String get turnsComingOut => 'Coming out';
+
+  @override
+  String get turnsSpeedGraph => 'Speed through the turn, usual and quickest';
+
+  @override
+  String turnsQuickestDid(String gain) {
+    return 'Your quickest pass $gain.';
+  }
+
+  @override
+  String turnsQuickestDidBoth(String first, String second) {
+    return 'Your quickest pass $first and $second.';
+  }
+
+  @override
+  String turnsFasterIn(String speed) {
+    return 'came in $speed faster';
+  }
+
+  @override
+  String turnsBrakesLater(String distance) {
+    return 'braked $distance later';
+  }
+
+  @override
+  String turnsBrakesEarlier(String distance) {
+    return 'braked $distance earlier';
+  }
+
+  @override
+  String turnsFasterMiddle(String speed) {
+    return 'carried $speed more through the middle';
+  }
+
+  @override
+  String turnsSoonerOnPower(String distance) {
+    return 'picked up speed $distance sooner';
+  }
+
+  @override
+  String turnsFasterOut(String speed) {
+    return 'left $speed faster';
+  }
+
+  @override
   String get turnsSeeLine => 'See your line';
 
   @override
@@ -3203,5 +3255,5 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get explainTurnsMeans =>
-      'The tallest bar is where you have the most to gain. The speeds below show whether you lose it going in, at the slowest point, or coming out.';
+      'The tallest bar is where you have the most to gain. The graph shows whether you lose it going in, in the middle, or coming out.';
 }

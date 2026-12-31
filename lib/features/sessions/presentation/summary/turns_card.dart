@@ -147,9 +147,7 @@ class _Turn extends StatelessWidget {
     final AppStrings strings = context.strings;
     return _Figures(
       label: strings.turnNumber(turn.number),
-      figure: strings.timeLostSeconds(
-        (turn.lossMs.round() / 1000).toStringAsFixed(2),
-      ),
+      figure: strings.timeLostSeconds(turn.lostLabel),
     );
   }
 }

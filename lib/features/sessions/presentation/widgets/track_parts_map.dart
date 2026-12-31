@@ -58,12 +58,16 @@ class TrackPartsMap extends StatelessWidget {
     required this.line,
     required this.parts,
     required this.semanticLabel,
+    this.compact = false,
     super.key,
   });
 
   final DrivingLine line;
   final List<TrackPart> parts;
   final String semanticLabel;
+
+  /// Finer lines and less room round the track, for a map that only says where.
+  final bool compact;
 
   /// How tall a map [width] wide should be to show [line] at a good size:
   /// [least] for a track that is wide, up to [most] for one that is tall.
@@ -94,6 +98,7 @@ class TrackPartsMap extends StatelessWidget {
         painter: _TrackPartsPainter(
           line: line,
           parts: parts,
+          compact: compact,
           palette: context.palette,
           labelStyle: context.typography.labelSmall!.copyWith(
             fontSize: 13,
@@ -114,6 +119,7 @@ class _TrackPartsPainter extends CustomPainter {
   const _TrackPartsPainter({
     required this.line,
     required this.parts,
+    required this.compact,
     required this.palette,
     required this.labelStyle,
     required this.textScaler,
@@ -122,6 +128,7 @@ class _TrackPartsPainter extends CustomPainter {
 
   final DrivingLine line;
   final List<TrackPart> parts;
+  final bool compact;
   final AppPalette palette;
   final TextStyle labelStyle;
   final TextScaler textScaler;
@@ -130,7 +137,10 @@ class _TrackPartsPainter extends CustomPainter {
   /// Room round the track for its labels.
   static const double _padding = 30;
   static const double _edge = 12;
-  static const double _ring = 13;
+
+  double get _room => compact ? 14 : _padding;
+  double get _ring => compact ? 10 : 13;
+  double get _width => compact ? 3.5 : 5;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -149,12 +159,12 @@ class _TrackPartsPainter extends CustomPainter {
     final List<Offset> track = onScreen(line.points);
     canvas.drawPath(
       Path()..addPolygon(track, line.closed),
-      stroke(palette.dataRest, 5),
+      stroke(palette.dataRest, _width),
     );
     for (final TrackPart part in parts) {
       canvas.drawPath(
         Path()..addPolygon(onScreen(line.slice(part.fromM, part.toM)), false),
-        stroke(palette.danger, 8),
+        stroke(palette.danger, _width * 1.6),
       );
     }
     canvas
@@ -170,6 +180,7 @@ class _TrackPartsPainter extends CustomPainter {
           style: labelStyle.copyWith(
             color: palette.ink,
             fontWeight: FontWeight.w700,
+            fontSize: compact ? 11 : null,
           ),
           text: part.label,
         ),
@@ -195,12 +206,7 @@ class _TrackPartsPainter extends CustomPainter {
 
   /// Beside [place], wherever is clearest of the track and of other
   /// labels.
-  static Rect _spotFor(
-    Offset place,
-    List<Offset> track,
-    List<Rect> taken,
-    Size size,
-  ) {
+  Rect _spotFor(Offset place, List<Offset> track, List<Rect> taken, Size size) {
     final Rect bounds = Offset.zero & size;
     Rect? best;
     double most = double.negativeInfinity;
@@ -239,9 +245,11 @@ class _TrackPartsPainter extends CustomPainter {
   Offset Function(GeoPoint)? _fit(Size size) {
     final Rect track = _flatBounds(line);
     final double scale = math.min(
-      (size.width - _padding * 2) / track.width,
+      (size.width - _room * 2) / track.width,
       // Names go beside a tall track, so it needs less room over and under.
-      (size.height - (track.height > track.width ? _edge : _padding) * 2) /
+      (size.height -
+              (track.height > track.width ? math.min(_edge, _room) : _room) *
+                  2) /
           track.height,
     );
     if (!scale.isFinite || scale <= 0) return null;
@@ -253,6 +261,7 @@ class _TrackPartsPainter extends CustomPainter {
   bool shouldRepaint(_TrackPartsPainter old) =>
       !identical(old.line, line) ||
       !listEquals(old.parts, parts) ||
+      old.compact != compact ||
       old.palette != palette ||
       old.labelStyle != labelStyle ||
       old.textScaler != textScaler;
