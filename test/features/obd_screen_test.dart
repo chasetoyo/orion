@@ -130,7 +130,7 @@ void main() {
 
     expect(find.byType(ObdChannelsScreen), findsOneWidget);
 
-    await tester.tap(find.text('Engine RPM'));
+    await tester.tap(find.text('RPM'));
     await tester.pumpAndSettle();
 
     // Back on the screen behind it, the row has followed the change.
