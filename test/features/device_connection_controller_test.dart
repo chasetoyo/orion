@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
@@ -10,6 +11,7 @@ import 'package:orion/features/devices/application/manual_disconnects.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/bluetooth/bluetooth_service.dart';
+import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/obd/obd_providers.dart';
 import 'package:orion/services/telemetry/paired_gps_device.dart';
 
@@ -304,5 +306,66 @@ void main() {
       container.read(deviceConnectionControllerProvider),
       isNot(contains('RACEBOX-123')),
     );
+  });
+
+  group('an adapter that drops', () {
+    const String adapter = 'AA:BB:CC:DD:EE:FF';
+    late FakeBluetoothService bluetooth;
+    late ProviderContainer container;
+
+    // `forget` on the fake drops the link without the driver's hold.
+    void drop(FakeAsync async) {
+      unawaited(bluetooth.forget(adapter));
+      async.flushMicrotasks();
+    }
+
+    void run(void Function(FakeAsync async) body) => fakeAsync((
+      FakeAsync async,
+    ) {
+      bluetooth = FakeBluetoothService();
+      container = _container(bluetooth: bluetooth, adapter: adapter);
+      async.flushMicrotasks();
+      expect(bluetooth.currentLinkStates[adapter], DeviceLinkState.connected);
+      bluetooth.connectRequests.clear();
+      body(async);
+    });
+
+    test('is reopened without anyone asking', () {
+      run((FakeAsync async) {
+        drop(async);
+        async.elapse(const Duration(seconds: 2));
+
+        expect(bluetooth.currentLinkStates[adapter], DeviceLinkState.connected);
+        expect(bluetooth.connectRequests, hasLength(1));
+      });
+    });
+
+    test('is tried a few times, then left', () {
+      run((FakeAsync async) {
+        bluetooth.connectFailures[adapter] = const BluetoothFailure(
+          BluetoothFailureReason.deviceNotFound,
+        );
+        drop(async);
+        async.elapse(const Duration(hours: 1));
+
+        expect(
+          bluetooth.connectRequests,
+          hasLength(DeviceConnectionController.reopenDelays.length),
+        );
+      });
+    });
+
+    test('is left alone when the driver disconnected it', () {
+      run((FakeAsync async) {
+        unawaited(
+          container
+              .read(deviceConnectionControllerProvider.notifier)
+              .disconnect(adapter),
+        );
+        async.elapse(const Duration(hours: 1));
+
+        expect(bluetooth.connectRequests, isEmpty);
+      });
+    });
   });
 }

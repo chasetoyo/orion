@@ -3367,18 +3367,6 @@ abstract class AppStrings {
   /// **'Save channel'**
   String get obdChannelSave;
 
-  /// No description provided for @obdChannelTest.
-  ///
-  /// In en, this message translates to:
-  /// **'Test'**
-  String get obdChannelTest;
-
-  /// No description provided for @obdChannelTestReading.
-  ///
-  /// In en, this message translates to:
-  /// **'Reading {value}{unit}'**
-  String obdChannelTestReading(String value, String unit);
-
   /// No description provided for @obdChannelInvalidName.
   ///
   /// In en, this message translates to:

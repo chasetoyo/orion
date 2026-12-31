@@ -5,10 +5,8 @@ import '../../../core/result/app_failure.dart';
 import '../../../core/storage/key_value_store.dart';
 import '../../../core/storage/storage_providers.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
-import '../../../services/bluetooth/bluetooth_service.dart';
 import '../../../services/obd/obd_channel.dart';
 import '../../../services/obd/obd_providers.dart';
-import '../../../services/obd/obd_snapshot.dart';
 
 @immutable
 class ObdChannelsState {
@@ -17,8 +15,6 @@ class ObdChannelsState {
     this.catalogue = const <ObdChannel>[],
     this.vehicleGroups = const <ObdChannelGroup>[],
     this.retired = const <String>[],
-    this.testing,
-    this.reading,
     this.failure,
   });
 
@@ -38,12 +34,6 @@ class ObdChannelsState {
   /// the driver can find it, rather than only in a log they will never read.
   final List<String> retired;
 
-  /// The channel a one-shot read is running against, or null.
-  final String? testing;
-
-  /// The value the last test produced, if it produced one.
-  final ({String name, double value})? reading;
-
   final AppFailure? failure;
 
   bool isSelected(ObdChannel channel) =>
@@ -62,11 +52,7 @@ class ObdChannelsState {
     List<ObdChannel>? catalogue,
     List<ObdChannelGroup>? vehicleGroups,
     List<String>? retired,
-    String? testing,
-    ({String name, double value})? reading,
     AppFailure? failure,
-    bool clearTesting = false,
-    bool clearReading = false,
     bool clearFailure = false,
   }) {
     return ObdChannelsState(
@@ -74,8 +60,6 @@ class ObdChannelsState {
       catalogue: catalogue ?? this.catalogue,
       vehicleGroups: vehicleGroups ?? this.vehicleGroups,
       retired: retired ?? this.retired,
-      testing: clearTesting ? null : (testing ?? this.testing),
-      reading: clearReading ? null : (reading ?? this.reading),
       failure: clearFailure ? null : (failure ?? this.failure),
     );
   }
@@ -88,8 +72,6 @@ class ObdChannelsState {
           listEquals(other.catalogue, catalogue) &&
           listEquals(other.vehicleGroups, vehicleGroups) &&
           listEquals(other.retired, retired) &&
-          other.testing == testing &&
-          other.reading == reading &&
           other.failure == failure;
 
   @override
@@ -98,8 +80,6 @@ class ObdChannelsState {
     Object.hashAll(catalogue),
     Object.hashAll(vehicleGroups),
     Object.hashAll(retired),
-    testing,
-    reading,
     failure,
   );
 }
@@ -109,14 +89,6 @@ class ObdChannelsState {
 /// Every change is written straight through to storage. There is no save
 /// button and nothing to lose by leaving the screen: the list is the setting.
 class ObdChannelsController extends AutoDisposeNotifier<ObdChannelsState> {
-  /// How long a one-shot test waits before giving up.
-  ///
-  /// Generous, because it covers a scan, a connect, the adapter's AT init and
-  /// then the query itself — the whole thing a real session does, done once.
-  static const Duration testTimeout = Duration(seconds: 25);
-
-  BluetoothService get _bluetooth => ref.read(bluetoothServiceProvider);
-
   KeyValueStore get _prefs => ref.read(keyValueStoreProvider);
 
   @override
@@ -172,86 +144,6 @@ class ObdChannelsController extends AutoDisposeNotifier<ObdChannelsState> {
       for (final ObdChannel existing in state.selected)
         if (existing.name != channel.name) existing,
     ]);
-  }
-
-  /// Reads [channel] once against the paired adapter.
-  ///
-  /// The whole point is to catch a mistyped PID in the paddock rather than in
-  /// the file opened that evening. Implemented on top of the ordinary reading
-  /// stream rather than a bespoke path, so a test that passes here is proof the
-  /// real session will work: if the car does not implement the PID, the poller
-  /// retires it and the stream ends without a value.
-  Future<void> test(ObdChannel channel) async {
-    final String? adapter = ref.read(pairedObdAdapterProvider);
-    if (adapter == null) {
-      state = state.copyWith(
-        failure: const BluetoothFailure(BluetoothFailureReason.unsupported),
-        clearReading: true,
-      );
-      return;
-    }
-
-    state = state.copyWith(
-      testing: channel.name,
-      clearReading: true,
-      clearFailure: true,
-    );
-
-    try {
-      final ObdSnapshot snapshot = await _bluetooth
-          .obdReadings(adapter, <ObdChannel>[channel])
-          .first
-          .timeout(testTimeout);
-      final double? value = snapshot.values[channel.name];
-      // A test is the freshest fact about a channel, so it revises what the
-      // last session concluded — a car that answers now is not refusing it,
-      // whatever happened on track last weekend.
-      if (value == null) {
-        await _markRetired(channel.name, retired: true);
-        state = state.copyWith(
-          clearTesting: true,
-          failure: const BluetoothFailure(BluetoothFailureReason.wrongDevice),
-        );
-      } else {
-        await _markRetired(channel.name, retired: false);
-        state = state.copyWith(
-          clearTesting: true,
-          reading: (name: channel.name, value: value),
-        );
-      }
-    } catch (error) {
-      debugPrint('Orion: OBD channel test failed: $error');
-      // An AppFailure is the link itself failing, which says nothing about
-      // this channel, so it is reported without being recorded against it.
-      // Anything else is the StateError `first` throws on an empty stream,
-      // which is the same fact as a refusal: the car did not answer.
-      if (error is AppFailure) {
-        state = state.copyWith(clearTesting: true, failure: error);
-        return;
-      }
-      await _markRetired(channel.name, retired: true);
-      state = state.copyWith(
-        clearTesting: true,
-        failure: const BluetoothFailure(BluetoothFailureReason.wrongDevice),
-      );
-    }
-  }
-
-  void clearFeedback() {
-    if (state.reading == null && state.failure == null) return;
-    state = state.copyWith(clearReading: true, clearFailure: true);
-  }
-
-  /// Adds or removes one name from the remembered refusals.
-  Future<void> _markRetired(String name, {required bool retired}) async {
-    final List<String> next = <String>[
-      for (final String existing in state.retired)
-        if (existing != name) existing,
-      if (retired) name,
-    ];
-    if (listEquals(next, state.retired)) return;
-    await rememberRetiredObdChannels(_prefs, next);
-    state = state.copyWith(retired: next);
   }
 
   Future<void> _write(List<ObdChannel> channels) async {

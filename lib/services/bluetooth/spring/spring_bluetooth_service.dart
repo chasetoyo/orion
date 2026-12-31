@@ -129,6 +129,9 @@ class SpringBluetoothService implements BluetoothService {
   /// channel screen, a one-shot test and a session take turns on it.
   final Map<String, _ObdSession> _obdSessions = <String, _ObdSession>{};
 
+  /// When each link opened, for the log line when it drops.
+  final Map<String, DateTime> _linkedAt = <String, DateTime>{};
+
   /// What each device last advertised as. The only thing that tells a RaceBox
   /// Micro from a Mini — see [_reportsCharge].
   final Map<String, String> _advertisedNames = <String, String>{};
@@ -436,6 +439,7 @@ class SpringBluetoothService implements BluetoothService {
       }
     }
     _connections[hardwareId] = connection;
+    _linkedAt[hardwareId] = DateTime.now();
     _setLink(hardwareId, DeviceLinkState.connected);
     _watchLink(hardwareId, connection);
     unawaited(_readDeviceInformation(hardwareId, connection, type));
@@ -836,8 +840,14 @@ class SpringBluetoothService implements BluetoothService {
   ) async* {
     if (channels.isEmpty) return;
 
+    debugPrint(
+      'Orion: OBD poll wanted, app link '
+      '${_links[hardwareId]?.name ?? 'none'}, Bluetooth '
+      '${_connections[hardwareId]?.currentState.name ?? 'none'}',
+    );
     _ObdSession? session;
     PidPoller? poller;
+    int readings = 0;
     try {
       // The standby link, kept rather than replaced.
       //
@@ -875,6 +885,7 @@ class SpringBluetoothService implements BluetoothService {
       final Map<String, double> values = <String, double>{};
       int skippedCount = 0;
       await for (final ObdReading reading in poller.readings()) {
+        readings++;
         values[reading.name] = reading.value.toDouble();
         final List<String> retired = <String>[
           for (final PidDefinition pid in poller.retired) pid.name,
@@ -919,7 +930,8 @@ class SpringBluetoothService implements BluetoothService {
       // The car may be off, or the adapter lost its settings. Not when someone
       // else is polling: then it was only these channels that were refused.
       if (session.polls == 1) session.needsSetup = true;
-    } catch (_) {
+    } catch (error) {
+      debugPrint('Orion: OBD poll failed: $error');
       // A command that was never answered leaves the client waiting for it, so
       // the next poll needs a new one.
       if (session != null) await _closeObdSession(hardwareId, session);
@@ -932,6 +944,10 @@ class SpringBluetoothService implements BluetoothService {
       if (poller != null) {
         poller.stop();
         session?.polls--;
+        debugPrint(
+          'Orion: OBD poll ended after $readings readings, '
+          'last reply ${_ago(session?.transport.lastReply)}',
+        );
       }
     }
   }
@@ -1121,12 +1137,16 @@ class SpringBluetoothService implements BluetoothService {
     bool Function(BleDevice) matches,
   ) {
     final Future<BleDevice?> attempt = _discoveryLock.then((_) async {
+      int heard = 0;
       try {
         await for (final BleDevice device in _backend.scan(
           profile: profile,
           timeout: _scanTimeout,
         )) {
-          if (matches(device)) return device;
+          heard++;
+          if (!matches(device)) continue;
+          debugPrint('Orion: found ${device.name} at ${device.rssi} dBm');
+          return device;
         }
       } on BleException catch (error) {
         debugPrint(
@@ -1134,6 +1154,8 @@ class SpringBluetoothService implements BluetoothService {
         );
         return null;
       }
+      // None at all is the phone's Bluetooth, not the one device.
+      debugPrint('Orion: scan ended, heard $heard other devices');
       return null;
     });
     // Chained regardless of outcome, so one failed discovery cannot wedge
@@ -1339,12 +1361,25 @@ class SpringBluetoothService implements BluetoothService {
 
   /// Follows a link so a mid-drive dropout reaches the card rather than
   /// leaving it showing a connection that died twenty minutes ago.
+  /// Whether an adapter that dropped was in use or sitting idle.
+  static String _obdActivity(_ObdSession? session) => session == null
+      ? ''
+      : ', ${session.polls} OBD polls running, '
+            'last reply ${_ago(session.transport.lastReply)}';
+
+  static String _ago(DateTime? at) =>
+      at == null ? 'never' : '${DateTime.now().difference(at).inSeconds} s ago';
+
   void _watchLink(String hardwareId, BleConnection connection) {
     _linkWatchers[hardwareId] = connection.state.listen((
       BleConnectionState state,
     ) {
       if (state == BleConnectionState.disconnected) {
-        debugPrint('Orion: link $hardwareId dropped');
+        debugPrint(
+          'Orion: link $hardwareId dropped, '
+          'opened ${_ago(_linkedAt[hardwareId])}'
+          '${_obdActivity(_obdSessions[hardwareId])}',
+        );
         _linkWatchers.remove(hardwareId)?.cancel();
         unawaited(_gpsLinks.remove(hardwareId)?.close());
         unawaited(_closeObdSession(hardwareId));
@@ -1696,6 +1731,9 @@ class _ElmTransport extends BleElm327Transport {
 
   Completer<void>? _prompt;
 
+  /// When the adapter last sent anything.
+  DateTime? lastReply;
+
   /// Covers the setup and the first few rounds of polling, which is where a
   /// session is won or lost. Polling runs for hours after that.
   static const int _maxLines = 60;
@@ -1708,6 +1746,7 @@ class _ElmTransport extends BleElm327Transport {
   @override
   Stream<List<int>> get input => super.input.map((List<int> bytes) {
     _log('<', bytes);
+    lastReply = DateTime.now();
     final Completer<void>? prompt = _prompt;
     if (prompt != null && !prompt.isCompleted && bytes.contains(0x3E)) {
       prompt.complete();
@@ -1723,7 +1762,15 @@ class _ElmTransport extends BleElm327Transport {
     await super.write(bytes);
     // The client awaits this call, so a timeout here ends the poll as a link
     // failure rather than counting against the channel being asked for.
-    await prompt.future.timeout(replyTimeout);
+    await prompt.future.timeout(
+      replyTimeout,
+      onTimeout: () {
+        // Past the logging limit too: this is the command that went missing.
+        _lines = 0;
+        _log('no reply to', bytes);
+        throw TimeoutException('No reply from the adapter', replyTimeout);
+      },
+    );
   }
 
   void _log(String direction, List<int> bytes) {

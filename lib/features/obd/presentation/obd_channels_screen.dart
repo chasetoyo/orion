@@ -9,7 +9,6 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/obd/obd_channel.dart';
 import '../../../services/obd/obd_snapshot.dart';
 import '../../../widgets/rl_app_bar.dart';
-import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_card.dart';
 import '../../../widgets/rl_fab.dart';
 import '../../../widgets/rl_icon_button.dart';
@@ -70,8 +69,7 @@ class ObdChannelsScreen extends ConsumerWidget {
       obdChannelsControllerProvider.notifier,
     );
 
-    // Absent while nothing is connected, which is most of the time — every row
-    // then falls back to offering a one-shot test instead of a live figure.
+    // Absent while nothing is connected, which is most of the time.
     final ObdSnapshot? live = ref
         .watch(obdPreviewProvider)
         .whenOrNull(data: (ObdSnapshot snapshot) => snapshot);
@@ -81,14 +79,14 @@ class ObdChannelsScreen extends ConsumerWidget {
     Widget row(ObdChannel channel, {required bool custom}) => _ChannelRow(
       channel: channel,
       isSelected: custom || state.isSelected(channel),
-      isRetired: state.isRetired(channel),
+      isRetired:
+          state.isRetired(channel) ||
+          (live?.retired.contains(channel.name) ?? false),
       isSkipped: live?.skipped.contains(channel.name) ?? false,
-      isTesting: state.testing == channel.name,
       reading: readings[channel.name],
       onToggle: () => custom
           ? controller.removeCustom(channel)
           : controller.toggle(channel),
-      onTest: () => controller.test(channel),
       onEdit: custom ? () => _editCustom(context, ref, channel) : null,
     );
 
@@ -109,16 +107,6 @@ class ObdChannelsScreen extends ConsumerWidget {
               AppSpacing.xxl,
             ),
             children: <Widget>[
-              if (state.reading != null) ...<Widget>[
-                const SizedBox(height: AppSpacing.md),
-                RlNotice(
-                  message: strings.obdChannelTestReading(
-                    state.reading!.value.toStringAsFixed(2),
-                    _unitSuffix(state, state.reading!.name),
-                  ),
-                  tone: RlNoticeTone.success,
-                ),
-              ],
               if (state.failure != null) ...<Widget>[
                 const SizedBox(height: AppSpacing.md),
                 RlNotice(message: state.failure!.describe(strings)),
@@ -162,18 +150,6 @@ class ObdChannelsScreen extends ConsumerWidget {
       ),
     );
   }
-
-  static String _unitSuffix(ObdChannelsState state, String name) {
-    for (final ObdChannel channel in <ObdChannel>[
-      ...state.selected,
-      ...state.catalogue,
-    ]) {
-      if (channel.name == name && channel.unit.isNotEmpty) {
-        return ' ${_ChannelRow.displayUnit(channel.unit)}';
-      }
-    }
-    return '';
-  }
 }
 
 /// A panel of switch rows, ruled between rather than boxed each.
@@ -205,19 +181,16 @@ class _ChannelCard extends StatelessWidget {
 /// One channel: what it is, what it costs, and what it is producing.
 ///
 /// The trailing slot is one thing at a time, in order of how much it tells the
-/// driver — a live figure if the adapter is answering, the car's refusal if it
-/// gave one, and otherwise the offer to go and ask once. A row that showed all
-/// three would be three ways of saying the same thing in a 52pt strip.
+/// driver: a live figure if the adapter is answering, the car's refusal if it
+/// gave one, and otherwise nothing.
 class _ChannelRow extends StatelessWidget {
   const _ChannelRow({
     required this.channel,
     required this.isSelected,
     required this.isRetired,
     required this.isSkipped,
-    required this.isTesting,
     required this.reading,
     required this.onToggle,
-    required this.onTest,
     this.onEdit,
   });
 
@@ -231,13 +204,10 @@ class _ChannelRow extends StatelessWidget {
   /// The adapter reads one channel at a time, so this one is left out.
   final bool isSkipped;
 
-  final bool isTesting;
-
   /// The adapter's latest value for this channel, when one is connected.
   final double? reading;
 
   final VoidCallback onToggle;
-  final VoidCallback onTest;
 
   /// Non-null only for a hand-entered channel — a standard one has nothing
   /// worth editing, and letting its scale be changed would leave the name
@@ -294,15 +264,6 @@ class _ChannelRow extends StatelessWidget {
         strings.obdChannelsRetired,
         style: context.typography.labelSmall?.copyWith(color: palette.danger),
         maxLines: 1,
-      );
-    } else if (isSelected) {
-      trailing = RlButton(
-        label: strings.obdChannelTest,
-        variant: RlButtonVariant.ghost,
-        size: RlButtonSize.compact,
-        expand: false,
-        isBusy: isTesting,
-        onPressed: onTest,
       );
     } else {
       trailing = null;
