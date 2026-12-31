@@ -20,6 +20,11 @@ fi
 (yes || true) | "$tools/sdkmanager" --licenses > /dev/null
 "$tools/sdkmanager" --install emulator platform-tools "$image" > "$work/sdk.log"
 
+# avdmanager follows $XDG_CONFIG_HOME, which GitHub's runners set, and the
+# emulator doesn't. Left to themselves, one can't find what the other made.
+export ANDROID_AVD_HOME=$HOME/.android/avd
+mkdir -p "$ANDROID_AVD_HOME"
+
 echo no | "$tools/avdmanager" create avd --force \
   --name orion-e2e --package "$image" --device pixel_6
 
@@ -30,18 +35,23 @@ echo no | "$tools/avdmanager" create avd --force \
 nohup "$sdk/emulator/emulator" -avd orion-e2e -port 5554 \
   -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none \
   -gpu swiftshader_indirect > "$work/emulator.log" 2>&1 &
+emulator=$!
 
 adb=$sdk/platform-tools/adb
-if ! timeout 300 bash -c "
-  '$adb' -s emulator-5554 wait-for-device
-  until [[ \$('$adb' -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; do
-    sleep 2
-  done
-"; then
-  echo "The emulator did not boot. Its log:" >&2
-  tail -50 "$work/emulator.log" >&2
-  exit 1
-fi
+booted() {
+  [[ $("$adb" -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null |
+    tr -d '\r') == 1 ]]
+}
+deadline=$((SECONDS + 300))
+until booted; do
+  # An emulator that has already given up is not worth five minutes.
+  if ! kill -0 "$emulator" 2>/dev/null || ((SECONDS > deadline)); then
+    echo "The emulator did not boot. Its log:" >&2
+    tail -50 "$work/emulator.log" >&2
+    exit 1
+  fi
+  sleep 2
+done
 
 "$adb" -s emulator-5554 shell settings put global window_animation_scale 0
 "$adb" -s emulator-5554 shell settings put global transition_animation_scale 0

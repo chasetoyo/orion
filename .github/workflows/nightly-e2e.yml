@@ -97,6 +97,19 @@ jobs:
       - name: Run the tests
         run: tool/e2e/run_android.sh "$WORK"
 
+      - name: Show the end of each log
+        if: failure()
+        run: |
+          for log in "$WORK"/*.log; do
+            echo "::group::$(basename "$log")"
+            if [[ $log == */device.log ]]; then
+              grep -E "flutter|AndroidRuntime|FATAL" "$log" | tail -200 || true
+            else
+              tail -100 "$log"
+            fi
+            echo "::endgroup::"
+          done
+
       - name: Keep the screenshots and logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
