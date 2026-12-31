@@ -4837,6 +4837,54 @@ abstract class AppStrings {
   /// **'Version and legal'**
   String get settingsAboutSubtitle;
 
+  /// No description provided for @reportProblemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get reportProblemTitle;
+
+  /// No description provided for @reportProblemSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what went wrong'**
+  String get reportProblemSubtitle;
+
+  /// No description provided for @reportProblemNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What went wrong?'**
+  String get reportProblemNoteLabel;
+
+  /// No description provided for @reportProblemNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What you were doing, and what happened'**
+  String get reportProblemNoteHint;
+
+  /// No description provided for @reportProblemNoteRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what went wrong first.'**
+  String get reportProblemNoteRequired;
+
+  /// No description provided for @reportProblemLogDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Your note goes to us with the app’s log. That holds what the app did recently, data from your car, which can include its VIN, and the places where you crossed a timing line.'**
+  String get reportProblemLogDetail;
+
+  /// No description provided for @reportProblemSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get reportProblemSend;
+
+  /// No description provided for @reportProblemSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks. We have your report.'**
+  String get reportProblemSent;
+
   /// No description provided for @settingsUnitsImperialName.
   ///
   /// In en, this message translates to:

@@ -23,6 +23,8 @@ class RlTextField extends StatefulWidget {
     this.obscurable = false,
     this.enabled = true,
     this.autofocus = false,
+    this.lines = 1,
+    this.maxLength,
     this.onSubmitted,
     this.onChanged,
     super.key,
@@ -44,6 +46,13 @@ class RlTextField extends StatefulWidget {
 
   final bool enabled;
   final bool autofocus;
+
+  /// How many lines tall it is. More than one takes line breaks, and scrolls
+  /// past its height.
+  final int lines;
+
+  /// Typing stops here, in characters.
+  final int? maxLength;
   final ValueChanged<String>? onSubmitted;
   final ValueChanged<String>? onChanged;
 
@@ -105,6 +114,8 @@ class _RlTextFieldState extends State<RlTextField> {
                   focusNode: _focusNode,
                   enabled: widget.enabled,
                   autofocus: widget.autofocus,
+                  minLines: widget.lines,
+                  maxLines: widget.lines,
                   obscureText: widget.obscurable && _obscured,
                   keyboardType: widget.keyboardType,
                   textInputAction: widget.textInputAction,
@@ -116,12 +127,12 @@ class _RlTextFieldState extends State<RlTextField> {
                   cursorWidth: 1.5,
                   cursorRadius: Radius.zero,
                   style: context.typography.bodyLarge,
-                  inputFormatters:
-                      widget.keyboardType == TextInputType.emailAddress
-                      ? <TextInputFormatter>[
-                          FilteringTextInputFormatter.deny(RegExp(r'\s')),
-                        ]
-                      : null,
+                  inputFormatters: <TextInputFormatter>[
+                    if (widget.keyboardType == TextInputType.emailAddress)
+                      FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                    if (widget.maxLength case final int max)
+                      LengthLimitingTextInputFormatter(max),
+                  ],
                   decoration: InputDecoration(
                     isDense: true,
                     border: InputBorder.none,

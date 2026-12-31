@@ -57,6 +57,13 @@ and the account's Firebase id.
   doesn't start on a phone that is offline at launch.
 * No advertising ID.
 
+## Problem reports
+
+Settings > Report a problem sends the driver's note with the whole app log,
+`Orion/…` lines included, to Perseus. It works in every build, and the page says
+what the log holds. Read them with `scripts/problem-reports.sh` in the Perseus
+repo.
+
 ## Readable stack traces
 
 * **Dart:** nothing to do while builds don't use `--obfuscate`.
