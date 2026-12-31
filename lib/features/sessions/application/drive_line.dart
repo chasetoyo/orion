@@ -24,6 +24,7 @@ class DriveLap {
 
   /// Null for a lap that went nowhere. [origin] is shared by two laps that are
   /// to be drawn together. [drivenM] is how far the car had come before it.
+  /// A drive that ends back home does not go round again, so it never [loops].
   static DriveLap? from({
     required LapMotion motion,
     required Map<String, List<double?>> values,
@@ -31,10 +32,11 @@ class DriveLap {
     List<DrivePhase>? phases,
     SessionScales? scales,
     double drivenM = 0,
+    bool loops = true,
   }) {
     if (motion.metres.last <= 0) return null;
     return DriveLap._(
-      line: DriveLine._from(motion, origin, drivenM),
+      line: DriveLine._from(motion, origin, drivenM, loops: loops),
       motion: motion,
       values: values,
       loads: _loadsOf(values),
@@ -160,11 +162,16 @@ class DriveLine {
     this.after,
   });
 
-  factory DriveLine._from(LapMotion motion, GeoPoint origin, double drivenM) {
+  factory DriveLine._from(
+    LapMotion motion,
+    GeoPoint origin,
+    double drivenM, {
+    required bool loops,
+  }) {
     final double lngScale =
         _metresPerDegree * math.cos(origin.latitude * math.pi / 180);
     final double length = motion.metres.last;
-    final int steps = (length / _stepM).ceil().clamp(2, 6000);
+    final int steps = (length / _stepM).ceil().clamp(2, _mostSteps);
     // The road either side of the lap, where it is known, is rounded off with
     // it, so that two laps meet at the line.
     int beside(double knownM) => knownM < _stepM * 2
@@ -181,13 +188,16 @@ class DriveLine {
           ),
     ];
     final bool joins =
+        loops &&
         length > _joinM * 4 &&
         (points[lead] - points[lead + steps]).distance < _joinM;
     // A phone fixes its place once a second, which is a corner every forty
     // metres of a straight. Rounded off by about that spacing, and by no more
     // than it takes, so a hairpin keeps its shape.
     final double spacing = length / (motion.fixCount - 1);
-    final int reach = ((spacing * 0.4).clamp(4, 16) / _stepM).round();
+    final int reach =
+        ((spacing * 0.4).clamp(4, 16) / math.max(_stepM, length / steps))
+            .round();
     List<Offset> smooth = points;
     for (int pass = 0; pass < 3; pass++) {
       smooth = _smoothed(smooth, reach, wrap: joins && lead + tail == 0);
@@ -211,6 +221,9 @@ class DriveLine {
 
   static const double _metresPerDegree = 111195;
   static const double _stepM = 3;
+
+  /// Past 120 km the steps grow longer instead.
+  static const int _mostSteps = 40000;
 
   /// More than the rounding reaches in all its passes.
   static const int _besideSteps = 20;

@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,30 +20,35 @@ import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_failure_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
-import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
-import '../../../widgets/rl_scrubber.dart';
 import '../../settings/application/units_controller.dart';
+import '../application/drive_line.dart';
 import '../application/drive_trace.dart';
 import '../application/lap_analysis.dart';
+import '../application/lap_turns.dart';
 import '../application/playback_channel.dart';
 import '../application/playback_channels_controller.dart';
 import '../application/playback_view_controller.dart';
 import '../application/retry_saved_session.dart';
 import '../application/sessions_providers.dart';
 import 'widgets/drive_route_mark.dart';
+import 'widgets/lane_guide.dart';
+import 'widgets/lap_shape_view.dart';
 import 'widgets/playback_channel_sheet.dart';
 import 'widgets/playback_controls.dart';
+import 'widgets/playback_drive_view.dart';
+import 'widgets/playback_graphs_view.dart';
 import 'widgets/playback_lanes.dart';
+import 'widgets/playback_line_view.dart';
 import 'widgets/session_title.dart';
 
-/// A whole lap-less drive played back: the route with the car on it, and up
-/// to three channel graphs underneath sharing one playhead.
+/// A whole lap-less drive played back, in the lap playback's three views: the
+/// road from behind the car, the map, and the graphs.
 ///
-/// The lap playback's counterpart for a drive that never crossed a line, so
-/// no lap switcher, gap readout or mini-sector strip. It does not auto-play:
-/// a drive is tens of minutes long, not one lap.
-class DriveReplayScreen extends ConsumerStatefulWidget {
+/// A drive never crossed a line, so there is no lap to switch, no turn numbers
+/// and nothing to compare with. The time of day and the distance driven stand
+/// where the lap time does.
+class DriveReplayScreen extends ConsumerWidget {
   const DriveReplayScreen({required this.sessionId, super.key});
 
   static Route<void> route(String sessionId) {
@@ -54,44 +61,15 @@ class DriveReplayScreen extends ConsumerStatefulWidget {
   final String sessionId;
 
   @override
-  ConsumerState<DriveReplayScreen> createState() => _DriveReplayScreenState();
-}
-
-class _DriveReplayScreenState extends ConsumerState<DriveReplayScreen> {
-  /// The trace on screen while a changed selection fetches its own, so adding
-  /// a lane does not blank the replay.
-  DriveTrace? _shown;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final AsyncValue<StoredSession?> sessionAsync = ref.watch(
-      sessionByIdProvider(widget.sessionId),
+    final StoredSession? session = ref
+        .watch(sessionByIdProvider(sessionId))
+        .valueOrNull;
+    final AsyncValue<DriveReplay?> replay = ref.watch(
+      driveReplayProvider(sessionId),
     );
-    final StoredSession? session = sessionAsync.valueOrNull;
-    final List<PlaybackChannel> available = driveChannels(
-      session?.summary?.traceChannels,
-    );
-    final List<String> selectedIds = ref.watch(
-      playbackChannelsControllerProvider,
-    );
-    final String? mapChannelId = ref.watch(playbackMapChannelProvider);
-
-    // Only what is on screen: the lanes, then the map's colour channel.
-    final List<String> traceIds = <String>{
-      for (final PlaybackChannel c in shownChannels(selectedIds, available))
-        c.traceId,
-      for (final PlaybackChannel c in available)
-        if (c.id == mapChannelId) c.traceId,
-    }.take(4).toList();
-
-    final AsyncValue<DriveTrace>? trace = sessionAsync.isLoading
-        ? null
-        : ref.watch(
-            driveTraceProvider(DriveTraceKey(widget.sessionId, traceIds)),
-          );
-    if (trace?.valueOrNull case final DriveTrace value) _shown = value;
-    final DriveTrace? shown = _shown;
+    final DriveReplay? shown = replay.valueOrNull;
 
     return RlScaffold(
       appBar: RlAppBar(
@@ -106,24 +84,25 @@ class _DriveReplayScreenState extends ConsumerState<DriveReplayScreen> {
                 ? null
                 : () => showPlaybackChannelSheet(
                     context: context,
-                    available: available,
-                    forLap: false,
+                    available: shown.available,
+                    hasPace: false,
                   ),
           ),
         ],
       ),
-      body: switch (trace) {
-        _ when shown != null && shown.positions.length >= 2 => _Replay(
-          trace: shown,
-          available: available,
+      body: switch (replay) {
+        _ when shown != null => _Replay(
+          // The playhead belongs to the recording it runs over.
+          key: ObjectKey(shown),
+          replay: shown,
           startedAt: session?.startedAt?.toLocal(),
         ),
-        AsyncValue<DriveTrace>(hasError: true, :final Object? error) =>
+        AsyncValue<DriveReplay?>(hasError: true, :final Object? error) =>
           RlFailureState(
             error: error,
-            onRetry: () => retrySavedSession(ref, widget.sessionId),
+            onRetry: () => retrySavedSession(ref, sessionId),
           ),
-        AsyncData<DriveTrace>() => RlEmptyState(
+        AsyncData<DriveReplay?>() => RlEmptyState(
           icon: Icons.map_outlined,
           title: strings.freeDriveReplayEmptyTitle,
           message: strings.freeDriveReplayEmptyBody,
@@ -134,17 +113,16 @@ class _DriveReplayScreenState extends ConsumerState<DriveReplayScreen> {
   }
 }
 
+/// How much of the drive the graphs show zoomed in on the car.
+const double _closeS = 60;
+
+/// Further out than a lap is followed from, so the streets around it show.
+const double _followZoom = 16;
+
 class _Replay extends ConsumerStatefulWidget {
-  const _Replay({
-    required this.trace,
-    required this.available,
-    required this.startedAt,
-  });
+  const _Replay({required this.replay, required this.startedAt, super.key});
 
-  final DriveTrace trace;
-
-  /// Every channel the drive offers, for resolving the selection.
-  final List<PlaybackChannel> available;
+  final DriveReplay replay;
 
   /// When the drive began, so the playhead reads as a time of day. Null puts
   /// it on the drive's own clock instead.
@@ -155,76 +133,55 @@ class _Replay extends ConsumerStatefulWidget {
 }
 
 class _ReplayState extends ConsumerState<_Replay>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   double _speed = playbackSpeeds.first;
-
-  /// shortcut: zooms the points already fetched, about one every 5 s on a
-  /// three hour drive; refetch the window once the trace endpoint takes a range.
-  double? _windowS = playbackWindows.first;
 
   /// The driver dragged the map off the car. Lasts for this replay only: a
   /// look around is not a change of the saved preference.
   bool _letGo = false;
 
-  late final AnimationController _controller;
-  late double _gapS;
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    // The content, not decoration, so a phone set to remove animations still
+    // plays it at its own pace.
+    animationBehavior: AnimationBehavior.preserve,
+    duration: _realTime,
+  );
 
-  /// Metres driven by each point, for the distance over the scrubber. The
-  /// trace has no distance of its own on a free drive.
-  late List<double> _metres;
+  /// How far the Graphs tab is zoomed in on the car. A drive opens zoomed in:
+  /// whole, it is too dense to read.
+  late final AnimationController _zoom = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 450),
+    value: 1,
+  );
+
+  /// The route's colours, and what they were worked out from.
+  (Object, List<Color>)? _colors;
+
+  DriveReplay get _replay => widget.replay;
+
+  Duration get _realTime =>
+      Duration(microseconds: (_replay.totalS * 1e6).round());
 
   @override
   void initState() {
     super.initState();
-    _derive();
-    _controller = AnimationController(vsync: this, duration: _realTime());
-  }
-
-  /// A refetch for a changed selection is a new downsample with its own
-  /// points, so everything indexed by point is rebuilt. The playhead keeps its
-  /// place as a fraction of the drive.
-  @override
-  void didUpdateWidget(_Replay oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.trace != widget.trace) {
-      _derive();
-      setPlaybackRate(_controller, _realTime(), _speed);
-    }
-  }
-
-  Duration _realTime() {
-    final double total = widget.trace.elapsedS.last;
-    return Duration(milliseconds: total <= 0 ? 1000 : (total * 1000).round());
-  }
-
-  void _derive() {
-    _gapS = dropoutGapS(widget.trace.elapsedS);
-    final List<GeoPoint> positions = widget.trace.positions;
-    final List<double> metres = <double>[0];
-    for (int i = 1; i < positions.length; i++) {
-      final bool gap =
-          widget.trace.elapsedS[i] - widget.trace.elapsedS[i - 1] > _gapS;
-      metres.add(
-        metres.last +
-            (gap ? 0 : haversineBetween(positions[i - 1], positions[i]).metres),
-      );
-    }
-    _metres = metres;
+    _controller.forward();
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _zoom.dispose();
     super.dispose();
   }
 
   void _togglePlayback() {
-    if (_controller.isCompleted) {
-      _controller.forward(from: 0);
-    } else if (_controller.isAnimating) {
+    if (_controller.isAnimating) {
       _controller.stop();
     } else {
-      _controller.forward();
+      _controller.forward(from: _controller.isCompleted ? 0 : null);
     }
     setState(() {});
   }
@@ -234,388 +191,379 @@ class _ReplayState extends ConsumerState<_Replay>
     ref.read(playbackViewProvider.notifier).setFollowing(following: following);
   }
 
-  void _scrubTo(double fraction) {
+  void _zoomIn(bool close) {
+    unawaited(close ? _zoom.forward() : _zoom.reverse());
+    setState(() {});
+  }
+
+  void _scrubGraphs(double fraction) {
     _controller.stop();
     setState(() => _controller.value = fraction.clamp(0.0, 1.0));
   }
 
-  String _clock(double seconds) {
-    final DateTime? start = widget.startedAt;
-    if (start == null) {
-      final Duration d = Duration(milliseconds: (seconds * 1000).round());
-      final String m = d.inMinutes.toString();
-      return '$m:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+  /// One colour for each point of the route.
+  List<Color> _routeColors(
+    AppPalette palette,
+    PlaybackChannel? channel,
+    (double, double)? range,
+  ) {
+    final Object from = (palette, channel);
+    if (_colors case (
+      final Object held,
+      final List<Color> colors,
+    ) when held == from) {
+      return colors;
     }
-    return DateFormatting.clockTimeSeconds(
-      start.add(Duration(milliseconds: (seconds * 1000).round())),
-      context.strings.localeName,
-      use24Hour: MediaQuery.alwaysUse24HourFormatOf(context),
+    final List<int> samples = _replay.route.samples;
+    final List<DrivePhase>? phases = _replay.phases;
+    final List<Color> colors;
+    if (channel != null && range != null) {
+      final List<double?> values = _replay.valuesOf(channel);
+      colors = channelColors(palette, <double?>[
+        for (final int i in samples) values[i],
+      ], range);
+    } else if (phases != null) {
+      colors = <Color>[
+        for (final int i in samples)
+          phaseColor(palette, phases[i], onTiles: false),
+      ];
+    } else {
+      colors = List<Color>.filled(samples.length, palette.accent);
+    }
+    _colors = (from, colors);
+    return colors;
+  }
+
+  String _clock(double seconds) {
+    final Duration into = Duration(milliseconds: (seconds * 1000).round());
+    if (widget.startedAt case final DateTime start) {
+      return DateFormatting.clockTimeSeconds(
+        start.add(into),
+        context.strings.localeName,
+        use24Hour: MediaQuery.alwaysUse24HourFormatOf(context),
+      );
+    }
+    String two(int n) => n.toString().padLeft(2, '0');
+    final String rest =
+        '${two(into.inMinutes % 60)}:${two(into.inSeconds % 60)}';
+    return into.inHours == 0 ? rest : '${into.inHours}:$rest';
+  }
+
+  String _distance(double metres, UnitSystem units) {
+    final AppStrings strings = context.strings;
+    final Distance distance = Distance.fromMetres(metres);
+    final NumberFormat format = NumberFormat.decimalPatternDigits(
+      locale: strings.localeName,
+      decimalDigits: 2,
     );
+    return units == UnitSystem.imperial
+        ? '${format.format(distance.miles)} ${strings.unitMilesShort}'
+        : '${format.format(distance.kilometres)} ${strings.unitKilometresShort}';
   }
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    final DriveTrace trace = widget.trace;
+    final AppPalette palette = context.palette;
+    final DriveReplay replay = _replay;
+    final List<PlaybackChannel> available = replay.available;
     final UnitSystem units = ref.watch(unitsProvider);
-    final List<String> selectedIds = ref.watch(
-      playbackChannelsControllerProvider,
-    );
-    final String? mapChannelId = ref.watch(playbackMapChannelProvider);
-    final PlaybackView view = ref.watch(playbackViewProvider);
-    // Only channels this trace carries: a lane just added has none until its
-    // refetch lands.
-    final List<PlaybackChannel> plotted = <PlaybackChannel>[
-      for (final PlaybackChannel c in widget.available)
-        if (trace.values.containsKey(c.id)) c,
+    final PlaybackTab tab = ref.watch(playbackTabProvider);
+    final bool following = ref.watch(playbackViewProvider).following && !_letGo;
+
+    final List<PlaybackPreset> presets = <PlaybackPreset>[
+      for (final PlaybackPreset preset in PlaybackPreset.all)
+        if (preset.resolve(available).isNotEmpty) preset,
     ];
-    final List<PlaybackChannel> selected = shownChannels(selectedIds, plotted);
-    final PlaybackChannel? overlay = plotted
+    final List<String> chosen = ref.watch(playbackChannelsControllerProvider);
+    final List<PlaybackChannel> selected =
+        !ref.watch(playbackGraphsChosenProvider) && presets.isNotEmpty
+        ? presets.first.resolve(available)
+        : shownChannels(chosen, available);
+    replay.show(selected);
+    final PlaybackChannelsController graphs = ref.read(
+      playbackChannelsControllerProvider.notifier,
+    );
+    final Widget presetBar = PlaybackPresetBar(
+      presets: presets,
+      selected: presets
+          .where(
+            (PlaybackPreset p) =>
+                setEquals(p.resolve(available).toSet(), selected.toSet()),
+          )
+          .firstOrNull,
+      onPreset: (PlaybackPreset preset) => graphs.showPreset(preset, available),
+      onCustom: () => pickPlaybackGraphs(
+        context: context,
+        controller: graphs,
+        shown: selected,
+        offered: available,
+      ),
+    );
+
+    final String? mapChannelId = ref.watch(playbackMapChannelProvider);
+    final PlaybackChannel? mapChannel = available
         .where((PlaybackChannel c) => c.id == mapChannelId)
         .firstOrNull;
-    final double totalS = trace.elapsedS.last;
+    // Held open as the graphs are, so that a parked car's noise is not drawn
+    // as if it ran from one end of the scale to the other.
+    final (double, double)? mapRange = switch (mapChannel) {
+      final PlaybackChannel channel => laneScale(channel, <double?>[
+        replay.rangeOf(channel)?.$1,
+        replay.rangeOf(channel)?.$2,
+      ]),
+      null => null,
+    };
+    final List<Color> colors = _routeColors(palette, mapChannel, mapRange);
+    final Widget legend = PlaybackLegend(
+      lap: null,
+      other: null,
+      showsPhases: mapRange == null && replay.phases != null,
+      onTiles: false,
+      ramp: mapChannel == null || mapRange == null
+          ? null
+          : channelRamp(mapChannel, mapRange, units),
+    );
+    final DriveLap? drive = replay.drive;
+    final List<LapInk> inks = _inksAlong(replay.route, colors);
+    final Map<String, (double, double)> ranges = <String, (double, double)>{
+      for (final PlaybackChannel c in selected) c.id: ?replay.rangeOf(c),
+    };
 
     return AnimatedBuilder(
-      animation: _controller,
+      animation: Listenable.merge(<Listenable>[_controller, _zoom]),
       builder: (BuildContext context, Widget? _) {
-        final AppPalette palette = context.palette;
+        final double totalS = replay.totalS;
         final double liveS = _controller.value * totalS;
-        final (int index, double fraction) = LapAnalysis.bracketFor(
-          trace.elapsedS,
-          liveS,
+        final double atM = replay.motion.metresAt(liveS);
+        final String clock = _clock(liveS);
+        final String driven = _distance(atM, units);
+
+        Widget map({required bool follow, required bool interactive}) => _Map(
+          replay: replay,
+          colors: colors,
+          atM: atM,
+          follow: follow,
+          interactive: interactive,
+          onFollowReleased: () => setState(() => _letGo = true),
         );
-        final double metresNow = _lerp(_metres, index, fraction);
-        final Distance distance = Distance.fromMetres(metresNow);
 
         return PlaybackViewport(
-          builder: (BuildContext context, double height) => Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.md - AppSpacing.xxs,
-              AppSpacing.page,
-              AppSpacing.md,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                // The map takes whatever the lanes leave, so the page never
-                // scrolls and a pan on the map is only ever a pan.
-                Expanded(
-                  child: _Map(
-                    trace: trace,
-                    gapS: _gapS,
-                    overlay: overlay,
+          builder: (BuildContext context, double height) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              PlaybackTabs(
+                selected: tab,
+                routeLabel: strings.playbackTabMap,
+                onSelected: ref.read(playbackTabProvider.notifier).show,
+              ),
+              Expanded(
+                child: switch (tab) {
+                  PlaybackTab.drive when drive == null =>
+                    const SizedBox.shrink(),
+                  PlaybackTab.drive => PlaybackDriveView(
+                    lap: drive!,
+                    seconds: liveS,
+                    phases: replay.phases,
+                    turns: const <LapTurn>[],
+                    turn: null,
+                    gapMs: null,
+                    moment: (
+                      time: clock,
+                      detail: driven,
+                      semanticLabel: widget.startedAt == null
+                          ? strings.freeDriveReplayElapsed
+                          : strings.freeDriveReplayTime,
+                    ),
                     units: units,
-                    index: index,
-                    fraction: fraction,
-                    following: view.following && !_letGo,
-                    onFollowingChanged: _setFollowing,
-                    onFollowReleased: () => setState(() => _letGo = true),
+                    presets: presetBar,
+                    graphs: selected,
+                    inks: inks,
                   ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Row(
-                  children: <Widget>[
-                    RlPressable(
-                      onPressed: _togglePlayback,
-                      semanticLabel: _controller.isAnimating
-                          ? strings.lapPlaybackPause
-                          : strings.lapPlaybackPlay,
-                      highlightRadius: 20,
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: palette.accent,
-                          shape: BoxShape.circle,
-                        ),
-                        child: RlGlyph(
-                          _controller.isAnimating
-                              ? RlGlyphs.pause
-                              : RlGlyphs.play,
-                          size: 14,
-                          color: palette.onAccent,
-                        ),
-                      ),
+                  PlaybackTab.line => PlaybackLineView(
+                    map: map(follow: following, interactive: true),
+                    legend: legend,
+                    clock: _Clock(time: clock, driven: driven),
+                    turn: null,
+                    following: following,
+                    onFollowing: _setFollowing,
+                  ),
+                  PlaybackTab.graphs => PlaybackGraphsView(
+                    map: map(
+                      follow: _zoom.isForwardOrCompleted,
+                      interactive: false,
                     ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        children: <Widget>[
-                          DefaultTextStyle(
-                            style: AppTypography.numeric(
-                              size: 12,
-                              color: palette.inkMuted,
-                              weight: FontWeight.w400,
-                            ).copyWith(letterSpacing: 0),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: <Widget>[
-                                Text(_clock(liveS)),
-                                Text(
-                                  '${NumberFormat.decimalPatternDigits(locale: strings.localeName, decimalDigits: 2).format(units == UnitSystem.imperial ? distance.miles : distance.kilometres)} ${units == UnitSystem.imperial ? strings.unitMilesShort : strings.unitKilometresShort}',
-                                ),
-                              ],
-                            ),
-                          ),
-                          SizedBox(
-                            height: 28,
-                            child: OverflowBox(
-                              maxHeight: 36,
-                              child: RlScrubber(
-                                progress: _controller.value,
-                                onScrubStart: _controller.stop,
-                                onScrub: _scrubTo,
-                                onScrubEnd: () {},
-                                semanticLabel:
-                                    strings.freeDriveReplayTimelineLabel,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    if (selected.isNotEmpty)
-                      PlaybackWindowChip(
-                        windowS: _windowS,
-                        totalS: totalS,
-                        onChanged: (double? windowS) =>
-                            setState(() => _windowS = windowS),
-                      ),
-                    PlaybackSpeedChip(
-                      speed: _speed,
-                      onChanged: (double speed) => setState(() {
-                        _speed = speed;
-                        setPlaybackRate(_controller, _realTime(), speed);
-                      }),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                // Capped so the map keeps most of the height; the lanes shrink
-                // inside it before they scroll.
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: height * 0.4),
-                  child: selected.isEmpty
-                      ? const SizedBox.shrink()
-                      : PlaybackLanes(
-                          channels: selected,
-                          values: trace.values,
-                          elapsedS: trace.elapsedS,
-                          gapS: _gapS,
-                          progress: _controller.value,
-                          index: index,
-                          fraction: fraction,
-                          onScrub: _scrubTo,
-                          windowS: _windowS,
-                        ),
-                ),
-              ],
-            ),
+                    legend: legend,
+                    place: clock,
+                    costMs: null,
+                    following: _zoom.isForwardOrCompleted,
+                    onFollowing: _zoomIn,
+                    presets: presetBar,
+                    laneCount: selected.length,
+                    lanes: _lanes(selected, ranges, liveS),
+                  ),
+                },
+              ),
+              PlaybackTransport(
+                playing: _controller.isAnimating,
+                onToggle: _togglePlayback,
+                progress: _controller.value,
+                onScrubStart: _controller.stop,
+                onScrub: (double value) =>
+                    setState(() => _controller.value = value),
+                onScrubEnd: () {
+                  if (_controller.value < 1) _controller.forward();
+                  setState(() {});
+                },
+                timelineLabel: strings.freeDriveReplayTimelineLabel,
+                speed: _speed,
+                onSpeed: (double speed) => setState(() {
+                  _speed = speed;
+                  setPlaybackRate(_controller, _realTime, speed);
+                }),
+              ),
+            ],
           ),
         );
       },
     );
   }
+
+  PlaybackLanes _lanes(
+    List<PlaybackChannel> selected,
+    Map<String, (double, double)> ranges,
+    double liveS,
+  ) {
+    final double totalS = _replay.totalS;
+    final double zoom = Curves.easeInOutCubic.transform(_zoom.value);
+    // By ratio, so that the zoom runs at an even pace.
+    final double windowS =
+        totalS * math.pow(math.min(1, _closeS / totalS), zoom);
+    const double detailS = _closeS * 1.5;
+    final DriveTrace trace = windowS > detailS
+        ? _replay.whole(selected)
+        : _replay.near(selected, liveS, windowS: detailS);
+    final (int index, double fraction) = LapAnalysis.bracketFor(
+      trace.elapsedS,
+      liveS,
+    );
+    return PlaybackLanes(
+      channels: selected,
+      values: trace.values,
+      elapsedS: trace.elapsedS,
+      gapS: trace.gapS,
+      progress: liveS / totalS,
+      index: index,
+      fraction: fraction,
+      maxPlotHeight: 180,
+      windowS: zoom == 0 ? null : windowS,
+      guide: const LaneGuide(turns: <LaneTurn>[]),
+      ranges: ranges,
+      onScrub: _scrubGraphs,
+    );
+  }
 }
 
-double _lerp(List<double> values, int index, double fraction) {
-  final int next = index + 1 < values.length ? index + 1 : index;
-  return values[index] + (values[next] - values[index]) * fraction;
+/// [colors] of [route] at even steps along it, for the small map.
+List<LapInk> _inksAlong(DriveRoute route, List<Color> colors) {
+  const int steps = 600;
+  return <LapInk>[
+    for (int i = 0; i <= steps; i++)
+      (
+        color:
+            colors[LapAnalysis.bracketFor(
+              route.metres,
+              route.metres.last * i / steps,
+            ).$1],
+        wide: false,
+      ),
+  ];
 }
 
-/// The route with the car on it, painted by the overlay channel, and that
-/// channel's scale along the bottom.
+/// The route on its roads with the car on it.
 class _Map extends StatelessWidget {
   const _Map({
-    required this.trace,
-    required this.gapS,
-    required this.overlay,
-    required this.units,
-    required this.index,
-    required this.fraction,
-    required this.following,
-    required this.onFollowingChanged,
+    required this.replay,
+    required this.colors,
+    required this.atM,
+    required this.follow,
+    required this.interactive,
     required this.onFollowReleased,
   });
 
-  final bool following;
-  final ValueChanged<bool> onFollowingChanged;
-  final VoidCallback onFollowReleased;
-  final DriveTrace trace;
-  final double gapS;
-  final PlaybackChannel? overlay;
-  final UnitSystem units;
-  final int index;
-  final double fraction;
+  final DriveReplay replay;
+  final List<Color> colors;
 
-  /// Further out than a lap is followed from, so the streets around it show.
-  static const double _followZoom = 16;
+  /// How far the car has come.
+  final double atM;
+  final bool follow;
+  final bool interactive;
+  final VoidCallback onFollowReleased;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final List<double?>? values = trace.values[overlay?.id];
-    double peak = 0;
-    for (final double? v in values ?? const <double?>[]) {
-      if (v != null && v.abs() > peak) peak = v.abs();
-    }
-    // As in the lanes: noise from a parked car is not a full-scale reading.
-    if (overlay case final PlaybackChannel channel) {
-      peak = math.max(peak, channel.minSpan(peak));
-    }
-    // Scaled by magnitude from zero, so a braking and a cornering G read on
-    // the same ramp as how hard, not which way.
-    final List<Color>? colors = values == null
-        ? null
-        : <Color>[
-            for (final double? v in values)
-              v == null
-                  ? palette.inkFaint
-                  : Color.lerp(
-                      palette.channelRampCool,
-                      palette.channelRampHot,
-                      peak == 0 ? 0 : v.abs() / peak,
-                    )!,
-          ];
-
-    DriveRoutePainter painter(List<Offset> screen) => DriveRoutePainter(
-      points: screen,
-      fit: false,
-      elapsedS: trace.elapsedS,
-      maxGapS: gapS,
-      padding: 0,
-      halo: palette.surfaceRaised,
-      // Heavier than on a bare card, to stand clear of the roads.
-      line: palette.inkMuted,
-      lineWidth: 4,
-      haloWidth: 7,
-      mark: palette.ink,
-      background: palette.surface,
-      pointColors: colors,
-      carIndex: index,
-      carFraction: fraction,
-      car: palette.accent,
+    final DriveRoute route = replay.route;
+    final (int index, double fraction) = LapAnalysis.bracketFor(
+      route.metres,
+      atM,
     );
-
-    return ClipRRect(
-      borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
-      child: ColoredBox(
-        color: palette.surface,
-        child: Stack(
-          children: <Widget>[
-            Positioned.fill(
-              // Always on the roads: without them a drive is a bare line.
-              child: PlaybackGroundMap(
-                positions: trace.positions,
-                roads: true,
-                followZoom: _followZoom,
-                follow: following
-                    ? GeoPoint.lerp(
-                        trace.positions[index],
-                        trace.positions[index + 1],
-                        fraction,
-                      )
-                    : null,
-                onFollowReleased: onFollowReleased,
-                // The legend sits along the bottom edge.
-                controlsInset: overlay == null
-                    ? EdgeInsets.zero
-                    : const EdgeInsets.only(
-                        bottom: AppSpacing.xxl + AppSpacing.sm,
-                      ),
-                painterFor: painter,
-              ),
-            ),
-            if (overlay case final PlaybackChannel channel)
-              Positioned(
-                left: AppSpacing.sm,
-                right: AppSpacing.sm,
-                bottom: AppSpacing.sm,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: palette.surface.withValues(alpha: 0.9),
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(AppRadii.pill),
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.xs + AppSpacing.xxs,
-                    ),
-                    child: _Legend(channel: channel, peak: peak, units: units),
-                  ),
-                ),
-              ),
-            Positioned(
-              top: AppSpacing.sm,
-              right: AppSpacing.sm,
-              child: PlaybackFollowToggle(
-                following: following,
-                onChanged: onFollowingChanged,
-              ),
-            ),
-          ],
-        ),
+    // Always on the roads: without them a drive is a bare line.
+    return PlaybackGroundMap(
+      positions: route.positions,
+      roads: true,
+      interactive: interactive,
+      followZoom: _followZoom,
+      follow: follow
+          ? GeoPoint.lerp(
+              route.positions[index],
+              route.positions[index + 1],
+              fraction,
+            )
+          : null,
+      onFollowReleased: onFollowReleased,
+      painterFor: (List<Offset> screen) => DriveRoutePainter(
+        points: screen,
+        fit: false,
+        elapsedS: route.elapsedS,
+        maxGapS: route.gapS,
+        padding: 0,
+        halo: palette.surfaceRaised,
+        line: palette.inkMuted,
+        // Heavier than on a bare card, to stand clear of the roads.
+        lineWidth: 4,
+        haloWidth: 7,
+        mark: palette.ink,
+        background: palette.surface,
+        pointColors: colors,
+        carIndex: index,
+        carFraction: fraction,
+        car: palette.accent,
       ),
     );
   }
 }
 
-class _Legend extends StatelessWidget {
-  const _Legend({
-    required this.channel,
-    required this.peak,
-    required this.units,
-  });
+/// The time of day, and how far the drive has come.
+class _Clock extends StatelessWidget {
+  const _Clock({required this.time, required this.driven});
 
-  final PlaybackChannel channel;
-  final UnitSystem units;
-  final double peak;
+  final String time;
+  final String driven;
 
   @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    final TextStyle figure = AppTypography.numeric(
-      size: 11,
-      color: palette.inkMuted,
-      weight: FontWeight.w400,
-    ).copyWith(letterSpacing: 0);
-    return Row(
-      children: <Widget>[
-        Text('0', style: figure),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Container(
-            height: 5,
-            decoration: BoxDecoration(
-              borderRadius: const BorderRadius.all(Radius.circular(3)),
-              gradient: LinearGradient(
-                colors: <Color>[
-                  palette.channelRampCool,
-                  palette.channelRampHot,
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Text(
-          '${channel.displayValue(peak, units).toStringAsFixed(playbackDecimals(channel))} ${channel.unitFor(units)}',
-          style: figure,
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Text(
-          channel.name,
-          style: context.typography.bodySmall?.copyWith(
-            fontSize: 12,
-            color: palette.ink,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: <Widget>[
+      Text(
+        time,
+        style: AppTypography.numeric(size: 17, color: context.palette.ink),
+      ),
+      const SizedBox(width: AppSpacing.md),
+      Text(
+        driven,
+        style: AppTypography.numeric(size: 17, color: context.palette.inkMuted),
+      ),
+    ],
+  );
 }

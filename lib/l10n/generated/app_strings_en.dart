@@ -787,17 +787,6 @@ class AppStringsEn extends AppStrings {
   String get playbackSpeedLabel => 'Playback speed';
 
   @override
-  String playbackWindow(int seconds) {
-    return '${seconds}s';
-  }
-
-  @override
-  String get playbackWindowAll => 'All';
-
-  @override
-  String get playbackWindowLabel => 'Graph zoom';
-
-  @override
   String get compareAction => 'Compare';
 
   @override
@@ -846,7 +835,7 @@ class AppStringsEn extends AppStrings {
   String get driveSceneLabel => 'The road ahead of the car';
 
   @override
-  String get driveTrackMap => 'Track map';
+  String get driveTrackMap => 'Where the car is';
 
   @override
   String get driveSpeedDial => 'Speed';
@@ -950,16 +939,10 @@ class AppStringsEn extends AppStrings {
   String get playbackTabMap => 'Map';
 
   @override
-  String get playbackTabGraph => 'Graph';
-
-  @override
   String get playbackMapColourBy => 'Colour the map by';
 
   @override
   String get playbackGraphsCustom => 'Custom';
-
-  @override
-  String get playbackGraphsCustomHint => 'Choose your own';
 
   @override
   String get playbackGraphsPickEmpty =>
@@ -1000,30 +983,9 @@ class AppStringsEn extends AppStrings {
   String get turnCostEven => 'Even';
 
   @override
-  String get playbackGraphsClear => 'Clear';
-
-  @override
   String playbackMoveChannel(String channel) {
     return 'Hold and drag to reorder $channel';
   }
-
-  @override
-  String get lapPlaybackPresetHandling => 'Handling';
-
-  @override
-  String get lapPlaybackPresetShifting => 'Shifting';
-
-  @override
-  String get lapPlaybackPresetInputs => 'Inputs';
-
-  @override
-  String get lapPlaybackPresetPower => 'Power';
-
-  @override
-  String get lapPlaybackPresetTemperatures => 'Temperatures';
-
-  @override
-  String get lapPlaybackPresetElevation => 'Elevation';
 
   @override
   String get lapPlaybackMapNone => 'Lap time';
@@ -1993,6 +1955,12 @@ class AppStringsEn extends AppStrings {
   String get freeDriveReplayTitle => 'Replay';
 
   @override
+  String get freeDriveReplayTime => 'Time of day';
+
+  @override
+  String get freeDriveReplayElapsed => 'Time into the drive';
+
+  @override
   String get freeDriveReplayTimelineLabel => 'Drive timeline';
 
   @override
@@ -2003,15 +1971,7 @@ class AppStringsEn extends AppStrings {
       'This drive has no recorded position data.';
 
   @override
-  String get freeDriveMapNone => 'Off';
-
-  @override
   String get freeDriveDriven => 'driven';
-
-  @override
-  String freeDriveChannelCount(int count, int max) {
-    return '$count of $max';
-  }
 
   @override
   String freeDriveTimeRange(String start, String end) {

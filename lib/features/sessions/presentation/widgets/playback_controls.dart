@@ -13,7 +13,10 @@ import '../../../../services/maps/map_tile_source.dart';
 import '../../../../widgets/rl_icon_button.dart';
 import '../../../../widgets/rl_map.dart';
 import '../../../../widgets/rl_pressable.dart';
+import '../../../../widgets/rl_scrubber.dart';
+import '../../../../widgets/rl_segmented.dart';
 import '../../../lap_timer/presentation/widgets/road_map.dart';
+import '../../application/playback_view_controller.dart';
 
 /// Playback rates a driver can cycle through. Real time comes first because
 /// replay is read against the clock. Half speed is one tap away, since
@@ -69,51 +72,100 @@ class PlaybackSpeedChip extends StatelessWidget {
       : speed.toString();
 }
 
-/// How much of a recording the graphs show around the playhead, in seconds.
-/// Null is all of it. A drive opens on the first: whole, it is too dense to read.
-const List<double?> playbackWindows = <double?>[60, 30, null];
-
-/// The graphs' zoom, cycled by tapping. Nothing on a recording too
-/// short to zoom.
-class PlaybackWindowChip extends StatelessWidget {
-  const PlaybackWindowChip({
-    required this.windowS,
-    required this.totalS,
-    required this.onChanged,
+/// The three ways to watch a replay. [routeLabel] names the one in the middle:
+/// a lap's line, or the map a drive was on.
+class PlaybackTabs extends StatelessWidget {
+  const PlaybackTabs({
+    required this.selected,
+    required this.routeLabel,
+    required this.onSelected,
     super.key,
   });
 
-  final double? windowS;
-  final double totalS;
-  final ValueChanged<double?> onChanged;
+  final PlaybackTab selected;
+  final String routeLabel;
+  final ValueChanged<PlaybackTab> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    final List<double?> offered = <double?>[
-      for (final double? w in playbackWindows)
-        if (w == null || w < totalS) w,
-    ];
-    if (offered.length < 2) return const SizedBox.shrink();
-    // A window longer than the drive already shows all of it.
-    final int i = offered.contains(windowS)
-        ? offered.indexOf(windowS)
-        : offered.length - 1;
-    final double? shown = offered[i];
     return Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.xs),
-      child: Semantics(
-        label: strings.playbackWindowLabel,
-        child: _TransportChip(
-          label: shown == null
-              ? strings.playbackWindowAll
-              : strings.playbackWindow(shown.toInt()),
-          selected: shown != null,
-          onTap: () => onChanged(offered[(i + 1) % offered.length]),
-        ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.gutter,
+        vertical: AppSpacing.sm,
+      ),
+      child: RlSegmented(
+        semanticLabel: strings.playbackViewLabel,
+        segments: <RlSegment>[
+          RlSegment(label: strings.playbackViewDrive),
+          RlSegment(label: routeLabel),
+          RlSegment(label: strings.playbackViewGraphs),
+        ],
+        selectedIndex: selected.index,
+        onSelected: (int i) => onSelected(PlaybackTab.values[i]),
       ),
     );
   }
+}
+
+/// Play, the timeline and the speed, along the foot of a replay.
+class PlaybackTransport extends StatelessWidget {
+  const PlaybackTransport({
+    required this.playing,
+    required this.onToggle,
+    required this.progress,
+    required this.onScrubStart,
+    required this.onScrub,
+    required this.onScrubEnd,
+    required this.timelineLabel,
+    required this.speed,
+    required this.onSpeed,
+    super.key,
+  });
+
+  final bool playing;
+  final VoidCallback onToggle;
+  final double progress;
+  final VoidCallback onScrubStart;
+  final ValueChanged<double> onScrub;
+  final VoidCallback onScrubEnd;
+  final String timelineLabel;
+  final double speed;
+  final ValueChanged<double> onSpeed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.gutter,
+      vertical: AppSpacing.sm,
+    ),
+    child: Row(
+      children: <Widget>[
+        RlIconButton(
+          icon: Icon(
+            playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+            color: context.palette.ink,
+          ),
+          semanticLabel: playing
+              ? context.strings.lapPlaybackPause
+              : context.strings.lapPlaybackPlay,
+          onPressed: onToggle,
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: RlScrubber(
+            progress: progress,
+            onScrubStart: onScrubStart,
+            onScrub: onScrub,
+            onScrubEnd: onScrubEnd,
+            semanticLabel: timelineLabel,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        PlaybackSpeedChip(speed: speed, onChanged: onSpeed),
+      ],
+    ),
+  );
 }
 
 /// A chip of one size whatever it says, so cycling it never moves the
@@ -282,10 +334,14 @@ class PlaybackGroundMap extends ConsumerWidget {
     this.bounds,
     this.onTap,
     this.roads = false,
+    this.interactive = true,
     super.key,
   });
 
   final bool showTiles;
+
+  /// False on a page that scrolls, which a drag on the map would fight.
+  final bool interactive;
 
   /// The free drive map's roads, instead of what a lap is replayed over.
   final bool roads;
@@ -357,6 +413,7 @@ class PlaybackGroundMap extends ConsumerWidget {
             )
           : null,
       stackCredits: roads,
+      interactive: interactive,
       extraCredits: <RlMapCredit>[
         ...?roadCredits?.others,
         if (tiles.isImagery)

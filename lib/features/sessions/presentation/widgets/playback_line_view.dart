@@ -9,8 +9,10 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../widgets/rl_map.dart';
 import '../../application/ghost_lap.dart';
 import '../../application/lap_turns.dart';
+import '../../application/playback_channel.dart';
 import 'compare_pill.dart';
 import 'playback_controls.dart';
+import 'playback_lanes.dart';
 import 'turn_labels_painter.dart';
 
 /// The line on the track, and the turn being driven under it.
@@ -20,17 +22,19 @@ import 'turn_labels_painter.dart';
 class PlaybackLineView extends StatelessWidget {
   const PlaybackLineView({
     required this.map,
-    required this.mapControl,
     required this.legend,
     required this.clock,
     required this.turn,
     required this.following,
     required this.onFollowing,
+    this.mapControl,
     super.key,
   });
 
   final Widget map;
-  final Widget mapControl;
+
+  /// Beside the button that follows the car, on a map that has another look.
+  final Widget? mapControl;
   final Widget legend;
   final Widget clock;
 
@@ -58,8 +62,10 @@ class PlaybackLineView extends StatelessWidget {
                       following: following,
                       onChanged: onFollowing,
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    mapControl,
+                    if (mapControl case final Widget control) ...<Widget>[
+                      const SizedBox(width: AppSpacing.sm),
+                      control,
+                    ],
                   ],
                 ),
               ),
@@ -104,6 +110,37 @@ Color phaseColor(
 
 /// A channel colouring the map, and its lowest and highest readings.
 typedef ChannelRamp = ({String name, String low, String high});
+
+/// What [channel] ran from and to, in the driver's units.
+ChannelRamp channelRamp(
+  PlaybackChannel channel,
+  (double, double) range,
+  UnitSystem units,
+) => (
+  name: channel.name,
+  low: playbackReading(channel, range.$1, units),
+  high: '${playbackReading(channel, range.$2, units)} ${channel.unitFor(units)}'
+      .trimRight(),
+);
+
+/// One colour for each of [values], by where it falls in [range].
+List<Color> channelColors(
+  AppPalette palette,
+  Iterable<double?> values,
+  (double, double) range,
+) {
+  final (double low, double high) = range;
+  return <Color>[
+    for (final double? v in values)
+      v == null || !v.isFinite || high == low
+          ? palette.inkFaint
+          : Color.lerp(
+              palette.channelRampCool,
+              palette.channelRampHot,
+              (v - low) / (high - low),
+            )!,
+  ];
+}
 
 /// What the colours on the map mean: the two laps, or what the car was doing,
 /// or how far up its range a channel was.

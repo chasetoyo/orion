@@ -35,6 +35,20 @@ class LapMotion {
   factory LapMotion.of(List<StoredSample> samples) =>
       LapMotion.ofRows(LapRows.alone(samples));
 
+  /// A whole drive on the road, which stops at lights and junctions. The
+  /// receiver wanders a little while the car stands still, and followed up
+  /// close that turns the car on the spot, so a stop is held in one place.
+  factory LapMotion.ofDrive(List<StoredSample> samples) {
+    final LapRows rows = LapRows.alone(samples);
+    return LapMotion._of(
+      rows.rows,
+      rows.seconds,
+      rows.from,
+      rows.to,
+      holdsStops: true,
+    );
+  }
+
   /// A lap that may have run on from another, or into one. Its path is then
   /// the same over the line as theirs.
   factory LapMotion.ofRows(LapRows rows) =>
@@ -45,11 +59,12 @@ class LapMotion {
     List<StoredSample> samples,
     List<double> elapsedS,
     int from,
-    int to,
-  ) {
-    List<int> at = _fixesOf(samples);
+    int to, {
+    bool holdsStops = false,
+  }) {
+    List<int> at = _fixesOf(samples, holdsStops: holdsStops);
     // Nothing to run a path through, so the rows are taken as they are.
-    if (at.length < 2) {
+    if (at.length < 2 && !holdsStops) {
       at = <int>[
         for (int i = 0; i < samples.length; i++)
           if (i == 0 || elapsedS[i] > elapsedS[i - 1]) i,
@@ -200,6 +215,9 @@ class LapMotion {
   /// Below this the car may really have been in one place for two fixes.
   static const double _stoppedMph = 3;
 
+  /// How far a stopped car's place may drift and still be the same stop.
+  static const double _wanderM = 5;
+
   static double _coasted(double seconds, double mps) =>
       math.min(seconds, _longestCoastS) * mps;
 
@@ -213,7 +231,10 @@ class LapMotion {
   ///
   /// Not every file flags them, and some flag every row, so a place repeated
   /// at speed counts as the receiver having nothing new to say.
-  static List<int> _fixesOf(List<StoredSample> samples) {
+  static List<int> _fixesOf(
+    List<StoredSample> samples, {
+    required bool holdsStops,
+  }) {
     final bool flagged = samples.any((StoredSample s) => s.gpsUpdate);
     final bool hasSpeed = samples.any(
       (StoredSample s) => s.speedMph >= _stoppedMph,
@@ -230,6 +251,12 @@ class LapMotion {
             s.lng == last.lng &&
             (!hasSpeed || s.speedMph >= _stoppedMph)) {
           heldFirst = heldFirst || at.length == 1;
+          continue;
+        }
+        if (holdsStops &&
+            hasSpeed &&
+            s.speedMph < _stoppedMph &&
+            haversineBetween(last.position, s.position).metres < _wanderM) {
           continue;
         }
       }

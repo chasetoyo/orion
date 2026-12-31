@@ -65,7 +65,6 @@ typedef LaneNeighbour = ({PlaybackLap lap, LapComparison? comparison});
 
 /// The values at a lane's bottom and top, never closer than the channel's
 /// [PlaybackChannel.minSpan]. Null when there is nothing to draw.
-@visibleForTesting
 (double, double)? laneScale(PlaybackChannel channel, List<double?> values) {
   double lo = double.infinity;
   double hi = double.negativeInfinity;
