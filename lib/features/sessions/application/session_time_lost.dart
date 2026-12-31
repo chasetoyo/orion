@@ -131,16 +131,6 @@ class SessionTimeLost {
   int? sectorMs(int lapNumber, BestSector sector) =>
       _times[(lapNumber, sector.index)];
 
-  /// What [sector] usually costs: the middle one of the clean laps' times
-  /// there, less the best.
-  int usualLossMs(BestSector sector) {
-    final double usual = median(<double>[
-      for (final StoredLap lap in laps)
-        if (lap.quality.isClean) ?sectorMs(lap.lapNumber, sector)?.toDouble(),
-    ]);
-    return usual.round() - sector.bestMs;
-  }
-
   /// What a lap lost altogether.
   int lostMs(StoredLap lap) => lap.durationMs! - optimalMs;
 

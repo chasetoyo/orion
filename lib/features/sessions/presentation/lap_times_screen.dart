@@ -39,7 +39,7 @@ class LapTimesScreen extends ConsumerWidget {
     );
 
     return RlScaffold(
-      appBar: RlTitleBar(title: strings.lapTimesTitle),
+      appBar: RlTitleBar(title: strings.summaryLaps),
       body: laps.when(
         skipLoadingOnReload: true,
         loading: () => const SizedBox.shrink(),

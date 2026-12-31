@@ -11,7 +11,6 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_analysis.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_best_mark.dart';
-import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_list_row.dart';
 import '../../application/lap_analysis.dart';
 import 'lap_quality_sheet.dart';
@@ -181,7 +180,6 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
                         ? context.palette.ink
                         : context.palette.inkMuted,
                     marked: lap.id == bestWorst.best?.id,
-                    opens: true,
                   ),
                   named: true,
                   padding: _lapPadding,
@@ -377,7 +375,6 @@ class _LapCell extends StatelessWidget {
     required this.name,
     required this.color,
     this.marked = false,
-    this.opens = false,
   });
 
   final String time;
@@ -386,9 +383,6 @@ class _LapCell extends StatelessWidget {
 
   /// The session's best lap.
   final bool marked;
-
-  /// A lap to tap, rather than the optimal one nobody drove.
-  final bool opens;
 
   @override
   Widget build(BuildContext context) {
@@ -406,26 +400,13 @@ class _LapCell extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.xxs),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text(
-                name,
-                softWrap: false,
-                style: context.typography.labelSmall?.copyWith(
-                  fontSize: 13,
-                  color: context.palette.inkMuted,
-                ),
-              ),
-              if (opens) ...<Widget>[
-                const SizedBox(width: AppSpacing.xxs),
-                RlGlyph(
-                  RlGlyphs.chevronRight,
-                  size: 12,
-                  color: context.palette.inkMuted,
-                ),
-              ],
-            ],
+          Text(
+            name,
+            softWrap: false,
+            style: context.typography.labelSmall?.copyWith(
+              fontSize: 13,
+              color: context.palette.inkMuted,
+            ),
           ),
         ],
       ),

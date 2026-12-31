@@ -2192,12 +2192,6 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get summaryCostliestTurns => 'Costliest turns';
-
-  @override
-  String get summaryCostliestSectors => 'Costliest sectors';
-
-  @override
   String get summaryOverall => 'Overall';
 
   @override
@@ -2573,9 +2567,6 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get lapTimesTitle => 'Lap times';
-
-  @override
   String get lapPlay => 'Play lap';
 
   @override
@@ -2650,14 +2641,11 @@ class AppStringsEn extends AppStrings {
   String get turnsMap => 'Track map';
 
   @override
-  String get turnsPhoneGps => 'Phone GPS, to the nearest tenth';
-
-  @override
   String get turnsEmptyTitle => 'No turns to compare';
 
   @override
   String get turnsEmptyBody =>
-      'This needs a layout with turns and at least three clean laps.';
+      'This needs a layout with turns, at least three clean laps, and a faster GPS than the phone’s.';
 
   @override
   String get lapTimesColumnLap => 'Lap';
@@ -3216,19 +3204,4 @@ class AppStringsEn extends AppStrings {
   @override
   String get explainTurnsMeans =>
       'The tallest bar is where you have the most to gain. The speeds below show whether you lose it going in, at the slowest point, or coming out.';
-
-  @override
-  String get explainSectorsLine => 'What each sector usually costs you.';
-
-  @override
-  String get explainSectorsMeasures =>
-      'The gap between your usual time through a sector and your quickest.';
-
-  @override
-  String get explainSectorsMeasured =>
-      'Each sector is timed on every clean lap. Phone GPS isn’t precise enough to time single turns, so this page shows sectors instead.';
-
-  @override
-  String get explainSectorsMeans =>
-      'The sector in red is where you have the most to gain.';
 }

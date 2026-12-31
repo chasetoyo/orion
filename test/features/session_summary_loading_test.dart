@@ -119,7 +119,7 @@ void main() {
     ];
     await open(tester);
     final Map<String, double> before = tops(tester, held);
-    expect(find.text('Costliest turns'), findsNothing);
+    expect(find.text('Turns'), findsNothing);
 
     // A wait long enough to show the placeholders doesn't move it either.
     await tester.pumpAndSettle();
@@ -132,7 +132,7 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(tops(tester, held), before);
-    expect(find.text('Costliest turns'), findsOneWidget);
+    expect(find.text('Turns'), findsOneWidget);
     expect(find.text('Best lap · Lap 9'), findsOneWidget);
   });
 

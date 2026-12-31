@@ -33,7 +33,6 @@ import 'drive_replay_screen.dart';
 import 'lap_playback_screen.dart';
 import 'share_session_sheet.dart';
 import 'summary/best_lap_row.dart';
-import 'summary/costliest_turns_card.dart';
 import 'summary/drive_summary.dart';
 import 'summary/driver_score_card.dart';
 import 'summary/laps_card.dart';
@@ -42,6 +41,7 @@ import 'summary/stat_tiles.dart';
 import 'summary/summary_header.dart';
 import 'summary/summary_loading.dart';
 import 'summary/time_lost_card.dart';
+import 'summary/turns_card.dart';
 import 'widgets/session_title.dart';
 
 /// A session's scored summary: where it was, how quick, and the way in to the
@@ -299,7 +299,7 @@ class _SummaryBodyState extends ConsumerState<_SummaryBody> {
             child: TimeLostCard(sessionId: session.id, best: best),
           ),
         SettledSize(
-          child: CostliestTurnsCard(
+          child: TurnsCard(
             sessionId: session.id,
             cleanLaps: summary.cleanLapCount,
           ),
