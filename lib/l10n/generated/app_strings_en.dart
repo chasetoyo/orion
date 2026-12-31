@@ -2780,6 +2780,31 @@ class AppStringsEn extends AppStrings {
   String get settingsAboutSubtitle => 'Version and legal';
 
   @override
+  String get reportProblemTitle => 'Report a problem';
+
+  @override
+  String get reportProblemSubtitle => 'Tell us what went wrong';
+
+  @override
+  String get reportProblemNoteLabel => 'What went wrong?';
+
+  @override
+  String get reportProblemNoteHint => 'What you were doing, and what happened';
+
+  @override
+  String get reportProblemNoteRequired => 'Tell us what went wrong first.';
+
+  @override
+  String get reportProblemLogDetail =>
+      'Your note goes to us with the app’s log. That holds what the app did recently, data from your car, which can include its VIN, and the places where you crossed a timing line.';
+
+  @override
+  String get reportProblemSend => 'Send report';
+
+  @override
+  String get reportProblemSent => 'Thanks. We have your report.';
+
+  @override
   String get settingsUnitsImperialName => 'Imperial';
 
   @override
