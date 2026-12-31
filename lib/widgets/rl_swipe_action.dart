@@ -9,8 +9,8 @@ import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
 import 'rl_glyph.dart';
 
-/// A card that slides left under the finger while a solid button in the card's
-/// own shape stretches to fill the space it leaves.
+/// A card that slides left under the finger while a solid button, a touch
+/// slimmer and rounder than the card, stretches to fill the space it leaves.
 ///
 /// Deliberately **not** [Dismissible]. Dismissible's model is "the gesture
 /// removes the row, and `confirmDismiss` may veto it", which puts the row's
@@ -47,7 +47,7 @@ class RlSwipeAction extends StatefulWidget {
   /// card rather than with the row.
   final EdgeInsets cardInsets;
 
-  /// The card's corner radius, which the button shares.
+  /// The card's corner radius, which the button's is taken from.
   final double cardRadius;
 
   final RlGlyphs glyph;
@@ -65,6 +65,12 @@ class _RlSwipeActionState extends State<RlSwipeAction>
   /// [_flingFraction] on.
   static const double _flingVelocity = 700;
   static const double _flingFraction = 0.1;
+
+  /// How much slimmer than the card the button is, above and below, and how
+  /// much rounder. Enough to read as a button beside the card rather than as
+  /// a second card.
+  static const double _trim = AppSpacing.xs + AppSpacing.xxs;
+  static const double _extraRadius = AppRadii.md;
 
   /// How far the card has gone, as a fraction of the row's width.
   ///
@@ -202,13 +208,13 @@ class _RlSwipeActionState extends State<RlSwipeAction>
         children: <Widget>[
           if (buttonWidth > 0)
             Positioned(
-              top: insets.top,
-              bottom: insets.bottom,
+              top: insets.top + _trim,
+              bottom: insets.bottom + _trim,
               right: insets.right,
               width: buttonWidth,
               child: _ActionButton(
                 glyph: widget.glyph,
-                radius: widget.cardRadius,
+                radius: widget.cardRadius + _extraRadius,
                 width: buttonWidth,
                 armed: _armed,
               ),
