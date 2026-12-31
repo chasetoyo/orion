@@ -8,6 +8,7 @@ import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/units/geo_point.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../l10n/generated/app_strings.dart';
@@ -15,7 +16,6 @@ import '../../../services/database/recorded_session.dart';
 import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_glyph.dart';
-import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_progress_bar.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../sessions/application/session_sync_controller.dart';
@@ -25,6 +25,7 @@ import '../../shell/application/upload_scheduler.dart';
 import '../../tracks/application/track_config_names.dart';
 import '../application/recording_upload_controller.dart';
 import '../application/session_recorder.dart';
+import 'widgets/road_map.dart';
 import 'widgets/session_type_display.dart';
 
 /// What the driver sees when a session ends: that it is safe on the phone,
@@ -36,6 +37,7 @@ class SessionSavedScreen extends ConsumerStatefulWidget {
     required this.bestLap,
     required this.lapCount,
     required this.autoEnded,
+    this.driven = const <GeoPoint>[],
     super.key,
   });
 
@@ -45,6 +47,7 @@ class SessionSavedScreen extends ConsumerStatefulWidget {
     required LapTime? bestLap,
     required int lapCount,
     required bool autoEnded,
+    List<GeoPoint> driven = const <GeoPoint>[],
   }) {
     return MaterialPageRoute<void>(
       fullscreenDialog: true,
@@ -54,6 +57,7 @@ class SessionSavedScreen extends ConsumerStatefulWidget {
         bestLap: bestLap,
         lapCount: lapCount,
         autoEnded: autoEnded,
+        driven: driven,
       ),
     );
   }
@@ -68,6 +72,9 @@ class SessionSavedScreen extends ConsumerStatefulWidget {
   /// The recorder ended the session because the car left the track.
   final bool autoEnded;
 
+  /// The way a session without laps went. Empty where there are laps.
+  final List<GeoPoint> driven;
+
   @override
   ConsumerState<SessionSavedScreen> createState() => _SessionSavedScreenState();
 }
@@ -81,6 +88,10 @@ class _SessionSavedScreenState extends ConsumerState<SessionSavedScreen> {
   /// True from the first frame until this screen's own upload attempt is over,
   /// so a recording that is merely queued behind it doesn't read as offline.
   bool _attempting = true;
+
+  /// How much of the screen's height the drive's map gets. Leaves the upload
+  /// in view under it.
+  static const double _mapShare = 0.42;
 
   @override
   void initState() {
@@ -146,26 +157,13 @@ class _SessionSavedScreenState extends ConsumerState<SessionSavedScreen> {
       body: SafeArea(
         child: Column(
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.md,
-                0,
-              ),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: RlIconButton(
-                  icon: const RlGlyph(RlGlyphs.close),
-                  semanticLabel: strings.actionClose,
-                  onPressed: _close,
-                ),
-              ),
-            ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.page,
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.xl,
+                  AppSpacing.page,
+                  0,
                 ),
                 children: <Widget>[
                   _Heading(setup: widget.setup, autoEnded: widget.autoEnded),
@@ -173,7 +171,20 @@ class _SessionSavedScreenState extends ConsumerState<SessionSavedScreen> {
                     const SizedBox(height: AppSpacing.xl),
                     _BestLap(best: best),
                   ],
-                  const SizedBox(height: AppSpacing.lg + AppSpacing.xxs),
+                  if (widget.driven.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: AppSpacing.lg),
+                    SizedBox(
+                      height: MediaQuery.sizeOf(context).height * _mapShare,
+                      child: ClipRRect(
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(AppRadii.xl),
+                        ),
+                        child: RoadMap.finished(route: widget.driven),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ] else
+                    const SizedBox(height: AppSpacing.lg + AppSpacing.xxs),
                   _Figures(
                     lapCount: widget.setup.timesLaps ? widget.lapCount : null,
                     total: recording?.duration,

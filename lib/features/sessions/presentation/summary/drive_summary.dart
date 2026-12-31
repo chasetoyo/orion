@@ -48,12 +48,17 @@ class DriveSummary extends ConsumerWidget {
     final double? lat = summary.maxLatG;
     final double? long = summary.maxLongG;
 
+    // With no G beside it the tile is as wide as the page, and a route under
+    // the figure would float in the middle of it.
+    final bool alone = lat == null && long == null;
+    final Widget? where = drawable || answer.isFirstLoad
+        ? _TopSpeedRoute(points: drawable ? trace.points : null, aside: alone)
+        : null;
     final Widget topSpeed = SpeedTile(
       label: strings.sessionSummaryTopSpeed,
       mph: summary.topSpeedMph,
-      detail: drawable || answer.isFirstLoad
-          ? _TopSpeedRoute(points: drawable ? trace.points : null)
-          : null,
+      detail: alone ? null : where,
+      aside: alone ? where : null,
     );
 
     return Column(
@@ -89,7 +94,7 @@ class DriveSummary extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: StatTile.gap),
-        if (lat == null && long == null)
+        if (alone)
           topSpeed
         else
           StatTileRow(
@@ -179,9 +184,13 @@ class _Distance extends ConsumerWidget {
 
 /// The route again, small, with where the top speed was.
 class _TopSpeedRoute extends StatelessWidget {
-  const _TopSpeedRoute({required this.points});
+  const _TopSpeedRoute({required this.points, required this.aside});
 
   static const double _height = 64;
+  static const double _asideWidth = 128;
+
+  /// Beside the figure rather than under it.
+  final bool aside;
 
   /// Null while the route loads.
   final List<ApiTracePoint>? points;
@@ -190,11 +199,12 @@ class _TopSpeedRoute extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<ApiTracePoint>? points = this.points;
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      padding: EdgeInsets.only(top: aside ? 0 : AppSpacing.sm),
       child: Semantics(
         label: context.strings.summaryTopSpeedMapLabel,
         image: true,
         child: LoadingGraph(
+          width: aside ? _asideWidth : double.infinity,
           height: _height,
           child: points == null ? null : _SmallRoute(points: points),
         ),

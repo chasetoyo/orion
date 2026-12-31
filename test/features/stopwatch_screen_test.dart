@@ -25,6 +25,7 @@ import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/services/screen/screen_providers.dart';
+import 'package:orion/widgets/rl_map.dart';
 import 'package:orion/widgets/rl_sheet.dart';
 
 import '../support/fake_map_tile_source.dart';
@@ -873,6 +874,74 @@ void main() {
       final RoadMap map = tester.widget<RoadMap>(find.byType(RoadMap));
       expect(map.isLastKnown, isFalse);
       expect(map.position?.longitude, 0);
+    });
+
+    testWidgets('the map stays on the car until it is dragged, and a button '
+        'goes back', (WidgetTester tester) async {
+      await tester.pumpWidget(_host(fixes, running: freeDrive));
+      await _settle(tester);
+      final DateTime origin = DateTime.now().toUtc();
+      double second = 0;
+      Future<void> driveTo(double lng) async {
+        fixes.add(_fixAt(origin, lng: lng, seconds: second += 10));
+        await _settle(tester);
+      }
+
+      MapCamera camera() {
+        final RlMap map = tester.widget<RlMap>(find.byType(RlMap));
+        final CustomPaint drawn = tester
+            .widgetList<CustomPaint>(
+              find.descendant(
+                of: find.byType(RlMap),
+                matching: find.byType(CustomPaint),
+              ),
+            )
+            .firstWhere(
+              (CustomPaint c) => '${c.painter.runtimeType}' == '_DrivePainter',
+            );
+        expect(map.interactive, isTrue);
+        return (drawn.painter! as dynamic).camera as MapCamera;
+      }
+
+      Offset car(double lng) =>
+          camera().toScreen(GeoPoint(latitude: 0, longitude: lng));
+
+      await driveTo(0);
+      final Offset held = car(0);
+      // In the middle of what the panel leaves, not of the screen.
+      final Size screen = tester.getSize(find.byType(RoadMap));
+      expect(
+        screen.width > screen.height
+            ? held.dx < screen.width / 2
+            : held.dy < screen.height / 2,
+        isTrue,
+      );
+      final double zoom = camera().zoom;
+      await driveTo(0.05);
+      expect((car(0.05) - held).distance, lessThan(1));
+      expect(camera().zoom, closeTo(zoom, 1e-6));
+
+      final Finder back = find.bySemanticsLabel('Back to the car');
+      expect(back, findsNothing);
+      await tester.dragFrom(held, const Offset(-90, 60));
+      await _settle(tester);
+      expect(back, findsOneWidget);
+      final Offset ground = car(0.05);
+      expect((ground - held).distance, greaterThan(50));
+
+      // Driving on doesn't take the map back from the driver.
+      await driveTo(0.06);
+      expect((car(0.05) - ground).distance, lessThan(1));
+
+      await tester.tap(back);
+      await _settle(tester, 30);
+      expect((car(0.06) - held).distance, lessThan(1));
+      expect(back, findsNothing);
+
+      await _stopRecorder(
+        tester,
+        ProviderScope.containerOf(tester.element(find.byType(StopwatchScreen))),
+      );
     });
 
     for (final (ThemeData theme, AppPalette palette)

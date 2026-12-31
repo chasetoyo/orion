@@ -4,11 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/core/units/geo_bounds.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/lap_time.dart';
+import 'package:orion/core/units/measurements.dart';
 import 'package:orion/features/lap_timer/application/recording_upload_controller.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/features/lap_timer/presentation/session_saved_screen.dart';
+import 'package:orion/features/lap_timer/presentation/widgets/road_map.dart';
 import 'package:orion/features/shell/application/upload_scheduler.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
@@ -18,10 +21,13 @@ import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/database/stored_track.dart';
+import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/widgets/rl_activity_dots.dart';
 import 'package:orion/widgets/rl_button.dart';
+import 'package:orion/widgets/rl_map.dart';
 import 'package:orion/widgets/rl_progress_bar.dart';
 
+import '../support/fake_map_tile_source.dart';
 import '../support/fake_recording_store.dart';
 import '../support/fake_session_store.dart';
 import '../support/fake_track_store.dart';
@@ -85,6 +91,7 @@ void main() {
     LapTimerSetup setup = _circuit,
     LapTime? bestLap = const LapTime.fromMilliseconds(101470),
     bool autoEnded = false,
+    List<GeoPoint> driven = const <GeoPoint>[],
     List<StoredSession> synced = const <StoredSession>[],
   }) async {
     // Made here rather than in setUp, so it completes in the test's own zone.
@@ -108,6 +115,9 @@ void main() {
           trackStoreProvider.overrideWithValue(
             FakeTrackStore(const <StoredTrack>[_track]),
           ),
+          roadMapTileSourceProvider.overrideWith(
+            (Ref ref, Brightness brightness) => FakeMapTileSource(),
+          ),
           uploadSchedulerProvider.overrideWith(
             () => _HeldScheduler(attempt.future),
           ),
@@ -122,6 +132,7 @@ void main() {
             bestLap: bestLap,
             lapCount: 14,
             autoEnded: autoEnded,
+            driven: driven,
           ),
         ),
       ),
@@ -289,6 +300,34 @@ void main() {
     expect(find.text('Ended when you left the track.'), findsOneWidget);
   });
 
+  testWidgets('a free drive shows all of itself on the map', (
+    WidgetTester tester,
+  ) async {
+    // Seven miles or so, further than the map shows while driving.
+    const List<GeoPoint> driven = <GeoPoint>[
+      GeoPoint(latitude: 33.70, longitude: -117.80),
+      GeoPoint(latitude: 33.76, longitude: -117.88),
+      GeoPoint(latitude: 33.78, longitude: -117.84),
+    ];
+    await pump(
+      tester,
+      setup: const LapTimerSetup.untimed(sessionType: SessionType.freeDrive),
+      bestLap: null,
+      driven: driven,
+    );
+
+    final RlMap map = tester.widget<RlMap>(find.byType(RlMap));
+    final GeoBounds framed = map.bounds.padded(const Distance.fromMetres(100));
+    expect(driven.every(framed.contains), isTrue);
+    expect(map.interactive, isFalse);
+  });
+
+  testWidgets('Done is the only way out', (WidgetTester tester) async {
+    await pump(tester);
+    expect(find.text('Done'), findsOneWidget);
+    expect(find.bySemanticsLabel('Close'), findsNothing);
+  });
+
   testWidgets('a free drive has no laps to report', (
     WidgetTester tester,
   ) async {
@@ -298,6 +337,7 @@ void main() {
       bestLap: null,
     );
 
+    expect(find.byType(RoadMap), findsNothing);
     expect(find.text('Free drive'), findsOneWidget);
     expect(find.text('Laps'), findsNothing);
     expect(find.text('best lap'), findsNothing);

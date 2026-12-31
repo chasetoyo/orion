@@ -15,17 +15,21 @@ import '../../../widgets/rl_failure_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_notice.dart';
+import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../tracks/application/track_config_names.dart';
 import '../../tracks/presentation/widgets/track_layout_mark.dart';
 import '../application/drive_trace.dart';
+import '../application/lap_analysis.dart';
 import '../application/lap_trace_providers.dart';
 import '../application/saved_session_data.dart';
 import '../application/session_export_controller.dart';
 import '../application/session_listing.dart';
 import '../application/session_removal_controller.dart';
 import '../application/sessions_providers.dart';
+import 'drive_replay_screen.dart';
+import 'lap_playback_screen.dart';
 import 'share_session_sheet.dart';
 import 'summary/best_lap_row.dart';
 import 'summary/costliest_turns_card.dart';
@@ -235,7 +239,7 @@ class _SummaryBodyState extends ConsumerState<_SummaryBody> {
                         RlNotice(message: removal.describe(context.strings)),
                         const SizedBox(height: AppSpacing.md),
                       ],
-                      _Hero(session: session),
+                      _Hero(session: session, awaitingDetail: awaiting),
                       const SizedBox(height: AppSpacing.md),
                       if (summary != null && session.isFreeDrive && awaiting)
                         const SizedBox.shrink()
@@ -344,11 +348,15 @@ class _SummaryBodyState extends ConsumerState<_SummaryBody> {
   }
 }
 
-/// The layout's outline, or a free drive's route.
+/// The layout's outline, or a free drive's route. A tap replays the best lap,
+/// or the drive.
 class _Hero extends ConsumerWidget {
-  const _Hero({required this.session});
+  const _Hero({required this.session, required this.awaitingDetail});
 
   final StoredSession session;
+
+  /// Only the list's figures are here, so the laps aren't asked for yet.
+  final bool awaitingDetail;
 
   static const double _height = 208;
   static const double _driveHeight = 340;
@@ -372,7 +380,7 @@ class _Hero extends ConsumerWidget {
       );
     }
     final double height = short ? _shortHeight : _height;
-    return LayoutBuilder(
+    final Widget outline = LayoutBuilder(
       builder: (BuildContext context, BoxConstraints box) => TrackLayoutMark(
         config: ref.watch(trackConfigsByIdProvider)[session.trackConfigId],
         size: box.maxWidth,
@@ -384,7 +392,49 @@ class _Hero extends ConsumerWidget {
         dotRing: palette.canvas,
       ),
     );
+    final int? lap = awaitingDetail
+        ? null
+        : _lapToReplay(
+            ref.watch(sessionLapsProvider(session.id)).valueOrNull ??
+                const <StoredLap>[],
+          );
+    if (lap == null) return outline;
+    return _ReplayTap(
+      label: context.strings.summaryReplayLap(lap),
+      route: () =>
+          LapPlaybackScreen.route(sessionId: session.id, lapNumber: lap),
+      child: outline,
+    );
   }
+
+  /// The best lap, else the first finished one: a session with no clean lap
+  /// can still be watched.
+  static int? _lapToReplay(List<StoredLap> laps) =>
+      (LapAnalysis.bestAndWorstLap(laps).best ??
+              laps.where((StoredLap l) => l.isRaced).firstOrNull)
+          ?.lapNumber;
+}
+
+/// Opens a replay from the drawing of what it replays.
+class _ReplayTap extends StatelessWidget {
+  const _ReplayTap({
+    required this.label,
+    required this.route,
+    required this.child,
+  });
+
+  final String label;
+  final Route<void> Function() route;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => RlPressable(
+    onPressed: () => Navigator.of(context).push(route()),
+    semanticLabel: label,
+    // A bare drawing, which the shade would put a box around.
+    darkenOnPress: false,
+    child: child,
+  );
 }
 
 /// The drive's route, or nothing while it loads or if it cannot: the figures
@@ -403,7 +453,11 @@ class _DriveRoute extends ConsumerWidget {
     return FadeInLate(
       child: trace == null || trace.points.length < 2
           ? null
-          : SizedBox.expand(child: _RouteMark(trace: trace)),
+          : _ReplayTap(
+              label: context.strings.freeDriveReplay,
+              route: () => DriveReplayScreen.route(sessionId),
+              child: SizedBox.expand(child: _RouteMark(trace: trace)),
+            ),
     );
   }
 }

@@ -307,10 +307,6 @@ class _ReplayState extends ConsumerState<_Replay>
                     units: units,
                     index: index,
                     fraction: fraction,
-                    onMap: view.onMap,
-                    onMapChanged: (bool onMap) => ref
-                        .read(playbackViewProvider.notifier)
-                        .setOnMap(onMap: onMap),
                     following: view.following && !_letGo,
                     onFollowingChanged: _setFollowing,
                     onFollowReleased: () => setState(() => _letGo = true),
@@ -439,15 +435,11 @@ class _Map extends StatelessWidget {
     required this.units,
     required this.index,
     required this.fraction,
-    required this.onMap,
-    required this.onMapChanged,
     required this.following,
     required this.onFollowingChanged,
     required this.onFollowReleased,
   });
 
-  final bool onMap;
-  final ValueChanged<bool> onMapChanged;
   final bool following;
   final ValueChanged<bool> onFollowingChanged;
   final VoidCallback onFollowReleased;
@@ -457,6 +449,9 @@ class _Map extends StatelessWidget {
   final UnitSystem units;
   final int index;
   final double fraction;
+
+  /// Further out than a lap is followed from, so the streets around it show.
+  static const double _followZoom = 16;
 
   @override
   Widget build(BuildContext context) {
@@ -492,9 +487,10 @@ class _Map extends StatelessWidget {
       maxGapS: gapS,
       padding: 0,
       halo: palette.surfaceRaised,
-      line: palette.inkFaint.withValues(alpha: 0.45),
-      lineWidth: 2.5,
-      haloWidth: 4.5,
+      // Heavier than on a bare card, to stand clear of the roads.
+      line: palette.inkMuted,
+      lineWidth: 4,
+      haloWidth: 7,
       mark: palette.ink,
       background: palette.surface,
       pointColors: colors,
@@ -510,11 +506,11 @@ class _Map extends StatelessWidget {
         child: Stack(
           children: <Widget>[
             Positioned.fill(
-              // One map for both looks, so switching the tiles on keeps the
-              // zoom and the place.
+              // Always on the roads: without them a drive is a bare line.
               child: PlaybackGroundMap(
                 positions: trace.positions,
-                showTiles: onMap,
+                roads: true,
+                followZoom: _followZoom,
                 follow: following
                     ? GeoPoint.lerp(
                         trace.positions[index],
@@ -526,29 +522,39 @@ class _Map extends StatelessWidget {
                 // The legend sits along the bottom edge.
                 controlsInset: overlay == null
                     ? EdgeInsets.zero
-                    : const EdgeInsets.only(bottom: AppSpacing.xxl),
+                    : const EdgeInsets.only(
+                        bottom: AppSpacing.xxl + AppSpacing.sm,
+                      ),
                 painterFor: painter,
               ),
             ),
             if (overlay case final PlaybackChannel channel)
               Positioned(
-                left: AppSpacing.md,
-                right: AppSpacing.md,
-                bottom: AppSpacing.md - AppSpacing.xxs,
-                child: _Legend(channel: channel, peak: peak, units: units),
+                left: AppSpacing.sm,
+                right: AppSpacing.sm,
+                bottom: AppSpacing.sm,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: palette.surface.withValues(alpha: 0.9),
+                    borderRadius: const BorderRadius.all(
+                      Radius.circular(AppRadii.pill),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.xs + AppSpacing.xxs,
+                    ),
+                    child: _Legend(channel: channel, peak: peak, units: units),
+                  ),
+                ),
               ),
             Positioned(
               top: AppSpacing.sm,
               right: AppSpacing.sm,
-              child: Row(
-                children: <Widget>[
-                  PlaybackFollowToggle(
-                    following: following,
-                    onChanged: onFollowingChanged,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  PlaybackMapToggle(onMap: onMap, onChanged: onMapChanged),
-                ],
+              child: PlaybackFollowToggle(
+                following: following,
+                onChanged: onFollowingChanged,
               ),
             ),
           ],

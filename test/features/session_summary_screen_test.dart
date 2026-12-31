@@ -12,6 +12,7 @@ import 'package:orion/features/sessions/presentation/session_summary_screen.dart
 import 'package:orion/features/sessions/presentation/summary/driver_score_card.dart';
 import 'package:orion/features/sessions/presentation/summary/summary_header.dart';
 import 'package:orion/features/sessions/presentation/widgets/drive_route_mark.dart';
+import 'package:orion/features/tracks/presentation/widgets/track_layout_mark.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -271,6 +272,67 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(DriveReplayScreen), findsOneWidget);
+  });
+
+  testWidgets('tapping the route opens the replay of the drive', (
+    WidgetTester tester,
+  ) async {
+    store = FakeSessionStore(<StoredSession>[
+      storedSession(
+        id: sessionId,
+        trackName: null,
+        sessionType: SessionType.freeDrive,
+      ),
+    ]);
+    await store.upsertSummary(
+      sessionId,
+      ApiSessionSummary.fromJson(freeDriveSummaryJson()),
+    );
+    await tester.pumpWidget(
+      host(
+        http: ScriptedHttpService(
+          const <Object?>[],
+          routes: <String, Object?>{'/analysis/trace': driveTraceJson()},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DriveRouteMark).first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DriveReplayScreen), findsOneWidget);
+  });
+
+  testWidgets('tapping the outline replays the best lap', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertSummary(sessionId, summary());
+    await store.seedLaps(sessionId, <ApiLap>[
+      for (final (int lap, int ms) in <(int, int)>[
+        (1, 90100),
+        (2, 88412),
+        (3, 89500),
+      ])
+        ApiLap.fromJson(
+          lapJson(
+            lapNumber: lap,
+            id: 'lap-$lap',
+            durationMs: ms,
+            quality: 'clean',
+          ),
+        ),
+    ]);
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TrackLayoutMark).first);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<LapPlaybackScreen>(find.byType(LapPlaybackScreen))
+          .lapNumber,
+      2,
+    );
   });
 
   testWidgets('an unscored session shows the scoring-in-progress state', (

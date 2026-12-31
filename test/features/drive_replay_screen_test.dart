@@ -18,11 +18,13 @@ import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_glyph.dart';
 import 'package:orion/widgets/rl_map.dart';
 import 'package:orion/widgets/rl_scrubber.dart';
 
+import '../support/fake_map_tile_source.dart';
 import '../support/fake_session_store.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
@@ -224,8 +226,10 @@ void main() {
 
   group('DriveReplayScreen', () {
     late FakeSessionStore store;
+    late FakeMapTileSource roads;
 
     setUp(() {
+      roads = FakeMapTileSource();
       store = FakeSessionStore(<StoredSession>[
         storedSession(
           id: sessionId,
@@ -244,6 +248,9 @@ void main() {
               const <Object?>[],
               routes: <String, Object?>{'/samples': trace},
             ),
+          ),
+          roadMapTileSourceProvider.overrideWith(
+            (Ref ref, Brightness brightness) => roads,
           ),
           keyValueStoreProvider.overrideWithValue(
             prefs ?? InMemoryKeyValueStore(),
@@ -281,15 +288,13 @@ void main() {
       );
     });
 
-    testWidgets('the plain route follows the car, and a drag lets go', (
+    testWidgets('the route follows the car, and a drag lets go', (
       WidgetTester tester,
     ) async {
       final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
-      await prefs.setBool(PlaybackViewController.onMapKey, value: false);
       await prefs.setBool(PlaybackViewController.followingKey, value: false);
       await tester.pumpWidget(host(driveColumnsJson(), prefs: prefs));
       await tester.pumpAndSettle();
-      expect(find.byType(Image), findsNothing);
 
       DriveRoutePainter painter() => tester
           .widgetList<CustomPaint>(find.byType(CustomPaint))
@@ -337,16 +342,22 @@ void main() {
       expect(span(), closeTo(zoomed, 0.5));
     });
 
-    testWidgets('the map tiles switch off from a button on the map', (
+    testWidgets('is on the roads, even where laps are replayed without a map', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(host(driveColumnsJson()));
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+      await prefs.setBool(PlaybackViewController.onMapKey, value: false);
+      await tester.pumpWidget(host(driveColumnsJson(), prefs: prefs));
       await tester.pumpAndSettle();
-      bool tiles() => tester.widget<RlMap>(find.byType(RlMap)).showTiles;
-      final bool before = tiles();
-      await tester.tap(find.byType(PlaybackMapToggle));
-      await tester.pumpAndSettle();
-      expect(tiles(), !before);
+
+      expect(find.byType(PlaybackMapToggle), findsNothing);
+      final RlMap map = tester.widget<RlMap>(find.byType(RlMap));
+      expect(map.showTiles, isTrue);
+      expect(map.tiles, roads);
+      // Showing all three is a condition of the map.
+      expect(find.text('OpenFreeMap'), findsOneWidget);
+      expect(find.text('© OpenMapTiles'), findsOneWidget);
+      expect(find.text('© OpenStreetMap'), findsOneWidget);
     });
 
     testWidgets('the graph opens on a minute, pans, and zooms on tap', (
