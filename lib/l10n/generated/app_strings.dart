@@ -4627,6 +4627,78 @@ abstract class AppStrings {
   /// **'Quickest'**
   String get turnsQuickest;
 
+  /// No description provided for @turnsGoingIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Going in'**
+  String get turnsGoingIn;
+
+  /// No description provided for @turnsMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle'**
+  String get turnsMiddle;
+
+  /// No description provided for @turnsComingOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming out'**
+  String get turnsComingOut;
+
+  /// No description provided for @turnsSpeedGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed through the turn, usual and quickest'**
+  String get turnsSpeedGraph;
+
+  /// No description provided for @turnsQuickestDid.
+  ///
+  /// In en, this message translates to:
+  /// **'Your quickest pass {gain}.'**
+  String turnsQuickestDid(String gain);
+
+  /// No description provided for @turnsQuickestDidBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Your quickest pass {first} and {second}.'**
+  String turnsQuickestDidBoth(String first, String second);
+
+  /// No description provided for @turnsFasterIn.
+  ///
+  /// In en, this message translates to:
+  /// **'came in {speed} faster'**
+  String turnsFasterIn(String speed);
+
+  /// No description provided for @turnsBrakesLater.
+  ///
+  /// In en, this message translates to:
+  /// **'braked {distance} later'**
+  String turnsBrakesLater(String distance);
+
+  /// No description provided for @turnsBrakesEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'braked {distance} earlier'**
+  String turnsBrakesEarlier(String distance);
+
+  /// No description provided for @turnsFasterMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'carried {speed} more through the middle'**
+  String turnsFasterMiddle(String speed);
+
+  /// No description provided for @turnsSoonerOnPower.
+  ///
+  /// In en, this message translates to:
+  /// **'picked up speed {distance} sooner'**
+  String turnsSoonerOnPower(String distance);
+
+  /// No description provided for @turnsFasterOut.
+  ///
+  /// In en, this message translates to:
+  /// **'left {speed} faster'**
+  String turnsFasterOut(String speed);
+
   /// No description provided for @turnsSeeLine.
   ///
   /// In en, this message translates to:
@@ -5608,7 +5680,7 @@ abstract class AppStrings {
   /// No description provided for @explainTurnsMeans.
   ///
   /// In en, this message translates to:
-  /// **'The tallest bar is where you have the most to gain. The speeds below show whether you lose it going in, at the slowest point, or coming out.'**
+  /// **'The tallest bar is where you have the most to gain. The graph shows whether you lose it going in, in the middle, or coming out.'**
   String get explainTurnsMeans;
 }
 

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../services/api/models/session_analysis.dart';
 import 'driving_line.dart';
 import 'lap_trace.dart';
+import 'turn_pass.dart';
 
 /// What one turn usually costs, against the quickest pass through it that day.
 @immutable
@@ -14,11 +15,12 @@ class TurnLoss {
     required this.usualLap,
     this.quickest,
     this.usual,
+    this.passes,
   });
 
   final TurnStretch stretch;
 
-  /// The middle one of the clean laps' times here, less the quickest.
+  /// What [usualLap] took here, less what [quickestLap] did.
   final double lossMs;
 
   final int quickestLap;
@@ -31,7 +33,14 @@ class TurnLoss {
   final ApiLapCorner? quickest;
   final ApiLapCorner? usual;
 
+  /// Those two laps side by side. Null when either was not seen throughout.
+  final TurnPasses? passes;
+
   int get number => stretch.number;
+
+  /// Seconds as shown. Rounded once, straight from the time, so it matches the
+  /// parts in [TurnPasses.lost].
+  String get lostLabel => ((lossMs / 10).round() / 100).toStringAsFixed(2);
 }
 
 /// Time lost in every turn across a session.
@@ -82,13 +91,12 @@ class SessionTurns {
       for (final (int, double) t in times) t.$2,
     ]);
     final (int lap, double ms) quickest = times.first;
-    final int usual = times
+    final (int usual, double typicalMs) = times
         .skip(1)
         .reduce(
           ((int, double) a, (int, double) b) =>
               (b.$2 - usualMs).abs() < (a.$2 - usualMs).abs() ? b : a,
-        )
-        .$1;
+        );
     ApiLapCorner? measured(int lap) => corners
         .where(
           (ApiLapCorner c) =>
@@ -97,11 +105,16 @@ class SessionTurns {
         .firstOrNull;
     return TurnLoss(
       stretch: stretch,
-      lossMs: usualMs - quickest.$2,
+      lossMs: typicalMs - quickest.$2,
       quickestLap: quickest.$1,
       usualLap: usual,
       quickest: measured(quickest.$1),
       usual: measured(usual),
+      passes: TurnPasses.of(
+        stretch: stretch,
+        usual: traces[usual]!,
+        quickest: traces[quickest.$1]!,
+      ),
     );
   }
 

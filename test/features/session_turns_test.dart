@@ -4,6 +4,7 @@ import 'package:orion/features/sessions/application/lap_trace.dart';
 import 'package:orion/features/sessions/application/lap_turns.dart';
 import 'package:orion/features/sessions/application/session_time_lost.dart';
 import 'package:orion/features/sessions/application/session_turns.dart';
+import 'package:orion/features/sessions/application/turn_pass.dart';
 import 'package:orion/services/api/models/session_analysis.dart';
 import 'package:orion/services/api/models/session_scoring.dart';
 import 'package:orion/services/database/stored_session.dart';
@@ -121,6 +122,82 @@ void main() {
     expect(
       worst.lossMs,
       closeTo(truth(5, worst.stretch) - truth(4, worst.stretch), 40),
+    );
+  });
+
+  test('a turn is split where the car nears its slowest and leaves it', () {
+    final Map<int, LapTrace> placed = traces();
+    final TurnStretch fourth = line.turns[3];
+    final TurnPasses passes = TurnPasses.of(
+      stretch: fourth,
+      usual: placed[5]!,
+      quickest: placed[4]!,
+    )!;
+    expect(passes.middleFromM, greaterThan(fourth.startM));
+    expect(passes.middleFromM, lessThan(fourth.apexM));
+    expect(passes.middleToM, greaterThan(fourth.apexM));
+    expect(passes.middleToM, lessThan(fourth.endM));
+    // All the speed it gave away was round the slowest point.
+    expect(passes.worst, TurnPart.middle);
+    expect(
+      passes.lost.values.reduce((int a, int b) => a + b),
+      closeTo((truth(5, fourth) - truth(4, fourth)) / 10, 4),
+    );
+  });
+
+  test('a turn with the position lost in it is not split', () {
+    final List<StoredSample> samples = circuit.lap(1);
+    final double gone = circuit.secondsTo(
+      line.turns[2].apexM,
+      const <int, double>{},
+    );
+    samples.removeWhere((StoredSample s) => (s.elapsedS - gone).abs() < 2);
+    expect(
+      TurnPasses.of(
+        stretch: line.turns[2],
+        usual: line.trace(samples)!,
+        quickest: traces()[4]!,
+      ),
+      isNull,
+    );
+  });
+
+  test('both passes brake towards the same point', () {
+    ApiLapCorner corner({required double slowestM, double? brakes}) =>
+        ApiLapCorner(
+          id: 'c',
+          lapId: 'l',
+          sessionId: 'session',
+          cornerIndex: 0,
+          lapNumber: 1,
+          apexDistanceM: slowestM,
+          brakePointM: brakes,
+        );
+    final ApiLapCorner quickest = corner(slowestM: 500, brakes: 90);
+    // Slowest 10 m farther on, but on the brakes in the same place.
+    final ApiLapCorner usual = corner(slowestM: 510, brakes: 100);
+    expect(brakesBeforeM(quickest, quickest: quickest), 90);
+    expect(brakesBeforeM(usual, quickest: quickest), 90);
+    expect(brakesBeforeM(corner(slowestM: 510), quickest: quickest), isNull);
+  });
+
+  test('the sentence is about where the time went, in driving order', () {
+    expect(gainsFor(TurnPart.exit, PassGain.values.toSet()), <PassGain>[
+      PassGain.soonerOnPower,
+      PassGain.fasterOut,
+    ]);
+    expect(
+      gainsFor(TurnPart.entry, <PassGain>{
+        PassGain.fasterMiddle,
+        PassGain.brakesLater,
+        PassGain.fasterOut,
+      }),
+      <PassGain>[PassGain.brakesLater, PassGain.fasterMiddle],
+    );
+    // Braking sooner costs time going in, so it can't be why it was quicker.
+    expect(
+      gainsFor(TurnPart.entry, <PassGain>{PassGain.brakesEarlier}),
+      isEmpty,
     );
   });
 
