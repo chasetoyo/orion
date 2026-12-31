@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../application/drive_line.dart';
 import '../../application/lap_analysis.dart';
+import 'figure_ink.dart';
 
 /// One reading, and the compared lap's at the same moment.
 ///
@@ -98,7 +100,7 @@ class RaceDash extends StatelessWidget {
 ///
 /// Sized by the panel rather than the phone's text size, like the face of a
 /// gauge. All sizes are shares of its height.
-class _Figure extends StatelessWidget {
+class _Figure extends StatefulWidget {
   const _Figure({
     required this.label,
     required this.reading,
@@ -115,75 +117,94 @@ class _Figure extends StatelessWidget {
   final double otherSize;
 
   @override
-  Widget build(BuildContext context) {
+  State<_Figure> createState() => _FigureState();
+}
+
+class _FigureState extends State<_Figure> {
+  late TextStyle _bold;
+  late TextStyle _unit;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     final AppPalette palette = context.palette;
+    _bold = AppTypography.numericIn(
+      context,
+      size: _Line.size,
+      color: palette.ink,
+    ).copyWith(fontWeight: FontWeight.w800, height: 1, letterSpacing: -1);
+    _unit = DefaultTextStyle.of(context).style
+        .merge(context.typography.bodySmall)
+        .copyWith(
+          color: palette.inkMuted,
+          fontSize: _Line.size,
+          fontWeight: FontWeight.w600,
+          height: 1,
+        );
+    for (final TextStyle style in <TextStyle>[_bold, _unit]) {
+      if (!FigureInk.knows(style)) unawaited(_measure(style));
+    }
+  }
+
+  Future<void> _measure(TextStyle style) async {
+    await FigureInk.measure(style);
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final DashReading reading = widget.reading;
     final String? other = reading.other;
-    final TextStyle unit = context.typography.bodySmall!.copyWith(
-      color: palette.inkMuted,
-      fontWeight: FontWeight.w600,
-      height: 1,
+    final double share = other == null ? widget.size : widget.comparedSize;
+    final TextStyle otherStyle = _bold.copyWith(
+      color: context.palette.compareLap,
+    );
+    TextSpan line(String value) => TextSpan(
+      text: value,
+      style: _bold,
+      children: <InlineSpan>[
+        if (other != null)
+          TextSpan(
+            text: ' ${reading.unit}',
+            style: _unit.copyWith(fontSize: _Line.size * 0.14 / share),
+          ),
+      ],
     );
     return Semantics(
       container: true,
-      label: label,
+      label: widget.label,
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints box) {
           final double h = box.maxHeight;
-          TextSpan line(String value, double scale) => TextSpan(
-            text: value,
-            style: _bold(
-              context,
-              palette.ink,
-              (other == null ? size : comparedSize) * h * scale,
-            ),
-            children: <InlineSpan>[
-              if (other != null)
-                TextSpan(
-                  text: ' ${reading.unit}',
-                  style: unit.copyWith(fontSize: 0.14 * h * scale),
-                ),
-            ],
-          );
-          final double scale = _scaleFor(
-            context,
-            line(reading.widest, 1),
-            box.maxWidth,
-          );
-          final double otherScale = other == null
-              ? 1
-              : _scaleFor(
-                  context,
-                  TextSpan(
-                    text: other,
-                    style: _bold(context, palette.compareLap, otherSize * h),
-                  ),
-                  box.maxWidth,
-                );
           return Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               // By baselines, so that speed and revs line up at their two sizes.
-              _Baseline(
+              _Line(
                 height: h * (other == null ? 0.51 : 0.42),
-                child: Text.rich(line(reading.value, scale)),
+                fontSize: _fit(line(reading.widest), share * h, box.maxWidth),
+                inset: FigureInk.before(reading.value, _bold),
+                text: line(reading.value),
               ),
-              _Baseline(
-                height: h * (other == null ? 0.2 : 0.32),
-                child: other == null
-                    ? Text(
-                        reading.unit,
-                        style: unit.copyWith(fontSize: 0.15 * h),
-                      )
-                    : Text(
-                        other,
-                        style: _bold(
-                          context,
-                          palette.compareLap,
-                          otherSize * h * otherScale,
-                        ),
-                      ),
-              ),
+              if (other == null)
+                _Line(
+                  height: h * 0.2,
+                  fontSize: 0.15 * h,
+                  inset: FigureInk.before(reading.unit, _unit),
+                  text: TextSpan(text: reading.unit, style: _unit),
+                )
+              else
+                _Line(
+                  height: h * 0.32,
+                  fontSize: _fit(
+                    TextSpan(text: other, style: otherStyle),
+                    widget.otherSize * h,
+                    box.maxWidth,
+                  ),
+                  inset: FigureInk.before(other, _bold),
+                  text: TextSpan(text: other, style: otherStyle),
+                ),
             ],
           );
         },
@@ -191,50 +212,61 @@ class _Figure extends StatelessWidget {
     );
   }
 
-  static double _scaleFor(BuildContext context, TextSpan text, double width) {
+  /// [fontSize], or the largest that fits [text] in [width].
+  static double _fit(TextSpan text, double fontSize, double width) {
     final TextPainter painter = TextPainter(
-      // Measured in the family it is drawn in.
-      text: TextSpan(
-        style: DefaultTextStyle.of(context).style,
-        children: <InlineSpan>[text],
-      ),
+      text: text,
       textDirection: TextDirection.ltr,
     )..layout();
-    final double needed = painter.width;
+    final double needed = painter.width / _Line.size;
     painter.dispose();
-    return math.min(1, width / needed);
+    return math.min(fontSize, width / needed);
   }
-
-  static TextStyle _bold(BuildContext context, Color color, double size) =>
-      AppTypography.numericIn(
-        context,
-        size: size,
-        color: color,
-      ).copyWith(fontWeight: FontWeight.w800, height: 1);
 }
 
-/// A line of text standing on the foot of a box [height] tall.
-class _Baseline extends StatelessWidget {
-  const _Baseline({required this.height, required this.child});
+/// A line of text standing on the foot of a box [height] tall, with its ink
+/// starting at the left edge.
+///
+/// Laid out at one [size] and scaled to [fontSize]. A font's height is rounded
+/// to whole points at each size, which put two sizes on one line a point apart.
+class _Line extends StatelessWidget {
+  const _Line({
+    required this.height,
+    required this.fontSize,
+    required this.inset,
+    required this.text,
+  });
+
+  static const double size = FigureInk.size;
 
   final double height;
-  final Widget child;
+  final double fontSize;
+
+  /// The blank before the first character, as a share of [fontSize].
+  final double inset;
+  final TextSpan text;
 
   @override
   Widget build(BuildContext context) => SizedBox(
     height: height,
+    width: double.infinity,
     // Text is taller than its digits, and is cut off if it is held to the box.
     child: OverflowBox(
       alignment: Alignment.topLeft,
+      maxWidth: double.infinity,
       maxHeight: double.infinity,
-      child: Baseline(
-        baseline: height,
-        baselineType: TextBaseline.alphabetic,
-        child: MediaQuery.withNoTextScaling(
-          child: DefaultTextStyle.merge(
+      child: Transform(
+        transform: Matrix4.identity()
+          ..translateByDouble(-inset * fontSize, height, 0, 1)
+          ..scaleByDouble(fontSize / size, fontSize / size, 1, 1),
+        child: Baseline(
+          baseline: 0,
+          baselineType: TextBaseline.alphabetic,
+          child: Text.rich(
+            text,
             maxLines: 1,
             softWrap: false,
-            child: child,
+            textScaler: TextScaler.noScaling,
           ),
         ),
       ),
