@@ -10,9 +10,6 @@ import 'playback_channel.dart';
 /// Which channels the graph plots, as a JSON array of channel ids.
 const String playbackChannelsKey = 'playback.channels';
 
-/// The driver's own pick of graphs, kept while a preset is up.
-const String playbackCustomKey = 'playback.customChannels';
-
 /// Which single channel paints the map line, or absent for the default: where
 /// a lap braked and accelerated.
 const String playbackMapChannelKey = 'playback.mapChannel';
@@ -36,8 +33,8 @@ final Provider<List<String>> playbackChannelIdsProvider =
           PlaybackChannel.defaultSelection;
     }, name: 'playbackChannelIds');
 
-/// Whether the driver has ever chosen graphs. Until then a lap opens on its
-/// first preset.
+/// Whether the driver has ever chosen graphs. Until then a replay opens on
+/// the first preset it can fill.
 final Provider<bool> playbackGraphsChosenProvider = Provider<bool>(
   (Ref ref) =>
       ref.watch(keyValueStoreProvider).getString(playbackChannelsKey) != null,
@@ -98,20 +95,16 @@ class PlaybackChannelsController extends AutoDisposeNotifier<List<String>> {
     );
   }
 
-  /// The driver's own pick, or none if they never made one.
-  List<String> get custom => switch (_prefs.getString(playbackCustomKey)) {
-    null => const <String>[],
-    final String stored => decodePlaybackChannelIds(stored) ?? const <String>[],
-  };
-
-  /// Plots the driver's own pick, and keeps it for the next time they leave a
-  /// preset.
-  Future<void> showCustom(
-    List<String> ids,
-    List<PlaybackChannel> available,
-  ) async {
-    await _prefs.setString(playbackCustomKey, jsonEncode(ids));
-    await show(ids, available);
+  /// The graphs to draw out of [available], top first: the driver's, or until
+  /// they choose, the first preset the recording can fill.
+  List<PlaybackChannel> shown(List<PlaybackChannel> available) {
+    if (!ref.read(playbackGraphsChosenProvider)) {
+      for (final PlaybackPreset preset in PlaybackPreset.all) {
+        final List<PlaybackChannel> channels = preset.resolve(available);
+        if (channels.isNotEmpty) return channels;
+      }
+    }
+    return shownChannels(state, available);
   }
 
   /// Restacks the graphs in [order], top first. Ids the current screen
@@ -125,17 +118,31 @@ class PlaybackChannelsController extends AutoDisposeNotifier<List<String>> {
     ]);
   }
 
-  /// Plots a preset's channels in place of whatever was up: a preset is a whole
-  /// question, and adding its graphs to others would answer neither.
-  Future<void> showPreset(
+  /// Plots a preset's channels, or clears them when they are already up.
+  ///
+  /// A replacement, not a merge: a preset is a whole question — "how is it
+  /// handling", "where is the power" — and adding its traces to whatever was
+  /// already up would answer neither.
+  Future<void> togglePreset(
     PlaybackPreset preset,
     List<PlaybackChannel> available,
-  ) => show(
-    <String>[for (final PlaybackChannel c in preset.resolve(available)) c.id],
-    // Named even when there is no gap to plot, so that a preset takes it down
-    // rather than keeping it for the next comparison.
-    <PlaybackChannel>[...available, PlaybackChannel.gap],
-  );
+  ) async {
+    if (matches(preset, available)) return _write(const <String>[]);
+    await _write(<String>[
+      for (final PlaybackChannel channel in preset.resolve(available))
+        channel.id,
+    ]);
+  }
+
+  /// Whether [preset] is exactly what is plotted now, in any order.
+  bool matches(PlaybackPreset preset, List<PlaybackChannel> available) {
+    final List<PlaybackChannel> channels = preset.resolve(available);
+    return channels.isNotEmpty &&
+        setEquals(
+          <String>{for (final PlaybackChannel c in channels) c.id},
+          <String>{for (final PlaybackChannel c in shown(available)) c.id},
+        );
+  }
 
   /// Chooses which channel paints the map line; null restores the
   /// default.

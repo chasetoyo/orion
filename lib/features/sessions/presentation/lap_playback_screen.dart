@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -782,7 +781,15 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                 ? null
                 : () => showPlaybackChannelSheet(
                     context: context,
-                    available: _available,
+                    available: _offered(
+                      comparing:
+                          ghostKey != null &&
+                          ref.read(ghostLapProvider(ghostKey)).valueOrNull !=
+                              null,
+                    ),
+                    graphsFirst:
+                        (_tab ?? ref.read(playbackTabProvider)) !=
+                        PlaybackTab.line,
                   ),
           ),
         ],
@@ -814,6 +821,11 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       },
     );
   }
+
+  /// What can be graphed: the gap too, once there is another lap to be
+  /// behind.
+  List<PlaybackChannel> _offered({required bool comparing}) =>
+      <PlaybackChannel>[..._available, if (comparing) PlaybackChannel.gap];
 
   /// What Perseus measured of [key], placed on that lap's own samples.
   List<LapTurn> _turnsOf(
@@ -995,25 +1007,10 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         mapChannelId != playbackMapPace &&
         !_values.containsKey(mapChannelId);
     // In the driver's order, which they set by dragging the lanes.
-    final List<String> chosen = ref.watch(playbackChannelsControllerProvider);
-    final List<PlaybackPreset> presets = <PlaybackPreset>[
-      for (final PlaybackPreset preset in PlaybackPreset.all)
-        if (preset.resolve(_available).isNotEmpty) preset,
-    ];
-    final List<PlaybackChannel> offered = <PlaybackChannel>[
-      ..._available,
-      if (ghost != null) PlaybackChannel.gap,
-    ];
-    final List<PlaybackChannel> selected =
-        !ref.watch(playbackGraphsChosenProvider) && presets.isNotEmpty
-        ? presets.first.resolve(_available)
-        : shownChannels(chosen, offered);
-    final PlaybackPreset? preset = presets
-        .where(
-          (PlaybackPreset p) =>
-              setEquals(p.resolve(_available).toSet(), selected.toSet()),
-        )
-        .firstOrNull;
+    ref.watch(playbackChannelsControllerProvider);
+    final List<PlaybackChannel> selected = ref
+        .read(playbackChannelsControllerProvider.notifier)
+        .shown(_offered(comparing: ghost != null));
     final LapShape? shape = _shape;
     final List<LapInk> inks = shape == null
         ? const <LapInk>[]
@@ -1119,19 +1116,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
 
     final DriveLap? drive = here.drive?.between(before?.drive, after?.drive);
     final DriveLap? ghostDrive = ghost == null ? null : _driveOf(ghost);
-    final Widget presetBar = PlaybackPresetBar(
-      presets: presets,
-      selected: preset,
-      onPreset: (PlaybackPreset preset) => ref
-          .read(playbackChannelsControllerProvider.notifier)
-          .showPreset(preset, _available),
-      onCustom: () => pickPlaybackGraphs(
-        context: context,
-        controller: ref.read(playbackChannelsControllerProvider.notifier),
-        shown: selected,
-        offered: offered,
-      ),
-    );
 
     return AnimatedBuilder(
       animation: Listenable.merge(<Listenable>[controller, _zoom]),
@@ -1279,7 +1263,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                                 ?.corner,
                           ),
                     units: units,
-                    presets: presetBar,
                     // The gap is already beside the clock there.
                     graphs: <PlaybackChannel>[
                       for (final PlaybackChannel c in selected)
@@ -1425,7 +1408,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                           ),
                     following: _zoom.isForwardOrCompleted,
                     onFollowing: _zoomIn,
-                    presets: presetBar,
                     laneCount: selected.length,
                     splits:
                         ghost == null || ghostKey == null || ghostName == null
@@ -1447,20 +1429,17 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                       // Three fill a tall phone, and one does not fill it
                       // alone.
                       maxPlotHeight: 180,
-                      windowS: zoom == 0
-                          ? null
-                          : _windowS(
-                              _relativeElapsedS.last,
-                              _first!.elapsedS.last,
-                              zoom,
-                            ),
+                      windowS: _windowS(
+                        _relativeElapsedS.last,
+                        _first!.elapsedS.last,
+                        zoom,
+                      ),
                       gapMs: ghost == null ? null : gapMs,
                       guide: guide,
                       ranges:
                           _scales?.ranges ?? const <String, (double, double)>{},
                       before: laneBefore,
                       after: laneAfter,
-                      overrun: zoom,
                       onScrub: (double value) =>
                           _seek(value.clamp(0.0, 1.0) * lapSeconds, stop: true),
                     ),

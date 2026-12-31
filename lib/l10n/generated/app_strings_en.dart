@@ -942,23 +942,43 @@ class AppStringsEn extends AppStrings {
   String get playbackMapColourBy => 'Colour the map by';
 
   @override
+  String get playbackTabGraph => 'Graph';
+
+  @override
+  String get playbackGraphsCustomHint => 'Choose your own';
+
+  @override
+  String get playbackGraphsClear => 'Clear';
+
+  @override
+  String playbackGraphsCount(int count, int max) {
+    return '$count of $max';
+  }
+
+  @override
+  String get lapPlaybackPresetHandling => 'Handling';
+
+  @override
+  String get lapPlaybackPresetShifting => 'Shifting';
+
+  @override
+  String get lapPlaybackPresetInputs => 'Inputs';
+
+  @override
+  String get lapPlaybackPresetPower => 'Power';
+
+  @override
+  String get lapPlaybackPresetTemperatures => 'Temperatures';
+
+  @override
+  String get lapPlaybackPresetElevation => 'Elevation';
+
+  @override
   String get playbackGraphsCustom => 'Custom';
 
   @override
   String get playbackGraphsPickEmpty =>
-      'No graphs picked. Tap Custom to choose some.';
-
-  @override
-  String get playbackPresets => 'What to graph';
-
-  @override
-  String get playbackPresetDriving => 'Driving';
-
-  @override
-  String get playbackPresetTurns => 'Turns';
-
-  @override
-  String get playbackPresetEngine => 'Engine';
+      'No graphs up. Choose some with the button at the top right.';
 
   @override
   String get playbackGapGained => 'Gained';

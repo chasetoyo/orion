@@ -295,24 +295,18 @@ class PlaybackPreset {
     return found.take(PlaybackChannel.maxSelected).toList();
   }
 
-  static const String drivingId = 'driving';
-  static const String turnsId = 'turns';
-  static const String engineId = 'engine';
+  static const String handlingId = 'handling';
+  static const String shiftingId = 'shifting';
+  static const String inputsId = 'inputs';
+  static const String powerId = 'power';
+  static const String temperaturesId = 'temperatures';
+  static const String elevationId = 'elevation';
 
-  /// The three a replay is read by, a lap's or a drive's. Turns needs nothing
-  /// but the phone, so every recording has at least that one.
+  /// Ordered most generally useful first. Handling and elevation need nothing
+  /// but the phone, so every lap has something to offer.
   static const List<PlaybackPreset> all = <PlaybackPreset>[
     PlaybackPreset(
-      id: drivingId,
-      needs: <PlaybackSignal>[PlaybackSignal.speed],
-      signals: <PlaybackSignal>[
-        PlaybackSignal.speed,
-        PlaybackSignal.throttle,
-        PlaybackSignal.rpm,
-      ],
-    ),
-    PlaybackPreset(
-      id: turnsId,
+      id: handlingId,
       needs: <PlaybackSignal>[PlaybackSignal.lateralG],
       signals: <PlaybackSignal>[
         PlaybackSignal.speed,
@@ -321,14 +315,52 @@ class PlaybackPreset {
       ],
     ),
     PlaybackPreset(
-      id: engineId,
+      id: shiftingId,
       needs: <PlaybackSignal>[PlaybackSignal.rpm],
       signals: <PlaybackSignal>[
+        PlaybackSignal.speed,
         PlaybackSignal.rpm,
+        PlaybackSignal.gear,
+      ],
+    ),
+    PlaybackPreset(
+      id: inputsId,
+      needs: <PlaybackSignal>[PlaybackSignal.throttle],
+      signals: <PlaybackSignal>[
+        PlaybackSignal.throttle,
+        PlaybackSignal.brake,
+        PlaybackSignal.steering,
+        PlaybackSignal.speed,
+        // Shows the braking on a car that logs no brake channel.
+        PlaybackSignal.longitudinalG,
+      ],
+    ),
+    PlaybackPreset(
+      id: powerId,
+      needs: <PlaybackSignal>[PlaybackSignal.rpm, PlaybackSignal.throttle],
+      signals: <PlaybackSignal>[
+        PlaybackSignal.rpm,
+        PlaybackSignal.throttle,
+        PlaybackSignal.enginePower,
+        PlaybackSignal.boost,
+        PlaybackSignal.engineLoad,
+      ],
+    ),
+    PlaybackPreset(
+      id: temperaturesId,
+      signals: <PlaybackSignal>[
         PlaybackSignal.oilTemp,
         PlaybackSignal.coolantTemp,
         PlaybackSignal.intakeTemp,
-        PlaybackSignal.boost,
+      ],
+    ),
+    PlaybackPreset(
+      id: elevationId,
+      needs: <PlaybackSignal>[PlaybackSignal.altitude],
+      signals: <PlaybackSignal>[
+        PlaybackSignal.speed,
+        PlaybackSignal.altitude,
+        PlaybackSignal.verticalG,
       ],
     ),
   ];

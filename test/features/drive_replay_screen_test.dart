@@ -10,7 +10,6 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/features/sessions/application/drive_trace.dart';
 import 'package:orion/features/sessions/application/playback_channel.dart';
-import 'package:orion/features/sessions/application/playback_channels_controller.dart';
 import 'package:orion/features/sessions/application/playback_view_controller.dart';
 import 'package:orion/features/sessions/presentation/drive_replay_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/drive_route_mark.dart';
@@ -293,12 +292,11 @@ void main() {
     });
   });
 
-  test('laneWindow centres on the playhead and stops at both ends', () {
-    expect(laneWindow(600, 300, 60), (270, 330));
-    expect(laneWindow(600, 10, 60), (0, 60));
-    expect(laneWindow(600, 599, 60), (540, 600));
-    expect(laneWindow(600, 300, null), (0, 600));
-    expect(laneWindow(32, 16, 60), (0, 32));
+  test('laneWindow keeps the playhead in the middle, past both ends', () {
+    expect(laneWindow(300, 60), (270, 330));
+    expect(laneWindow(0, 60), (-30, 30));
+    expect(laneWindow(600, 60), (570, 630));
+    expect(laneWindow(600, 600), (300, 900));
   });
 
   group('DriveReplayScreen', () {
@@ -514,7 +512,7 @@ void main() {
       );
     });
 
-    testWidgets('the graphs open on a minute, pan, and zoom out', (
+    testWidgets('the graphs run under a playhead that stays put', (
       WidgetTester tester,
     ) async {
       await open(tester, tab: PlaybackTab.graphs);
@@ -523,27 +521,41 @@ void main() {
           tester.widget<PlaybackLanes>(find.byType(PlaybackLanes));
       final Rect box = tester.getRect(find.byType(PlaybackLanes));
       final double width = box.width - LaneGuide.left - LaneGuide.right;
-      final double y = box.bottom - 24;
+      final Offset middle = Offset(
+        box.left + LaneGuide.left + width / 2,
+        box.bottom - 24,
+      );
+      Future<void> swipe(double by) async {
+        // The first of a drag goes on telling it from a tap.
+        await tester.dragFrom(
+          middle,
+          Offset(by + kDragSlopDefault * by.sign, 0),
+        );
+        await tester.pumpAndSettle();
+      }
 
       expect(lanes().windowS, closeTo(60, 0.001));
-      await tester.tapAt(Offset(box.left + LaneGuide.left + width / 2, y));
+      final double start = seconds(tester);
+      await tester.tapAt(middle + const Offset(80, 0));
       await tester.pumpAndSettle();
-      expect(seconds(tester), closeTo(30, 0.5));
+      expect(seconds(tester), start);
 
-      // The trace follows the finger, so pulling it left moves time on.
-      await tester.dragFrom(
-        Offset(box.left + LaneGuide.left + width * 0.75, y),
-        Offset(-width / 2, 0),
-      );
-      await tester.pumpAndSettle();
-      expect(seconds(tester), closeTo(60, 3));
+      // The line follows the finger, so pulling it left moves time on.
+      await swipe(-width / 2);
+      expect(seconds(tester), closeTo(start + 30, 0.5));
+      await swipe(width / 4);
+      expect(seconds(tester), closeTo(start + 15, 0.5));
+      await swipe(width);
+      expect(seconds(tester), 0);
 
+      // The whole drive moves the same way.
       await tester.tap(find.byType(PlaybackFollowToggle));
       await tester.pumpAndSettle();
-      expect(lanes().windowS, isNull);
-      await tester.tapAt(Offset(box.left + LaneGuide.left + width / 2, y));
-      await tester.pumpAndSettle();
-      expect(seconds(tester), closeTo(300, 1));
+      expect(lanes().windowS, closeTo(600, 0.001));
+      await swipe(-width / 2);
+      expect(seconds(tester), closeTo(300, 5));
+      await swipe(-width);
+      expect(seconds(tester), 600);
     });
 
     testWidgets('the map over the graphs leaves drags to the page', (
@@ -556,13 +568,10 @@ void main() {
       expect(map.tiles, roads);
     });
 
-    testWidgets('graphs are picked beside them, by preset or one by one', (
+    testWidgets('graphs are picked under Display, by preset or one by one', (
       WidgetTester tester,
     ) async {
-      final InMemoryKeyValueStore prefs = await open(
-        tester,
-        tab: PlaybackTab.graphs,
-      );
+      await open(tester, tab: PlaybackTab.graphs);
       await pause(tester);
       List<String> plotted() => <String>[
         for (final PlaybackChannel c
@@ -571,18 +580,23 @@ void main() {
                 .channels)
           c.id,
       ];
-      expect(plotted(), <String>[PlaybackChannel.speedId, 'Engine RPM']);
-
-      await tester.tap(find.text('Turns'));
-      await tester.pumpAndSettle();
-      expect(plotted(), <String>[
+      const List<String> handling = <String>[
         PlaybackChannel.speedId,
         PlaybackChannel.lateralGId,
         PlaybackChannel.longitudinalGId,
-      ]);
+      ];
+      expect(plotted(), handling);
+      expect(find.text('Custom'), findsNothing);
 
-      await prefs.setString(playbackCustomKey, '["Engine RPM"]');
+      await tester.tap(find.bySemanticsLabel('Display'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Shifting'));
+      await tester.pumpAndSettle();
+      expect(plotted(), <String>[PlaybackChannel.speedId, 'Engine RPM']);
+
       await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('RPM').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Altitude'));
       await tester.pumpAndSettle();

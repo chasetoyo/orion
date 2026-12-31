@@ -153,6 +153,15 @@ void main() {
         channels.map((PlaybackChannel c) => c.id),
         isNot(contains(PlaybackChannel.verticalGId)),
       );
+      expect(
+        PlaybackPreset.all
+            .firstWhere(
+              (PlaybackPreset p) => p.id == PlaybackPreset.elevationId,
+            )
+            .resolve(channels)
+            .map((PlaybackChannel c) => c.id),
+        <String>[PlaybackChannel.speedId, PlaybackChannel.altitudeId],
+      );
     });
 
     test('adds the union of engine channels the lap actually captured', () {
@@ -278,18 +287,9 @@ void main() {
       expect(altitude.unitFor(UnitSystem.metric), 'm');
     });
 
-    const PlaybackPreset power = PlaybackPreset(
-      id: 'power',
-      signals: <PlaybackSignal>[
-        PlaybackSignal.rpm,
-        PlaybackSignal.throttle,
-        PlaybackSignal.enginePower,
-        PlaybackSignal.engineLoad,
-      ],
-    );
-
-    test('a power preset plots engine power when it was recorded', () {
-      final List<PlaybackChannel> plotted = power
+    test('the power preset plots engine power when it was recorded', () {
+      final List<PlaybackChannel> plotted = PlaybackPreset.all
+          .firstWhere((PlaybackPreset p) => p.id == PlaybackPreset.powerId)
           .resolve(const <PlaybackChannel>[
             PlaybackChannel.engine('Engine Load (%)'),
             PlaybackChannel.engine('Engine Power (hp)'),
@@ -300,7 +300,8 @@ void main() {
     });
 
     test('a preset plots the throttle over the accelerator pedal', () {
-      final List<PlaybackChannel> plotted = power
+      final List<PlaybackChannel> plotted = PlaybackPreset.all
+          .firstWhere((PlaybackPreset p) => p.id == PlaybackPreset.powerId)
           .resolve(const <PlaybackChannel>[
             PlaybackChannel.engine('Accelerator Pedal (%)'),
             PlaybackChannel.engine('Engine RPM'),

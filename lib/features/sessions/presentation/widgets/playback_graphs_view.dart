@@ -7,9 +7,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/generated/app_strings.dart';
-import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_scroll_cue.dart';
-import '../../application/playback_channel.dart';
 import 'playback_controls.dart';
 import 'playback_lanes.dart';
 import 'turn_panel.dart';
@@ -24,7 +22,6 @@ class PlaybackGraphsView extends StatelessWidget {
     required this.costMs,
     required this.following,
     required this.onFollowing,
-    required this.presets,
     required this.lanes,
     required this.laneCount,
     this.splits,
@@ -45,7 +42,6 @@ class PlaybackGraphsView extends StatelessWidget {
   final bool following;
   final ValueChanged<bool> onFollowing;
 
-  final Widget presets;
   final PlaybackLanes lanes;
   final int laneCount;
 
@@ -69,8 +65,7 @@ class PlaybackGraphsView extends StatelessWidget {
           laneCount,
           guided: true,
         );
-        final double room =
-            panel.maxHeight - PlaybackPresetBar.height - _PlaceRow.height;
+        final double room = panel.maxHeight - _PlaceRow.height;
         final double mapHeight = map == null
             ? 0
             : math.min(room * 0.33, room - least).clamp(_leastMap, _mostMap);
@@ -97,7 +92,6 @@ class PlaybackGraphsView extends StatelessWidget {
                   ),
                 ),
               _PlaceRow(place: place, costMs: costMs, legend: legend),
-              presets,
               if (laneCount > 0)
                 ConstrainedBox(
                   constraints: BoxConstraints(
@@ -174,113 +168,6 @@ class _PlaceRow extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The lap's graph presets in a row, ending on the driver's own.
-///
-/// Words over a rule rather than another pill: the pill above already means
-/// "a different view", and these only change what this one plots.
-class PlaybackPresetBar extends StatelessWidget {
-  const PlaybackPresetBar({
-    required this.presets,
-    required this.selected,
-    required this.onPreset,
-    required this.onCustom,
-    super.key,
-  });
-
-  static const double height = 44;
-
-  final List<PlaybackPreset> presets;
-
-  /// Null while the driver's own graphs are up.
-  final PlaybackPreset? selected;
-  final ValueChanged<PlaybackPreset> onPreset;
-  final VoidCallback onCustom;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    return Semantics(
-      container: true,
-      label: strings.playbackPresets,
-      child: Container(
-        height: height,
-        margin: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: context.palette.hairline)),
-        ),
-        child: Row(
-          children: <Widget>[
-            for (final PlaybackPreset preset in presets)
-              Expanded(
-                child: _PresetTab(
-                  label: switch (preset.id) {
-                    PlaybackPreset.drivingId => strings.playbackPresetDriving,
-                    PlaybackPreset.turnsId => strings.playbackPresetTurns,
-                    _ => strings.playbackPresetEngine,
-                  },
-                  selected: preset == selected,
-                  onTap: () => onPreset(preset),
-                ),
-              ),
-            Expanded(
-              child: _PresetTab(
-                label: strings.playbackGraphsCustom,
-                selected: selected == null,
-                onTap: onCustom,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PresetTab extends StatelessWidget {
-  const _PresetTab({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    return Semantics(
-      selected: selected,
-      child: RlPressable(
-        onPressed: onTap,
-        highlightRadius: AppRadii.sm,
-        child: Container(
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                width: 2,
-                color: palette.accent.withValues(alpha: selected ? 1 : 0),
-              ),
-            ),
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              style: context.typography.labelLarge?.copyWith(
-                color: selected ? palette.ink : palette.inkMuted,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-              ),
-            ),
-          ),
         ),
       ),
     );
