@@ -28,6 +28,7 @@ agree_to_location() {
   while sleep 2; do
     "$adb" -s emulator-5554 shell dumpsys window 2>/dev/null |
       grep mCurrentFocus | grep -q LocationSettingsChecker || continue
+    echo "Google's location prompt is up."
     screen=$("$adb" -s emulator-5554 exec-out uiautomator dump /dev/tty 2>/dev/null) || continue
     tap=$(tr '>' '\n' <<< "$screen" |
       sed -nE 's/.* text="(Turn on|OK|Yes|Agree)".* bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\2 \3 \4 \5/p' |

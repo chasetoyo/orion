@@ -104,6 +104,11 @@ jobs:
             echo "::group::$(basename "$log")"
             if [[ $log == */device.log ]]; then
               grep -E "flutter|AndroidRuntime|FATAL" "$log" | tail -200 || true
+              # Android itself can hang and restart, taking the app with it.
+              # Its watchdog then says which part was stuck, and where.
+              echo "--- Android's own trouble ---"
+              grep -E " (Watchdog|ActivityManager|ServiceManager|lowmemorykiller|lmkd|DEBUG|libc) *:.*" "$log" |
+                grep -E "WATCHDOG|Watchdog|ANR|died|[Kk]ill|DEBUG|libc" | tail -200 || true
             else
               tail -100 "$log"
             fi
