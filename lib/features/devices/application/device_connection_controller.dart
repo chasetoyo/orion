@@ -32,7 +32,8 @@ class DeviceConnectAttempt {
   /// Recorded for automatic attempts too, but **the timer never renders
   /// it.** Opening the app across town from the car is not an error, and a
   /// driver who did not ask for a connection should not be handed a failure
-  /// about one. The device's own screen shows it, because going there is asking.
+  /// about one. The device's own screen shows only what the phone got in the way
+  /// of; a device that did not answer just reads as not connected.
   final AppFailure? failure;
 
   @override
