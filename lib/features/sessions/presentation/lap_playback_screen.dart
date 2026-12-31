@@ -258,14 +258,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   LapKey _keyOf(PlaybackLap lap) =>
       (sessionId: widget.sessionId, lapNumber: lap.lapNumber);
 
-  /// Swaps the lap in place, from its start. A running replay runs on, and a
-  /// paused one stays paused, unless [play] says which. With [rolledS] the car
-  /// drove there, and is already that far in.
-  void _showLap(int lapNumber, {bool? play, double? rolledS}) {
+  /// Swaps the lap in place, from its start, running if [play]. With [rolledS]
+  /// the car drove there, and is already that far in.
+  void _showLap(int lapNumber, {required bool play, double? rolledS}) {
     final AnimationController? old = _controller;
     setState(() {
       // No controller yet: the lap before this one was still loading.
-      _autoPlay = play ?? (old == null ? _autoPlay : _playing);
+      _autoPlay = play;
       _afterGlide = null;
       _lapNumber = lapNumber;
       _controller = null;
@@ -280,13 +279,11 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) => old?.dispose());
   }
 
-  /// The lap [step] places along from this one, or null at either end.
-  int? _lapBeside(int step) {
-    final List<int> laps = ref.read(playableLapsProvider(widget.sessionId));
-    return step < 0
-        ? laps.where((int n) => n < _lapNumber).lastOrNull
-        : laps.where((int n) => n > _lapNumber).firstOrNull;
-  }
+  /// The lap after this one, or null at the last.
+  int? get _nextLap => ref
+      .read(playableLapsProvider(widget.sessionId))
+      .where((int n) => n > _lapNumber)
+      .firstOrNull;
 
   /// Runs the replay from where it stands, and on into the next lap.
   void _play() {
@@ -299,7 +296,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     _overrunS = 0;
     controller.forward().then((_) {
       if (!mounted || controller != _controller) return;
-      final int? next = _lapBeside(1);
+      final int? next = _nextLap;
       if (next == null) return;
       _prepareNext();
       final bool rolls = _lap?.rollsInto(_ready[next]) ?? false;
@@ -337,13 +334,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   static const double _mostOverrunS = 0.05;
 
   PlaybackLap? get _nextReady {
-    final int? next = _lapBeside(1);
+    final int? next = _nextLap;
     return next == null ? null : _ready[next];
   }
 
   /// Works out the next lap while there is time to. Whether it did.
   bool _prepareNext() {
-    final int? next = _lapBeside(1);
+    final int? next = _nextLap;
     if (next == null || _ready.containsKey(next)) return false;
     return _work(next) != null;
   }
@@ -382,7 +379,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   /// The replay ends with the lap when another follows it: waiting at the line
   /// for a slower ghost would stop the car between the two.
   Duration _replayTime(Duration ghostTime) =>
-      _lapBeside(1) == null && ghostTime > _lapTime ? ghostTime : _lapTime;
+      _nextLap == null && ghostTime > _lapTime ? ghostTime : _lapTime;
 
   /// Changes how fast or how long the replay runs, without stopping it.
   void _setRate(AnimationController controller) {
@@ -1156,10 +1153,8 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     LapTurn numbered(int number) =>
         turns.firstWhere((LapTurn t) => t.number == number);
 
-    // Watched, so that the buttons wake when the laps arrive.
+    // Watched, so that it is there to read when this lap runs into the next.
     ref.watch(playableLapsProvider(widget.sessionId));
-    final int? previousLap = _lapBeside(-1);
-    final int? nextLap = _lapBeside(1);
 
     final DriveLap? drive = here.drive?.between(before?.drive, after?.drive);
     final DriveLap? ghostDrive = ghost == null ? null : _driveOf(ghost);
@@ -1522,12 +1517,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                 ),
                 child: Row(
                   children: <Widget>[
-                    _LapStepButton(
-                      icon: Icons.skip_previous_rounded,
-                      semanticLabel: strings.lapPlaybackPreviousLap,
-                      lapNumber: previousLap,
-                      onLap: _showLap,
-                    ),
                     RlIconButton(
                       icon: Icon(
                         _playing
@@ -1540,13 +1529,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                           : strings.lapPlaybackPlay,
                       onPressed: _togglePlayback,
                     ),
-                    _LapStepButton(
-                      icon: Icons.skip_next_rounded,
-                      semanticLabel: strings.lapPlaybackNextLap,
-                      lapNumber: nextLap,
-                      onLap: _showLap,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
+                    const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: RlScrubber(
                         progress: controller.value,
@@ -1661,35 +1644,6 @@ typedef _MapLine = ({
 });
 
 /// Goes to the lap before or after. Dimmed when there is none.
-class _LapStepButton extends StatelessWidget {
-  const _LapStepButton({
-    required this.icon,
-    required this.semanticLabel,
-    required this.lapNumber,
-    required this.onLap,
-  });
-
-  final IconData icon;
-  final String semanticLabel;
-  final int? lapNumber;
-  final ValueChanged<int> onLap;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    final int? lapNumber = this.lapNumber;
-    return RlIconButton.plain(
-      icon: Icon(
-        icon,
-        size: 26,
-        color: lapNumber == null ? palette.inkFaint : palette.ink,
-      ),
-      semanticLabel: semanticLabel,
-      onPressed: lapNumber == null ? null : () => onLap(lapNumber),
-    );
-  }
-}
-
 /// The time into the lap, and the gap to the other lap when there is one.
 class _Clock extends StatelessWidget {
   const _Clock({required this.elapsedS, required this.gapMs});

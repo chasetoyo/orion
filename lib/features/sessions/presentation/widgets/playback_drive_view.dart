@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
@@ -14,16 +15,16 @@ import '../../../../services/api/models/session_analysis.dart';
 import '../../application/drive_line.dart';
 import '../../application/lap_turns.dart';
 import '../../application/playback_channel.dart';
-import 'drive_dials.dart';
 import 'drive_scene.dart';
 import 'lap_shape_view.dart';
 import 'playback_lanes.dart';
+import 'race_dash.dart';
 import 'turn_panel.dart';
 
 /// The compared lap, at the same moment of its own lap.
 typedef DriveRival = ({DriveLap lap, double seconds, ApiLapCorner? corner});
 
-/// The lap as it was driven: the road from behind the car, the dials, and the
+/// The lap as it was driven: the road from behind the car, the dash, and the
 /// few figures the chosen preset is about.
 ///
 /// Both cars are shown where each was at this moment, so every figure here is
@@ -80,8 +81,10 @@ class PlaybackDriveView extends StatelessWidget {
           Expanded(
             child: LayoutBuilder(
               builder: (BuildContext context, BoxConstraints road) {
-                // Smaller on a short phone, so the road keeps the larger share.
-                final double dial = (road.maxHeight * 0.31).clamp(104, 156);
+                final double dash = RaceDash.heightIn(
+                  road.maxHeight,
+                  revs: _revsOf(lap) != null,
+                );
                 return Stack(
                   fit: StackFit.expand,
                   children: <Widget>[
@@ -93,7 +96,9 @@ class PlaybackDriveView extends StatelessWidget {
                           painter: DriveScenePainter(
                             lap: lap,
                             atM: atM,
-                            coveredBelow: dial + AppSpacing.sm,
+                            coveredAbove:
+                                _TrackMap.size.height + AppSpacing.sm * 2,
+                            coveredBelow: dash + AppSpacing.sm * 2,
                             phases: phases,
                             turns: turns,
                             nextTurns: nextTurns,
@@ -136,24 +141,20 @@ class PlaybackDriveView extends StatelessWidget {
                       ),
                     ),
                     Positioned(
-                      left: AppSpacing.gutter,
-                      right: AppSpacing.gutter,
-                      bottom: AppSpacing.sm,
-                      height: dial,
-                      child: Row(
-                        children: <Widget>[
-                          Expanded(child: Center(child: _speedDial(strings))),
-                          if (lap.loads != null)
-                            Expanded(
-                              child: Center(
-                                child: GMeter(
-                                  lap: lap,
-                                  seconds: seconds,
-                                  fullG: _fullG(),
-                                ),
-                              ),
-                            ),
-                        ],
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      // The road's own ground, so its lines stop short of the
+                      // figures.
+                      child: ColoredBox(
+                        color: context.palette.surface,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.gutter,
+                            vertical: AppSpacing.sm,
+                          ),
+                          child: SizedBox(height: dash, child: _dash(strings)),
+                        ),
                       ),
                     ),
                   ],
@@ -188,33 +189,64 @@ class PlaybackDriveView extends StatelessWidget {
     );
   }
 
-  /// A round figure past the hardest the car pulled, so the rings mean
-  /// something.
-  double _fullG() => math.max(1, (lap.peakG * 4).ceil() / 4);
-
-  Widget _speedDial(AppStrings strings) {
+  Widget _dash(AppStrings strings) {
     final DriveRival? rival = this.rival;
     final PlaybackChannel speed = PlaybackChannel.builtIns.firstWhere(
       (PlaybackChannel c) => c.id == PlaybackChannel.speedId,
     );
     final String? revs = _revsOf(lap);
-    final double? rpm = revs == null ? null : lap.valueAt(revs, seconds);
-    final double? mph = lap.valueAt(speed.id, seconds);
-    String shown(double? v) =>
-        v == null ? strings.gpsValueUnknown : playbackReading(speed, v, units);
-    // On this car's own scale, whichever lap it is compared with.
-    final int top = revs == null
-        ? SpeedDial.topFor(speed.displayValue(lap.peakOf(speed.id), units), 20)
-        : SpeedDial.topFor(lap.peakOf(revs), 1000);
-    return SpeedDial(
-      speed: shown(mph),
-      unit: speed.unitFor(units),
-      share:
-          (revs == null ? speed.displayValue(mph ?? 0, units) : rpm ?? 0) / top,
-      rpm: rpm,
-      otherSpeed: rival == null
+    final String? otherRevs = rival == null ? null : _revsOf(rival.lap);
+    final NumberFormat whole = NumberFormat.decimalPattern(strings.localeName);
+    String shown(double? v, String Function(double v) format) =>
+        v == null ? strings.gpsValueUnknown : format(v);
+    String speedOf(double v) => playbackReading(speed, v, units);
+    String revsOf(double v) => whole.format(v.round());
+
+    final double? rivalRevs = rival == null || otherRevs == null
+        ? null
+        : rival.lap.valueAt(otherRevs, rival.seconds);
+    return RaceDash(
+      speed: (
+        value: shown(lap.valueAt(speed.id, seconds), speedOf),
+        other: rival == null
+            ? null
+            : shown(rival.lap.valueAt(speed.id, rival.seconds), speedOf),
+        unit: speed.unitFor(units),
+        widest: speedOf(lap.peakOf(speed.id)),
+      ),
+      revs: revs == null
           ? null
-          : shown(rival.lap.valueAt(speed.id, rival.seconds)),
+          : (
+              reading: (
+                value: shown(lap.valueAt(revs, seconds), revsOf),
+                other: rival == null ? null : shown(rivalRevs, revsOf),
+                unit: strings.unitRpmShort,
+                widest: revsOf(lap.peakOf(revs)),
+              ),
+              bars: RevBars(
+                at: lap.valueAt(revs, seconds) ?? 0,
+                other: rivalRevs,
+                top: math.max(
+                  lap.peakOf(revs),
+                  rival == null || otherRevs == null
+                      ? 0
+                      : rival.lap.peakOf(otherRevs),
+                ),
+              ),
+            ),
+      load: lap.loads == null
+          ? null
+          : GMeter(
+              lap: lap,
+              seconds: seconds,
+              other: rival?.lap.loadAt(rival.seconds),
+              // A round figure past the hardest either car pulled, so the rings
+              // mean something and neither dot leaves them.
+              fullG: math.max(
+                1,
+                (math.max(lap.peakG, rival?.lap.peakG ?? 0) * 4).ceil() / 4,
+              ),
+            ),
     );
   }
 
@@ -224,7 +256,7 @@ class PlaybackDriveView extends StatelessWidget {
       )
       .firstOrNull;
 
-  /// The same graphs the preset plots, whether or not a dial has the figure
+  /// The same graphs the preset plots, whether or not the dash has the figure
   /// too, so what is under a tab never depends on what the car recorded.
   DriveReading _readingOf(AppStrings strings, PlaybackChannel graph) {
     final DriveRival? rival = this.rival;
