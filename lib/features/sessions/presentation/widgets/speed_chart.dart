@@ -62,7 +62,6 @@ class SpeedChart extends StatelessWidget {
 }
 
 /// Two to four round speeds between [low] and [high].
-@visibleForTesting
 List<int> speedAxisTicks(double low, double high) {
   final int step = <int>[
     5,

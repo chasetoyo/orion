@@ -14,6 +14,7 @@ import '../../application/score_facts.dart';
 import '../../application/score_notes.dart';
 import '../../application/sector_times.dart';
 import '../../application/session_insights_providers.dart';
+import '../widgets/graph_title.dart';
 import '../widgets/lap_graph.dart';
 import '../widgets/score_readout.dart';
 import '../widgets/time_chart.dart';
@@ -81,6 +82,8 @@ class _ImprovementDrilldownState extends ConsumerState<ImprovementDrilldown> {
           aside: delta == null ? null : ScoreNotes.signedSeconds(delta),
           asideColor: deltaColor(context.palette, delta),
         ),
+        const SizedBox(height: AppSpacing.md),
+        GraphTitle(strings.scoreLapTimes),
         TimeChart(
           height: 270,
           filled: true,

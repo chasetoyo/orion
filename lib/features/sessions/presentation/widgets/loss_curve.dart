@@ -7,6 +7,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../application/session_time_lost.dart';
+import 'graph_scale.dart';
 
 /// How a lap fell behind the best sectors on its way round. Level is as quick
 /// as the best, and down is time lost.
@@ -46,12 +47,8 @@ class LossCurve extends StatelessWidget {
                 strings.lapsSplitsSegment(s.number),
               ),
           ],
-          labelStyle: context.typography.labelSmall!.copyWith(
-            fontSize: 12,
-            letterSpacing: 0,
-            fontWeight: FontWeight.w400,
-            color: context.palette.inkMuted,
-          ),
+          tickLabel: (int ms) => lossTickLabel(strings, ms),
+          labelStyle: graphScaleStyle(context),
           textScaler: MediaQuery.textScalerOf(context),
           textDirection: Directionality.of(context),
         ),
@@ -67,6 +64,7 @@ class _LossCurvePainter extends CustomPainter {
     required this.curve,
     required this.palette,
     required this.labels,
+    required this.tickLabel,
     required this.labelStyle,
     required this.textScaler,
     required this.textDirection,
@@ -79,6 +77,7 @@ class _LossCurvePainter extends CustomPainter {
 
   /// Each sector's name, and a shorter one for when that does not fit.
   final List<(String, String)> labels;
+  final String Function(int ms) tickLabel;
   final TextStyle labelStyle;
   final TextScaler textScaler;
   final TextDirection textDirection;
@@ -100,14 +99,34 @@ class _LossCurvePainter extends CustomPainter {
       most = math.max(most, p.lostMs);
       least = math.min(least, p.lostMs);
     }
-    final double scale =
-        (bottom - _inset * 2) / math.max(most - least, _leastSpanMs);
-    double x(double atM) => atM / length * size.width;
+    final double span = math.max(most - least, _leastSpanMs);
+    final double scale = (bottom - _inset * 2) / span;
+    final List<(int, TextPainter)> ticks = <(int, TextPainter)>[
+      for (final int ms in lossTicks(least, least + span))
+        (ms, _layout(tickLabel(ms))),
+    ];
+    final double right =
+        size.width -
+        AppSpacing.sm -
+        <double>[
+          for (final (_, TextPainter label) in ticks) label.width,
+        ].fold(0, math.max);
+    double x(double atM) => atM / length * right;
     double y(double ms) => _inset + (ms - least) * scale;
 
     final Paint rule = Paint()
       ..color = palette.hairline
       ..strokeWidth = 1;
+    for (final (int ms, TextPainter label) in ticks) {
+      final double at = y(ms.toDouble());
+      if (ms != 0) canvas.drawLine(Offset(0, at), Offset(right, at), rule);
+      label
+        ..paint(
+          canvas,
+          Offset(size.width - label.width, math.max(0, at - label.height / 2)),
+        )
+        ..dispose();
+    }
     for (final (int i, BestSector s) in lost.sectors.indexed) {
       final double from = x(s.startM!);
       final double to = x(s.endM!);
@@ -121,7 +140,7 @@ class _LossCurvePainter extends CustomPainter {
       ], false);
     canvas.drawPath(
       Path.from(line)
-        ..lineTo(size.width, y(0))
+        ..lineTo(right, y(0))
         ..lineTo(0, y(0))
         ..close(),
       Paint()..color = palette.danger.withValues(alpha: 0.18),
@@ -129,10 +148,10 @@ class _LossCurvePainter extends CustomPainter {
     final Paint level = Paint()
       ..color = palette.inkMuted
       ..strokeWidth = 1;
-    for (double at = 0; at < size.width; at += 6) {
+    for (double at = 0; at < right; at += 6) {
       canvas.drawLine(
         Offset(at, y(0)),
-        Offset(math.min(at + 3, size.width), y(0)),
+        Offset(math.min(at + 3, right), y(0)),
         level,
       );
     }
@@ -156,17 +175,19 @@ class _LossCurvePainter extends CustomPainter {
     double top,
   ) {
     for (final String name in <String>[names.$1, names.$2]) {
-      final TextPainter text = TextPainter(
-        text: TextSpan(text: name, style: labelStyle),
-        textDirection: textDirection,
-        textScaler: textScaler,
-      )..layout();
+      final TextPainter text = _layout(name);
       final bool fits = text.width <= to - from;
       if (fits) text.paint(canvas, Offset((from + to - text.width) / 2, top));
       text.dispose();
       if (fits) return;
     }
   }
+
+  TextPainter _layout(String text) => TextPainter(
+    text: TextSpan(text: text, style: labelStyle),
+    textDirection: textDirection,
+    textScaler: textScaler,
+  )..layout();
 
   @override
   bool shouldRepaint(_LossCurvePainter old) =>

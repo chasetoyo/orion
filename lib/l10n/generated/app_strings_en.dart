@@ -2526,6 +2526,9 @@ class AppStringsEn extends AppStrings {
   String get scorePaceChart => 'Best lap by day';
 
   @override
+  String get scorePaceChartBySession => 'Best lap by session';
+
+  @override
   String scoreSignedSeconds(String delta) {
     return '${delta}s';
   }
@@ -2640,6 +2643,15 @@ class AppStringsEn extends AppStrings {
   String timeLostSectorsMissing(String best) {
     return 'Not timed, best times add up to $best';
   }
+
+  @override
+  String get timeLostPerLap => 'Time lost per lap';
+
+  @override
+  String get timeLostAlongLap => 'Time lost along the lap';
+
+  @override
+  String get timeLostPerTurn => 'Time lost per turn';
 
   @override
   String get timeLostBest => 'Best';

@@ -5,8 +5,11 @@ import 'package:orion/features/sessions/application/corner_speeds.dart';
 import 'package:orion/features/sessions/application/lap_load.dart';
 import 'package:orion/features/sessions/application/pace_days.dart';
 import 'package:orion/features/sessions/application/sector_times.dart';
+import 'package:orion/features/sessions/presentation/widgets/graph_scale.dart';
 import 'package:orion/features/sessions/presentation/widgets/speed_chart.dart';
 import 'package:orion/features/sessions/presentation/widgets/time_chart.dart';
+import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/l10n/generated/app_strings_en.dart';
 import 'package:orion/services/api/models/driver_history.dart';
 import 'package:orion/services/api/models/session_analysis.dart';
 import 'package:orion/services/database/stored_session.dart';
@@ -164,6 +167,17 @@ void main() {
         isNull,
       );
     });
+  });
+
+  test('time lost is marked at a few round amounts, nought among them', () {
+    expect(lossTicks(0, 2830), <int>[0, 1000, 2000]);
+    expect(lossTicks(-150, 420), <int>[0, 200, 400]);
+    expect(lossTicks(0, 280, lines: 3), <int>[0, 100, 200]);
+    expect(lossTicks(0, 7400, lines: 3), <int>[0, 5000]);
+    final AppStrings strings = AppStringsEn();
+    expect(lossTickLabel(strings, 0), '0');
+    expect(lossTickLabel(strings, 2000), '2s');
+    expect(lossTickLabel(strings, -500), '−0.5s');
   });
 
   test('axes carry two to four round figures', () {

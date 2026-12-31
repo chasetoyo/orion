@@ -22,6 +22,7 @@ import '../application/retry_saved_session.dart';
 import '../application/session_turns.dart';
 import '../application/turn_pass.dart';
 import 'lap_playback_screen.dart';
+import 'widgets/graph_title.dart';
 import 'widgets/pick_bars.dart';
 import 'widgets/screen_explanation.dart';
 import 'widgets/track_parts_map.dart';
@@ -119,6 +120,7 @@ class _TurnsState extends State<_Turns> {
         const SizedBox(height: AppSpacing.lg),
         _Figures(turn: turn),
         const SizedBox(height: AppSpacing.md),
+        GraphTitle(strings.timeLostPerTurn),
         PickBars(
           pill: true,
           height: _barHeight,

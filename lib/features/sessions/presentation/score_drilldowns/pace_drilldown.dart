@@ -14,6 +14,7 @@ import '../../../../services/database/stored_session.dart';
 import '../../../history/application/history_providers.dart';
 import '../../application/pace_days.dart';
 import '../../application/score_notes.dart';
+import '../widgets/graph_title.dart';
 import '../widgets/score_readout.dart';
 import '../widgets/time_chart.dart';
 import 'drilldown_parts.dart';
@@ -99,6 +100,9 @@ class _PaceState extends State<_Pace> {
     String name(PaceDay day) =>
         DateFormatting.dayMonth(day.date, strings.localeName);
     final List<PacePoint> points = _points;
+    final String chartTitle = _bySession
+        ? strings.scorePaceChartBySession
+        : strings.scorePaceChart;
     final bool use24Hour = MediaQuery.alwaysUse24HourFormatOf(context);
     String clock(DateTime at) =>
         DateFormatting.clockTime(at, strings.localeName, use24Hour: use24Hour);
@@ -122,10 +126,12 @@ class _PaceState extends State<_Pace> {
             },
             asideColor: deltaColor(context.palette, points[_selected].deltaMs),
           ),
+          const SizedBox(height: AppSpacing.md),
+          GraphTitle(chartTitle),
           TimeChart(
             height: 290,
             filled: true,
-            semanticLabel: strings.scorePaceChart,
+            semanticLabel: chartTitle,
             points: <TimeChartPoint>[
               for (final PacePoint p in points)
                 (

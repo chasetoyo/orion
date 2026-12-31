@@ -4459,6 +4459,12 @@ abstract class AppStrings {
   /// **'Best lap by day'**
   String get scorePaceChart;
 
+  /// No description provided for @scorePaceChartBySession.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap by session'**
+  String get scorePaceChartBySession;
+
   /// No description provided for @scoreSignedSeconds.
   ///
   /// In en, this message translates to:
@@ -4620,6 +4626,24 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Not timed, best times add up to {best}'**
   String timeLostSectorsMissing(String best);
+
+  /// No description provided for @timeLostPerLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Time lost per lap'**
+  String get timeLostPerLap;
+
+  /// No description provided for @timeLostAlongLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Time lost along the lap'**
+  String get timeLostAlongLap;
+
+  /// No description provided for @timeLostPerTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Time lost per turn'**
+  String get timeLostPerTurn;
 
   /// No description provided for @timeLostBest.
   ///

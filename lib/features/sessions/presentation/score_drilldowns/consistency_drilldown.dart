@@ -18,6 +18,7 @@ import '../../application/score_facts.dart';
 import '../../application/score_notes.dart';
 import '../../application/sector_times.dart';
 import '../../application/session_insights_providers.dart';
+import '../widgets/graph_title.dart';
 import '../widgets/lap_graph.dart';
 import '../widgets/score_readout.dart';
 import '../widgets/time_chart.dart';
@@ -89,6 +90,8 @@ class _ConsistencyDrilldownState extends ConsumerState<ConsistencyDrilldown> {
           value: LapTime.fromMilliseconds(lapMs).shortLabel,
           aside: ScoreNotes.signedSeconds((lapMs - mean).round()),
         ),
+        const SizedBox(height: AppSpacing.md),
+        GraphTitle(strings.scoreLapTimes),
         TimeChart(
           points: columns.points,
           selected: selected,
