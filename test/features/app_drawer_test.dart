@@ -97,37 +97,42 @@ void main() {
     }
   });
 
-  testWidgets('pictures share one centre line and text one left edge', (
+  testWidgets('everything starts on one edge, with equal margins', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host(<Object?>[_userJson(), _profileJson()]));
     tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
     await tester.pumpAndSettle();
 
-    final double centre = tester.getCenter(find.byType(RlAvatar)).dx;
-    expect(tester.getCenter(find.byType(RlLogoMark)).dx, centre);
-    for (final RlGlyphs glyph in <RlGlyphs>[
+    Finder glyph(RlGlyphs which) => find.byWidgetPredicate(
+      (Widget widget) => widget is RlGlyph && widget.glyph == which,
+    );
+
+    final double edge = tester.getTopLeft(find.byType(RlAvatar)).dx;
+    expect(tester.getTopLeft(find.text('Dale Fisher')).dx, edge);
+    expect(tester.getTopLeft(find.byType(RlLogoMark)).dx, edge);
+    for (final RlGlyphs icon in <RlGlyphs>[
       RlGlyphs.person,
       RlGlyphs.bluetooth,
       RlGlyphs.sliders,
       RlGlyphs.signOut,
     ]) {
-      final Finder icon = find.byWidgetPredicate(
-        (Widget widget) => widget is RlGlyph && widget.glyph == glyph,
-      );
-      expect(tester.getCenter(icon).dx, centre, reason: glyph.name);
+      expect(tester.getTopLeft(glyph(icon)).dx, edge, reason: icon.name);
     }
+    final double right = tester
+        .getTopRight(glyph(RlGlyphs.chevronRight).first)
+        .dx;
+    expect(tester.getSize(find.byType(Drawer)).width - right, edge);
 
-    final double left = tester.getTopLeft(find.text('Dale Fisher')).dx;
+    final double labels = tester.getTopLeft(find.text('Profile')).dx;
     for (final String label in <String>[
-      'Profile',
       'Devices',
       'Settings',
       'Sign out',
       'Orion',
       'Version 1.2.3 (45)',
     ]) {
-      expect(tester.getTopLeft(find.text(label)).dx, left, reason: label);
+      expect(tester.getTopLeft(find.text(label)).dx, labels, reason: label);
     }
     expect(
       tester.getTopLeft(find.text('Orion')).dy,
