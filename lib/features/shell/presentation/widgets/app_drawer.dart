@@ -6,9 +6,12 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_profile.dart';
+import '../../../../services/app_info/app_info_providers.dart';
+import '../../../../services/app_info/app_info_service.dart';
 import '../../../../widgets/rl_avatar.dart';
 import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_list_row.dart';
+import '../../../../widgets/rl_logo.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_sheet.dart';
 import '../../../../widgets/rl_skeleton.dart';
@@ -22,8 +25,14 @@ import '../../../settings/presentation/settings_screen.dart';
 ///
 /// Holds the destinations that don't earn a tab: profile, devices, settings,
 /// and the account actions. GPS and OBD-II live under Devices.
+///
+/// Everything in it shares two lines: pictures are centred in a column as wide
+/// as the photo ([_leadingWidth]), and all text starts just after it.
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
+
+  /// The photo's diameter, and the width every icon below it is centred in.
+  static const double _leadingWidth = 48;
 
   Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
     final AppStrings strings = context.strings;
@@ -69,44 +78,40 @@ class AppDrawer extends ConsumerWidget {
       ),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               const SizedBox(height: AppSpacing.lg),
               const _DrawerIdentity(),
               const SizedBox(height: AppSpacing.lg),
-              _MenuCard(
-                children: <Widget>[
-                  RlListRow(
-                    label: strings.menuProfile,
-                    glyph: RlGlyphs.person,
-                    onTap: () => _open(context, ProfileScreen.route()),
-                  ),
-                  RlListRow(
-                    label: strings.menuDevices,
-                    glyph: RlGlyphs.bluetooth,
-                    onTap: () => _open(context, DevicesSettingsScreen.route()),
-                  ),
-                  RlListRow(
-                    label: strings.menuSettings,
-                    glyph: RlGlyphs.sliders,
-                    onTap: () => _open(context, SettingsScreen.route()),
-                  ),
-                ],
+              _MenuRow(
+                label: strings.menuProfile,
+                glyph: RlGlyphs.person,
+                onTap: () => _open(context, ProfileScreen.route()),
+              ),
+              const _MenuDivider(),
+              _MenuRow(
+                label: strings.menuDevices,
+                glyph: RlGlyphs.bluetooth,
+                onTap: () => _open(context, DevicesSettingsScreen.route()),
+              ),
+              const _MenuDivider(),
+              _MenuRow(
+                label: strings.menuSettings,
+                glyph: RlGlyphs.sliders,
+                onTap: () => _open(context, SettingsScreen.route()),
               ),
               const Spacer(),
-              _MenuCard(
-                children: <Widget>[
-                  RlListRow(
-                    label: strings.authSignOutAction,
-                    glyph: RlGlyphs.signOut,
-                    tone: palette.destructive,
-                    showChevron: false,
-                    onTap: () => _confirmSignOut(context, ref),
-                  ),
-                ],
+              _MenuRow(
+                label: strings.authSignOutAction,
+                glyph: RlGlyphs.signOut,
+                tone: palette.destructive,
+                showChevron: false,
+                onTap: () => _confirmSignOut(context, ref),
               ),
+              const _MenuDivider(),
+              const _DrawerBuild(),
               const SizedBox(height: AppSpacing.md),
             ],
           ),
@@ -116,16 +121,98 @@ class AppDrawer extends ConsumerWidget {
   }
 }
 
-/// Groups the drawer's rows on the panel's own surface, with no tint behind
-/// them.
-class _MenuCard extends StatelessWidget {
-  const _MenuCard({required this.children});
+/// A destination or action, with its icon centred under the photo.
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.label,
+    required this.glyph,
+    required this.onTap,
+    this.tone,
+    this.showChevron = true,
+  });
 
-  final List<Widget> children;
+  final String label;
+  final RlGlyphs glyph;
+  final VoidCallback onTap;
+  final Color? tone;
+  final bool showChevron;
 
   @override
   Widget build(BuildContext context) {
-    return RlGroup(color: context.palette.surface, children: children);
+    return RlListRow(
+      label: label,
+      leading: SizedBox(
+        width: AppDrawer._leadingWidth,
+        child: Center(
+          child: RlGlyph(glyph, color: tone ?? context.palette.inkMuted),
+        ),
+      ),
+      tone: tone,
+      showChevron: showChevron,
+      onTap: onTap,
+    );
+  }
+}
+
+/// The hairline between rows. It starts where the text does.
+class _MenuDivider extends StatelessWidget {
+  const _MenuDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 1,
+      margin: const EdgeInsets.only(
+        left: AppDrawer._leadingWidth + AppSpacing.md,
+      ),
+      color: context.palette.hairline,
+    );
+  }
+}
+
+/// The mark, the name and the installed version, at the foot of the drawer.
+class _DrawerBuild extends ConsumerWidget {
+  const _DrawerBuild();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final AppInfo? info = ref.watch(appInfoProvider).valueOrNull;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+      child: Row(
+        children: <Widget>[
+          const SizedBox(
+            width: AppDrawer._leadingWidth,
+            child: Center(child: RlLogoMark(size: 32)),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(strings.appName, style: context.typography.titleMedium),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  // A blank line until the version is read, so the rows above
+                  // don't move when it arrives.
+                  info == null
+                      ? ''
+                      : strings.settingsAboutVersionLabel(
+                          info.version,
+                          info.buildNumber,
+                        ),
+                  style: context.typography.bodySmall?.copyWith(
+                    color: context.palette.inkMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -161,16 +248,15 @@ class _DrawerIdentity extends ConsumerWidget {
       onPressed: () => AppDrawer._open(context, ProfileScreen.route()),
       scale: 0.99,
       child: Padding(
-        // Vertical only, so the avatar stays flush with the icons in the rows
-        // below it and the block still reads as part of the same column.
+        // Vertical only: the photo sets the column the icons are centred in.
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Row(
           children: <Widget>[
             if (unknown)
-              const RlSkeleton.circle(diameter: 56)
+              const RlSkeleton.circle(diameter: AppDrawer._leadingWidth)
             else
               RlAvatar(
-                diameter: 56,
+                diameter: AppDrawer._leadingWidth,
                 path: photoPath,
                 fallbackLabel: ref.watch(avatarLabelProvider),
               ),
