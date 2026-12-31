@@ -829,6 +829,43 @@ void main() {
       expect(find.text('Use phone GPS'), findsNothing);
     });
 
+    testWidgets('a silent car is asked again until it answers', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(pairedObdAdapter: 'obd-1'));
+      await tester.pump(const Duration(seconds: 1));
+      final FakeBluetoothService bluetooth = bluetoothOf(tester)
+        ..setLink('obd-1', DeviceLinkState.connected)
+        ..setCarAnswers('obd-1', false);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Turn on the ignition'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 5));
+      expect(bluetooth.checkedCars, <String>['obd-1', 'obd-1']);
+
+      // Answering: nothing more to ask while the driver stays here.
+      bluetooth.setCarAnswers('obd-1', true);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      expect(bluetooth.checkedCars, hasLength(2));
+    });
+
+    testWidgets('a car still quiet after a while brings up the ignition', (
+      WidgetTester tester,
+    ) async {
+      await open(tester, _host(pairedObdAdapter: 'obd-1'));
+      bluetoothOf(tester)
+        ..setLink('obd-1', DeviceLinkState.connected)
+        ..setCarAnswers('obd-1', false);
+      await tester.pump();
+      expect(find.textContaining('Waiting for the car'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 11));
+      expect(find.textContaining('Is the ignition on?'), findsOneWidget);
+    });
+
     testWidgets('it waits for the car to answer, not just the adapter', (
       WidgetTester tester,
     ) async {

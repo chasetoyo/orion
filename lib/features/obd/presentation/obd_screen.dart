@@ -7,6 +7,8 @@ import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../services/bluetooth/bluetooth_providers.dart';
+import '../../../services/bluetooth/device_link.dart';
 import '../../../services/obd/obd_providers.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_card.dart';
@@ -170,8 +172,16 @@ class _AdapterCard extends ConsumerWidget {
     final AppPalette palette = context.palette;
     final ReadySlot vehicle = ref.watch(sessionReadinessProvider).vehicle;
 
-    final Color tone = readySlotTone(palette, vehicle);
+    // This card is about the adapter, which can be connected to a car that is
+    // switched off.
+    final bool linked =
+        ref.watch(deviceLinkStatesProvider).valueOrNull?[vehicle.hardwareId] ==
+        DeviceLinkState.connected;
+    final Color tone = linked
+        ? palette.linkUp
+        : readySlotTone(palette, vehicle);
     final String status = switch (vehicle.state) {
+      _ when linked => strings.devicesStatusConnected,
       ReadySlotState.ready => strings.devicesStatusConnected,
       ReadySlotState.connecting ||
       ReadySlotState.acquiring => strings.devicesStatusConnecting,
@@ -218,7 +228,7 @@ class _AdapterCard extends ConsumerWidget {
                     RlStatusDot(
                       color: tone,
                       size: 6,
-                      pulsing: vehicle.isWorking,
+                      pulsing: !linked && vehicle.isWorking,
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Flexible(

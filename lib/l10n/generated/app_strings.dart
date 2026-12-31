@@ -2011,6 +2011,12 @@ abstract class AppStrings {
   /// **'No GPS fix yet'**
   String get timerReadyNoFix;
 
+  /// No description provided for @timerReadyNoCarData.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on the ignition'**
+  String get timerReadyNoCarData;
+
   /// No description provided for @timerReadyTapToConnect.
   ///
   /// In en, this message translates to:
@@ -2130,6 +2136,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Waiting for the car'**
   String get preflightWaitingCar;
+
+  /// No description provided for @preflightCheckIgnition.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer yet. Is the ignition on?'**
+  String get preflightCheckIgnition;
 
   /// No description provided for @preflightSkipped.
   ///

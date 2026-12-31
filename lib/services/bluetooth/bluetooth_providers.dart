@@ -44,6 +44,13 @@ final StreamProvider<Map<String, DeviceLinkState>> deviceLinkStatesProvider =
       return ref.watch(bluetoothServiceProvider).linkStates();
     }, name: 'deviceLinkStates');
 
+/// Whether the car behind each linked OBD adapter is answering. Same absence
+/// convention as [deviceBatteryProvider].
+final StreamProvider<Map<String, bool>> carAnswersProvider =
+    StreamProvider<Map<String, bool>>((Ref ref) {
+      return ref.watch(bluetoothServiceProvider).carAnswers();
+    }, name: 'carAnswers');
+
 /// Battery level for every connected device that reports one, keyed by
 /// hardware identifier.
 ///
