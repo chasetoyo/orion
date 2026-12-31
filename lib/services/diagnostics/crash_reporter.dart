@@ -5,6 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///
 /// Like analytics, nothing here can fail or be waited for.
 abstract interface class CrashReporter {
+  /// Whether anything is reported. The driver's own choice. What went wrong
+  /// while it was off is never sent.
+  void setEnabled({required bool enabled});
+
   /// Something went wrong that the app survived but someone should look at.
   void report(Object error, StackTrace stackTrace, {required String reason});
 
@@ -23,6 +27,9 @@ abstract interface class CrashReporter {
 /// Reports nothing. For tests, and builds that don't report.
 class NoCrashReporter implements CrashReporter {
   const NoCrashReporter();
+
+  @override
+  void setEnabled({required bool enabled}) {}
 
   @override
   void report(Object error, StackTrace stackTrace, {required String reason}) {}

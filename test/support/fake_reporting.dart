@@ -5,6 +5,11 @@ import 'package:orion/services/diagnostics/crash_reporter.dart';
 
 /// Keeps what would have been counted.
 class FakeAnalytics implements Analytics {
+  bool? enabled;
+
+  @override
+  void setEnabled({required bool enabled}) => this.enabled = enabled;
+
   final List<AnalyticsEvent> events = <AnalyticsEvent>[];
   final List<String> screens = <String>[];
   final List<String?> users = <String?>[];
@@ -21,6 +26,11 @@ class FakeAnalytics implements Analytics {
 
 /// Keeps what would have been reported.
 class FakeCrashReporter implements CrashReporter {
+  bool? enabled;
+
+  @override
+  void setEnabled({required bool enabled}) => this.enabled = enabled;
+
   final List<Object> reported = <Object>[];
   final List<Object> uncaught = <Object>[];
   final List<String> lines = <String>[];

@@ -13,16 +13,24 @@ class FirebaseAnalyticsService implements Analytics {
   const FirebaseAnalyticsService(this._firebase);
 
   /// Turns counting on or off for this install, and returns what to count with.
+  /// A build that can't report counts nothing, whatever the driver [allowed].
   ///
   /// Always said, never assumed: Firebase remembers the last answer, so a dev
   /// build installed over a release one would go on counting.
-  static Future<Analytics> open({required bool enabled}) async {
+  static Future<Analytics> open({
+    required bool canReport,
+    required bool allowed,
+  }) async {
     final FirebaseAnalytics firebase = FirebaseAnalytics.instance;
-    await firebase.setAnalyticsCollectionEnabled(enabled);
-    return enabled ? FirebaseAnalyticsService(firebase) : const NoAnalytics();
+    await firebase.setAnalyticsCollectionEnabled(canReport && allowed);
+    return canReport ? FirebaseAnalyticsService(firebase) : const NoAnalytics();
   }
 
   final FirebaseAnalytics _firebase;
+
+  @override
+  void setEnabled({required bool enabled}) =>
+      _send(() => _firebase.setAnalyticsCollectionEnabled(enabled));
 
   @override
   void log(AnalyticsEvent event) => _send(

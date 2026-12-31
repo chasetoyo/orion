@@ -15,6 +15,7 @@ import 'core/storage/storage_providers.dart';
 import 'services/analytics/analytics.dart';
 import 'services/analytics/analytics_providers.dart';
 import 'services/analytics/firebase/firebase_analytics_service.dart';
+import 'services/analytics/usage_sharing_controller.dart';
 import 'services/auth/auth_providers.dart';
 import 'services/auth/firebase/firebase_auth_service.dart';
 import 'services/diagnostics/app_log.dart';
@@ -50,7 +51,11 @@ Future<List<Override>> bootstrap() async {
   // they report.
   final bool reports = config.isProduction && !kDebugMode;
   final (CrashReporter crashes, Analytics analytics) = firebaseReady
-      ? await _startReporting(log, enabled: reports)
+      ? await _startReporting(
+          log,
+          canReport: reports,
+          allowed: store.getBool(UsageSharingController.storageKey) ?? false,
+        )
       : (const NoCrashReporter(), const NoAnalytics());
 
   return <Override>[
@@ -60,6 +65,7 @@ Future<List<Override>> bootstrap() async {
     firebaseReadyProvider.overrideWithValue(firebaseReady),
     crashReporterProvider.overrideWithValue(crashes),
     analyticsProvider.overrideWithValue(analytics),
+    canReportUsageProvider.overrideWithValue(firebaseReady && reports),
   ];
 }
 
@@ -89,13 +95,20 @@ void _startLogging(AppLog log) {
 /// Neither is worth failing to open over.
 Future<(CrashReporter, Analytics)> _startReporting(
   AppLog log, {
-  required bool enabled,
+  required bool canReport,
+  required bool allowed,
 }) async {
   CrashReporter crashes = const NoCrashReporter();
   Analytics analytics = const NoAnalytics();
   try {
-    crashes = await CrashlyticsCrashReporter.open(enabled: enabled);
-    analytics = await FirebaseAnalyticsService.open(enabled: enabled);
+    crashes = await CrashlyticsCrashReporter.open(
+      canReport: canReport,
+      allowed: allowed,
+    );
+    analytics = await FirebaseAnalyticsService.open(
+      canReport: canReport,
+      allowed: allowed,
+    );
   } catch (error) {
     debugPrint('Orion: could not start reporting: $error');
   }

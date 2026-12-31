@@ -2780,6 +2780,32 @@ class AppStringsEn extends AppStrings {
   String get settingsAboutSubtitle => 'Version and legal';
 
   @override
+  String get settingsPrivacy => 'Privacy';
+
+  @override
+  String get settingsPrivacySubtitle => 'Usage and crash reports';
+
+  @override
+  String get settingsShareUsage => 'Share usage and crash reports';
+
+  @override
+  String get settingsShareUsageDetail =>
+      'How you use the app, and a report when it fails. They carry your account ID, but not your name or email.';
+
+  @override
+  String get usageConsentTitle => 'Help improve Orion?';
+
+  @override
+  String get usageConsentBody =>
+      'Share how you use the app, and a report when it fails. They carry your account ID, but not your name or email. You can change this in Settings.';
+
+  @override
+  String get usageConsentAllow => 'Allow';
+
+  @override
+  String get usageConsentDecline => 'No thanks';
+
+  @override
   String get reportProblemTitle => 'Report a problem';
 
   @override

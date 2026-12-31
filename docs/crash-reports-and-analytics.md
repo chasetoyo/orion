@@ -11,6 +11,12 @@ Both start switched off in `Info.plist` and `AndroidManifest.xml`, and
 `bootstrap.dart` switches them on. It also switches them off, because Firebase
 remembers the last answer between installs.
 
+And only once the driver has allowed it. `UsageConsentGate` asks the first time
+such a build opens, and Settings > Privacy changes the answer. It covers both,
+belongs to the phone, and is kept through a sign-out. Until then, and after a no,
+nothing is collected, and a crash from before a yes is deleted rather than sent.
+A problem report is the driver's own message, so it always goes.
+
 ## What a crash report holds
 
 * The error and its stack trace, from Dart or from native code.

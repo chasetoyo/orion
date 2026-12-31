@@ -32,10 +32,6 @@ The policy promises these, and they aren't true yet:
 Two settings outside the code to check: Google Analytics keeps data for at most
 14 months, and Cloud Logging keeps logs for 30 days.
 
-The app also has no switch for analytics and screen recordings, and doesn't ask
-first. App Review guideline 5.1.1(ii) asks for consent and an easy way to
-withdraw it. When there is a switch, name it in section 8 of the policy.
-
 ## Keeping it true
 
 The policy describes what the app does today. Change it with any change to what

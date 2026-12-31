@@ -111,7 +111,8 @@ The app depends on **interfaces**, never on vendors.
   `services/diagnostics/firebase/`, `package:firebase_analytics` only in
   `services/analytics/firebase/`). Every event is a constructor on
   `AnalyticsEvent`: kinds and counts, never a name, an email, a place or a lap
-  time. A new screen's route needs a `RouteSettings` name, or its visits aren't
+  time. Both wait for the driver's yes (`usageSharingProvider`), asked for by
+  `UsageConsentGate` and changed in Settings > Privacy. A new screen's route needs a `RouteSettings` name, or its visits aren't
   counted. See `docs/crash-reports-and-analytics.md`.
 * The transport gets its bearer tokens through `AuthTokenProvider`, so it knows
   nothing about auth. The bridge is `AuthTokenProviderAdapter`, and the

@@ -14,6 +14,7 @@ import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/features/sessions/application/playback_view_controller.dart';
 import 'package:orion/features/settings/application/units_controller.dart';
 import 'package:orion/features/shell/shell_tab.dart';
+import 'package:orion/services/analytics/usage_sharing_controller.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
@@ -120,6 +121,7 @@ void main() {
   test('keeps the settings that describe the phone, not the account', () async {
     await seedAnAccountsData();
     await prefs.setString(PlaybackTabController.storageKey, 'graphs');
+    await prefs.setBool(UsageSharingController.storageKey, value: false);
 
     await signOut();
 
@@ -127,6 +129,7 @@ void main() {
     expect(prefs.getString(UnitsController.storageKey), 'metric');
     expect(prefs.getBool(PlaybackViewController.onMapKey), isFalse);
     expect(prefs.getString(PlaybackTabController.storageKey), 'graphs');
+    expect(prefs.getBool(UsageSharingController.storageKey), isFalse);
   });
 
   test('takes a preference no one remembered to name', () async {
