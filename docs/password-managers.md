@@ -3,7 +3,7 @@
 How Bitwarden, iCloud Passwords and Google Password Manager know that a saved
 login belongs to Orion.
 
-Orion has no website, so its logins are tied to the Firebase project's own
+Orion has no domain of its own, so its logins are tied to the Firebase project's own
 domain, `perseus-b1d4c.firebaseapp.com`. That is the name people see in their
 password manager. Changing it later leaves saved logins under the old name.
 
@@ -25,7 +25,8 @@ its own in place of these. Publish a change with:
 firebase deploy --only hosting --project perseus-b1d4c
 ```
 
-Everything in `hosting/public` is public. Only these files belong there.
+Everything in `hosting/public` is public. The rest of it is the
+[website](website.md), so the same command publishes that too.
 
 `assetlinks.json` lists the **debug** key, which is what signs Android release
 builds today. When Android gets a real release key, add its SHA-256 fingerprint

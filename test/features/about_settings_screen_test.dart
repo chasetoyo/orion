@@ -67,8 +67,8 @@ void main() {
     expect(links.opened.map((Uri uri) => uri.toString()), <String>[
       'https://example.com/legal-notice',
       'https://example.com/terms',
-      'https://example.com/privacy',
-      'https://example.com/privacy/california',
+      'https://perseus-b1d4c.web.app/privacy',
+      'https://perseus-b1d4c.web.app/privacy#california',
     ]);
   });
 

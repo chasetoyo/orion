@@ -78,5 +78,5 @@ repo.
   (see [ci-cd.md](ci-cd.md)).
 * Declare crash data, usage data and the user id in App Store Connect's privacy
   section and in Play's data safety form.
-* Say so in the privacy policy, and name Microsoft Clarity and its
-  recordings. `LegalLinks` still points at a placeholder.
+* Publish the privacy policy, which covers all of this ([website.md](website.md)).
+  A change to what is collected, or for how long, changes the policy too.
