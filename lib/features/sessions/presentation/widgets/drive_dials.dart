@@ -129,35 +129,43 @@ class ArcDial extends StatelessWidget {
             ),
             // Each line is fitted by itself, so that revs, being long, don't
             // shrink the rest with them.
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                _Line(
-                  height: 0.29,
-                  child: Text(
-                    reading.value,
-                    style: _bold(palette.ink, 40).copyWith(height: 1),
-                  ),
-                ),
-                _Line(
-                  height: 0.14,
-                  child: Text(
-                    reading.unit,
-                    style: context.typography.bodySmall?.copyWith(
-                      color: palette.inkMuted,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                if (reading.other case final String other)
+            child: Align(
+              // Two laps' figures sit lower, clear of the top of the arc and into
+              // the open foot of it.
+              alignment: Alignment(0, reading.other == null ? 0 : 0.5),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
                   _Line(
-                    height: 0.16,
+                    height: 0.29,
                     child: Text(
-                      other,
-                      style: _bold(palette.compareLap, 20).copyWith(height: 1),
+                      reading.value,
+                      style: _bold(palette.ink, 40).copyWith(height: 1),
                     ),
                   ),
-              ],
+                  _Line(
+                    height: 0.14,
+                    child: Text(
+                      reading.unit,
+                      style: context.typography.bodySmall?.copyWith(
+                        color: palette.inkMuted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (reading.other case final String other)
+                    _Line(
+                      height: 0.16,
+                      child: Text(
+                        other,
+                        style: _bold(
+                          palette.compareLap,
+                          20,
+                        ).copyWith(height: 1),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -169,7 +177,7 @@ class ArcDial extends StatelessWidget {
 TextStyle _bold(Color color, double size) => AppTypography.numeric(
   size: size,
   color: color,
-).copyWith(fontWeight: FontWeight.w900);
+).copyWith(fontWeight: FontWeight.w800);
 
 /// A line of text in a dial, as tall as [height] of it and clear of the arc.
 class _Line extends StatelessWidget {
@@ -391,7 +399,7 @@ class GaugeLayout {
   static const double sweep = math.pi * 1.5;
 
   /// How thick the arc is, as a share of the box.
-  static const double weight = 0.075;
+  static const double weight = 0.052;
 
   final Offset centre;
   final double radius;
@@ -480,7 +488,7 @@ class _GPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final double rim = size.shortestSide * GaugeLayout.weight * 0.6;
+    final double rim = size.shortestSide * GaugeLayout.weight * 0.7;
     final double radius = (size.shortestSide - rim) / 2;
     final Offset centre = size.center(Offset.zero);
     Offset at(Offset g) => centre + Offset(g.dx, -g.dy) * (radius / fullG);
@@ -521,10 +529,10 @@ class _GPainter extends CustomPainter {
             if (times[i] > seconds - _trailS) at(loads[i]),
           at(now),
         ], false),
-        stroke(palette.inkMuted, 3),
+        stroke(palette.inkMuted, 2.5),
       )
-      ..drawCircle(at(now), 9, Paint()..color = palette.surface)
-      ..drawCircle(at(now), 7, Paint()..color = palette.ink);
+      ..drawCircle(at(now), 8.5, Paint()..color = palette.surface)
+      ..drawCircle(at(now), 6.5, Paint()..color = palette.ink);
   }
 
   @override
