@@ -2567,9 +2567,18 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String lapsSplitsSpan(int first, int last) {
-    return 'S$first–S$last';
+  String lapsSplitsPair(int first, int last) {
+    return 'S$first and S$last together';
   }
+
+  @override
+  String lapsSplitsRun(int first, int last) {
+    return 'S$first to S$last together';
+  }
+
+  @override
+  String get lapsSplitsTogetherNote =>
+      '“Together” means the GPS cut out where one sector ends and the next begins, so only their combined time is known.';
 
   @override
   String get lapPlay => 'Play lap';

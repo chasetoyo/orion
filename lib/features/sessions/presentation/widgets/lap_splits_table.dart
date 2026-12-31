@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
@@ -20,7 +22,8 @@ import 'lap_quality_sheet.dart';
 ///
 /// One figure to a cell: the time where it is the segment's best, and the gap
 /// to that best everywhere else. The best times lead the table as the optimal
-/// lap, so nothing is said twice in a row.
+/// lap, so nothing is said twice in a row. Segments that ran together are one
+/// box across their columns, and a note under the table says why.
 ///
 /// The lap stays put and the segments turn beside it like a carousel, always at rest on whole columns. A layout split at its
 /// corners can have a dozen, and a driver reading the last one still has to
@@ -223,6 +226,24 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
                   count: count,
                   visible: visible,
                   headHeight: headHeight,
+                  joined: <_Joined>[
+                    for (final (int row, StoredLap lap) in widget.laps.indexed)
+                      for (final SectorSpan span
+                          in spans[lap.lapNumber]!.values.toSet())
+                        if (span.isCombined && span.ms != null)
+                          (
+                            span: span,
+                            top:
+                                headHeight +
+                                rowHeight * (row + (optimal == null ? 0 : 1)),
+                            height: rowHeight,
+                            child: _SegmentCell(
+                              span: span,
+                              bestMs: _bestThrough(span, best),
+                              counts: _counts(lap),
+                            ),
+                          ),
+                  ],
                   itemBuilder: (int i) => Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
@@ -241,17 +262,16 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
                           ),
                         ),
                       for (final StoredLap lap in widget.laps)
-                        piece(
-                          lap,
-                          _SegmentCell(
-                            span: spans[lap.lapNumber]![i]!,
-                            bestMs: _bestThrough(
-                              spans[lap.lapNumber]![i]!,
-                              best,
-                            ),
+                        piece(lap, switch (spans[lap.lapNumber]![i]!) {
+                          // Drawn over the columns instead.
+                          SectorSpan(isCombined: true, ms: _?) =>
+                            const SizedBox.expand(),
+                          final SectorSpan span => _SegmentCell(
+                            span: span,
+                            bestMs: best[i],
                             counts: _counts(lap),
                           ),
-                        ),
+                        }),
                     ],
                   ),
                 );
@@ -261,7 +281,26 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
         ),
       ],
     );
-    return RlGroup(children: <Widget>[table]);
+    final bool anyJoined = spans.values.any(
+      (Map<int, SectorSpan> lap) =>
+          lap.values.any((SectorSpan s) => s.isCombined && s.ms != null),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        RlGroup(children: <Widget>[table]),
+        if (anyJoined)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.md),
+            child: Text(
+              strings.lapsSplitsTogetherNote,
+              style: context.typography.bodySmall?.copyWith(
+                color: context.palette.inkMuted,
+              ),
+            ),
+          ),
+      ],
+    );
   }
 
   /// "Lap 7", with why it doesn't count when it doesn't.
@@ -304,12 +343,16 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
   }
 }
 
+/// Segments of one lap that ran together, and where its row is.
+typedef _Joined = ({SectorSpan span, double top, double height, Widget child});
+
 /// The segment columns, [visible] at a time, coming to rest on whole ones.
 class _SegmentCarousel extends StatefulWidget {
   const _SegmentCarousel({
     required this.count,
     required this.visible,
     required this.headHeight,
+    required this.joined,
     required this.itemBuilder,
     super.key,
   });
@@ -317,6 +360,7 @@ class _SegmentCarousel extends StatefulWidget {
   final int count;
   final int visible;
   final double headHeight;
+  final List<_Joined> joined;
   final Widget Function(int index) itemBuilder;
 
   @override
@@ -340,7 +384,7 @@ class _SegmentCarouselState extends State<_SegmentCarousel> {
   Widget build(BuildContext context) {
     // Whole columns leave none peeking in from the edge, so the bar under the
     // headings is what says there are more. It draws nothing when all fit.
-    return RawScrollbar(
+    final Widget columns = RawScrollbar(
       controller: _controller,
       thumbVisibility: true,
       interactive: false,
@@ -357,6 +401,68 @@ class _SegmentCarouselState extends State<_SegmentCarousel> {
             widget.itemBuilder(index),
       ),
     );
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) => Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          columns,
+          // Taps and drags belong to the cells underneath.
+          IgnorePointer(
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (BuildContext context, _) => Stack(
+                children: <Widget>[
+                  for (final _Joined joined in widget.joined)
+                    ..._piecesOf(joined, constraints.maxWidth),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The box across [joined]'s columns, and its figure in the middle of
+  /// whatever part of the box is on screen.
+  List<Widget> _piecesOf(_Joined joined, double width) {
+    final double column = width / widget.visible;
+    // The first build comes before the columns are laid out.
+    final double scrolled =
+        _controller.hasClients && _controller.position.hasPixels
+        ? _controller.offset
+        : 0;
+    final double left = joined.span.first * column - scrolled;
+    final double right = (joined.span.last + 1) * column - scrolled;
+    if (right <= 0 || left >= width) return const <Widget>[];
+    // Never narrower than a column, so it slides out rather than squashing.
+    final double from = math.min(math.max(left, 0), right - column);
+    final double to = math.max(math.min(right, width), left + column);
+    return <Widget>[
+      Positioned(
+        left: left,
+        width: right - left,
+        top: joined.top,
+        height: joined.height,
+        child: Container(
+          margin: const EdgeInsets.all(AppSpacing.xs),
+          decoration: BoxDecoration(
+            border: Border.all(color: context.palette.hairline),
+            borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sm)),
+          ),
+        ),
+      ),
+      Positioned(
+        left: from,
+        width: to - from,
+        top: joined.top,
+        height: joined.height,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          child: Center(child: joined.child),
+        ),
+      ),
+    ];
   }
 }
 
@@ -446,8 +552,8 @@ class _LapCell extends StatelessWidget {
   }
 }
 
-/// The best time through a segment, or how far off it this lap was. Segments
-/// that ran together each show the one figure, over which ones it covers.
+/// The best time through a segment, or how far off it this lap was. For
+/// segments that ran together, it also says which ones.
 class _SegmentCell extends StatelessWidget {
   const _SegmentCell({
     required this.span,
@@ -477,39 +583,49 @@ class _SegmentCell extends StatelessWidget {
         own,
       ).asShown.deltaLabel(LapTime.fromMilliseconds(bestMs).asShown),
     };
-    return FittedBox(
+    final Widget figure = FittedBox(
       fit: BoxFit.scaleDown,
-      child: Column(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              if (isBest) const RlBestMark(),
-              Text(
-                text,
-                style: AppTypography.numeric(
-                  size: 16,
-                  color: isBest
-                      ? palette.best
-                      : (counts ? palette.ink : palette.inkMuted),
-                  weight: isBest ? FontWeight.w600 : FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-          if (span.isCombined && ms != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.xxs),
-            Text(
-              context.strings.lapsSplitsSpan(span.first + 1, span.last + 1),
-              style: context.typography.labelSmall?.copyWith(
-                fontSize: 13,
-                color: palette.inkMuted,
-              ),
+          if (isBest) const RlBestMark(),
+          Text(
+            text,
+            style: AppTypography.numeric(
+              size: 16,
+              color: isBest
+                  ? palette.best
+                  : (counts ? palette.ink : palette.inkMuted),
+              weight: isBest ? FontWeight.w600 : FontWeight.w500,
             ),
-          ],
+          ),
         ],
       ),
+    );
+    if (!span.isCombined || ms == null) return figure;
+    final AppStrings strings = context.strings;
+    final int from = span.first + 1;
+    final int to = span.last + 1;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        figure,
+        // Two lines when only one of its columns is on screen.
+        Flexible(
+          child: Text(
+            to - from == 1
+                ? strings.lapsSplitsPair(from, to)
+                : strings.lapsSplitsRun(from, to),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            style: context.typography.labelSmall?.copyWith(
+              fontSize: 13,
+              height: 1.15,
+              color: palette.inkMuted,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
