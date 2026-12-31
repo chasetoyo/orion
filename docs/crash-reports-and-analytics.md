@@ -1,7 +1,6 @@
 # Crash reports and analytics
 
-Firebase Crashlytics and Google Analytics, both in the `perseus-b1d4c` project,
-and Microsoft Clarity.
+Firebase Crashlytics and Google Analytics, both in the `perseus-b1d4c` project.
 
 ## When it reports
 
@@ -11,6 +10,12 @@ is what TestFlight ships. Dev builds, tests and the nightly run send nothing.
 Both start switched off in `Info.plist` and `AndroidManifest.xml`, and
 `bootstrap.dart` switches them on. It also switches them off, because Firebase
 remembers the last answer between installs.
+
+And only once the driver has allowed it. `UsageConsentGate` asks the first time
+such a build opens, and Settings > Privacy changes the answer. It covers both,
+belongs to the phone, and is kept through a sign-out. Until then, and after a no,
+nothing is collected, and a crash from before a yes is deleted rather than sent.
+A problem report is the driver's own message, so it always goes.
 
 ## What a crash report holds
 
@@ -33,29 +38,6 @@ names every step, so a funnel shows where drivers give up.
 Analytics runs without the advertising ID: `fastlane beta` sets
 `FIREBASE_ANALYTICS_WITHOUT_ADID`, and the Android manifest removes the
 permission.
-
-## Recordings of screens and taps
-
-Microsoft Clarity records what drivers see and tap, for replays and heatmaps.
-Like the rest it runs only in a release build with a prod config, and only when
-`CLARITY_PROJECT_ID` is set. Recordings carry the same screen names as analytics
-and the account's Firebase id.
-
-* **Off while driving.** `SessionReplayHost` pauses it from the getting-ready
-  screen until the drive has stopped. Paused, all that is left is a check once a
-  second.
-* **Everything is hidden unless listed.** The whole app is under
-  `HiddenInReplay`: text becomes dots, and photos and maps become blank boxes.
-  Only the app's own words are readable, through `ShownInReplay`: buttons, tabs,
-  field labels, menu cards and error messages. Never put it around something a
-  driver typed or did.
-* **Cost.** It redraws the screen into a list of commands at most once a second,
-  and only when something changed. In a debug build on a desktop that took 0.3
-  to 0.7 ms a time for Settings, sign-in and a session summary. Sending is extra,
-  and battery use hasn't been measured on a phone.
-* It sends over Wi-Fi only unless the Clarity project allows mobile data, and
-  doesn't start on a phone that is offline at launch.
-* No advertising ID.
 
 ## Problem reports
 

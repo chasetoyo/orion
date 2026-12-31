@@ -12,6 +12,7 @@ import 'package:orion/features/settings/presentation/account_settings_screen.dar
 import 'package:orion/features/settings/presentation/settings_screen.dart';
 import 'package:orion/features/shell/presentation/home_shell.dart';
 import 'package:orion/services/analytics/analytics_providers.dart';
+import 'package:orion/services/analytics/usage_sharing_controller.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -56,7 +57,11 @@ Widget _app(
       analyticsProvider.overrideWithValue(analytics ?? FakeAnalytics()),
       crashReporterProvider.overrideWithValue(crashes ?? FakeCrashReporter()),
       authServiceProvider.overrideWithValue(auth),
-      keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+      keyValueStoreProvider.overrideWithValue(
+        // Allowed, or the reports below would not be made.
+        InMemoryKeyValueStore()
+          ..setBool(UsageSharingController.storageKey, value: true),
+      ),
       trackStoreProvider.overrideWithValue(tracks ?? FakeTrackStore()),
       sessionStoreProvider.overrideWithValue(FakeSessionStore()),
       locationServiceProvider.overrideWithValue(FakeLocationService()),

@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
-import '../services/session_replay/replay_masks.dart';
 import 'rl_glyph.dart';
 import 'rl_pressable.dart';
 
@@ -79,13 +78,11 @@ class RlNavCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  ShownInReplay(
-                    child: Text(
-                      title,
-                      style: context.typography.titleMedium?.copyWith(
-                        color: palette.ink,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  Text(
+                    title,
+                    style: context.typography.titleMedium?.copyWith(
+                      color: palette.ink,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),

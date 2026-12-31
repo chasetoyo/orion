@@ -1255,6 +1255,16 @@
   "settingsAccountSubtitle": "Email, password and sign-out",
   "settingsAboutSubtitle": "Version and legal",
 
+  "settingsPrivacy": "Privacy",
+  "settingsPrivacySubtitle": "Usage and crash reports",
+  "settingsShareUsage": "Share usage and crash reports",
+  "settingsShareUsageDetail": "How you use the app, and a report when it fails. They carry your account ID, but not your name or email.",
+
+  "usageConsentTitle": "Help improve Orion?",
+  "usageConsentBody": "Share how you use the app, and a report when it fails. They carry your account ID, but not your name or email. You can change this in Settings.",
+  "usageConsentAllow": "Allow",
+  "usageConsentDecline": "No thanks",
+
   "reportProblemTitle": "Report a problem",
   "reportProblemSubtitle": "Tell us what went wrong",
   "reportProblemNoteLabel": "What went wrong?",

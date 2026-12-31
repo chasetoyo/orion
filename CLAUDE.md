@@ -55,7 +55,6 @@ lib/
     diagnostics/         AppLog: keeps every `debugPrint` in a shareable file;
                          CrashReporter + Crashlytics implementation
     analytics/           Analytics, AnalyticsEvent + Firebase implementation
-    session_replay/      SessionReplay, replay masks + Clarity implementation
 
   features/<name>/
     application/         controllers, providers, no widgets
@@ -112,12 +111,9 @@ The app depends on **interfaces**, never on vendors.
   `services/diagnostics/firebase/`, `package:firebase_analytics` only in
   `services/analytics/firebase/`). Every event is a constructor on
   `AnalyticsEvent`: kinds and counts, never a name, an email, a place or a lap
-  time. A new screen's route needs a `RouteSettings` name, or its visits aren't
+  time. Both wait for the driver's yes (`usageSharingProvider`), asked for by
+  `UsageConsentGate` and changed in Settings > Privacy. A new screen's route needs a `RouteSettings` name, or its visits aren't
   counted. See `docs/crash-reports-and-analytics.md`.
-* `SessionReplay` records screens and taps in the same builds
-  (`package:clarity_flutter` only in `services/session_replay/`), and never while
-  a drive is being recorded. All of the app is hidden in it but what is wrapped in
-  `ShownInReplay`, which is for the app's own words, never a driver's.
 * The transport gets its bearer tokens through `AuthTokenProvider`, so it knows
   nothing about auth. The bridge is `AuthTokenProviderAdapter`, and the
   dependency runs auth → http, never the other way.

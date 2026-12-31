@@ -28,10 +28,6 @@ dependencies:
   # imports it.
   firebase_analytics: ^13.2.0
 
-  # Recordings of screens and taps. Confined to lib/services/session_replay —
-  # nothing else imports it.
-  clarity_flutter: ^1.10.1
-
   # Transport. Confined to lib/services/http/dio — nothing else imports it.
   dio: ^5.11.1
 

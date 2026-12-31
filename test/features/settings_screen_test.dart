@@ -71,6 +71,7 @@ void main() {
     for (final String label in <String>[
       'Appearance',
       'Account',
+      'Privacy',
       'Report a problem',
       'About',
     ]) {

@@ -6,6 +6,7 @@ import '../../../core/storage/key_value_store.dart';
 import '../../../core/storage/storage_providers.dart';
 import '../../../core/theme/color_safe_controller.dart';
 import '../../../core/theme/theme_controller.dart';
+import '../../../services/analytics/usage_sharing_controller.dart';
 import '../../../services/auth/auth_providers.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/bluetooth/bluetooth_service.dart';
@@ -45,8 +46,8 @@ import '../../tracks/application/tracks_providers.dart';
 ///   Deleting a drive to close that hole is the worse trade; stamping the
 ///   recording with the account that made it is the right fix when it comes.
 /// * **The official tracks**, which are the same for every account.
-/// * **Theme, colors, units and the replay's map view.** They describe the phone in the cradle, not the
-///   account that was signed into it. Everything else in [KeyValueStore] goes.
+/// * **Theme, colors, units, usage sharing and the replay's map view.** They
+///   describe the phone in the cradle, not the account that was signed into it. Everything else in [KeyValueStore] goes.
 class SignOutController extends Notifier<bool> {
   /// The preferences a sign-out leaves behind. Everything else is account
   /// data, including keys added after this was written — see
@@ -55,6 +56,7 @@ class SignOutController extends Notifier<bool> {
     ThemeModeController.storageKey,
     UnitsController.storageKey,
     ColorSafeController.storageKey,
+    UsageSharingController.storageKey,
     PlaybackViewController.onMapKey,
     PlaybackViewController.followingKey,
     PlaybackTabController.storageKey,

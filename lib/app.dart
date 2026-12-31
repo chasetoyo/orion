@@ -8,14 +8,15 @@ import 'core/theme/theme_controller.dart';
 import 'features/auth/presentation/auth_gate.dart';
 import 'features/shell/application/reported_user.dart';
 import 'features/shell/application/screen_reporter.dart';
-import 'features/shell/presentation/session_replay_host.dart';
+import 'features/shell/presentation/usage_consent_gate.dart';
 import 'features/splash/splash_overlay.dart';
 import 'l10n/generated/app_strings.dart';
 
 /// The root widget.
 ///
 /// Holds three things and nothing else: the two themes, the localization
-/// delegates, and [AuthGate] as home. All routing below this point is local to
+/// delegates, and [AuthGate] as home, behind the one question
+/// [UsageConsentGate] asks. All routing below this point is local to
 /// a feature.
 class OrionApp extends ConsumerWidget {
   const OrionApp({super.key});
@@ -36,7 +37,7 @@ class OrionApp extends ConsumerWidget {
         ref.watch(screenReporterProvider),
       ],
       builder: _buildFrame,
-      home: const AuthGate(),
+      home: const UsageConsentGate(child: AuthGate()),
     );
   }
 
@@ -61,9 +62,7 @@ class OrionApp extends ConsumerWidget {
       // splash's light status icons would stay on over a light page.
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: Theme.of(context).appBarTheme.systemOverlayStyle!,
-        child: SessionReplayHost(
-          child: SplashOverlay(child: child ?? const SizedBox.shrink()),
-        ),
+        child: SplashOverlay(child: child ?? const SizedBox.shrink()),
       ),
     );
   }

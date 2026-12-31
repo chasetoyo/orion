@@ -4837,6 +4837,54 @@ abstract class AppStrings {
   /// **'Version and legal'**
   String get settingsAboutSubtitle;
 
+  /// No description provided for @settingsPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get settingsPrivacy;
+
+  /// No description provided for @settingsPrivacySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage and crash reports'**
+  String get settingsPrivacySubtitle;
+
+  /// No description provided for @settingsShareUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Share usage and crash reports'**
+  String get settingsShareUsage;
+
+  /// No description provided for @settingsShareUsageDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'How you use the app, and a report when it fails. They carry your account ID, but not your name or email.'**
+  String get settingsShareUsageDetail;
+
+  /// No description provided for @usageConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help improve Orion?'**
+  String get usageConsentTitle;
+
+  /// No description provided for @usageConsentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Share how you use the app, and a report when it fails. They carry your account ID, but not your name or email. You can change this in Settings.'**
+  String get usageConsentBody;
+
+  /// No description provided for @usageConsentAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get usageConsentAllow;
+
+  /// No description provided for @usageConsentDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'No thanks'**
+  String get usageConsentDecline;
+
   /// No description provided for @reportProblemTitle.
   ///
   /// In en, this message translates to:

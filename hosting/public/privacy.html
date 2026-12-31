@@ -24,7 +24,7 @@
 <ul>
 <li>The App records your precise location, speed and vehicle data when you record a session. That is how it times laps.</li>
 <li>We do not sell personal data, and we do not show advertising.</li>
-<li>We use Google Analytics, Firebase Crashlytics and Microsoft Clarity to understand usage and to correct faults. Clarity records screens and taps, with your text, photographs and maps hidden, and is paused while a drive is being recorded.</li>
+<li>If you allow it, we use Google Analytics and Firebase Crashlytics to understand usage and to correct faults. The App asks first, and you may change your answer at any time.</li>
 <li>You may delete your account and its data at any time. See <a href="delete-account.html">Delete your Orion account</a>.</li>
 </ul>
 
@@ -33,7 +33,7 @@
 <li><a href="#collect">Personal data we collect</a></li>
 <li><a href="#permissions">Device permissions</a></li>
 <li><a href="#use">Purposes and legal bases</a></li>
-<li><a href="#analytics">Analytics, crash reports and screen recordings</a></li>
+<li><a href="#analytics">Analytics and crash reports</a></li>
 <li><a href="#disclose">Disclosure of personal data</a></li>
 <li><a href="#retention">Retention</a></li>
 <li><a href="#deletion">Deletion</a></li>
@@ -70,7 +70,6 @@
 <li><strong>Paired hardware.</strong> The type, name and Bluetooth hardware identifier of each timing device or adapter you pair.</li>
 <li><strong>Usage data.</strong> Screens viewed and events such as signing in, starting or finishing a session, pairing a device or sharing a picture, with limited attributes such as session type, number of laps and duration in minutes.</li>
 <li><strong>Diagnostic data.</strong> Crash and error reports, device model, operating system and App version, and recent entries from the diagnostic log. Raw vehicle responses and timing-line coordinates are excluded from crash reports.</li>
-<li><strong>Screen recordings.</strong> Representations of the App’s screens and your taps, as described in Section 4.</li>
 <li><strong>Identifiers and network data.</strong> Your account identifier, app installation identifiers, and your IP address, which our servers and service providers receive whenever your device communicates with them. We do not collect the advertising identifier of your device.</li>
 </ul>
 <p>We do not collect payment data, contacts, or the contents of your photo library beyond a photograph you select.</p>
@@ -93,26 +92,19 @@
 <tbody>
 <tr><th scope="row">Providing the Services</th><td>Account, profile, track, session and hardware data, to create your account, time and analyse sessions, and synchronise them between your devices. Basis: performance of our contract with you and, for location and Bluetooth access, the permission you grant.</td></tr>
 <tr><th scope="row">Support</th><td>Correspondence, problem reports and diagnostic data, to answer you and resolve faults. Basis: performance of our contract and our legitimate interest in supporting users.</td></tr>
-<tr><th scope="row">Reliability and improvement</th><td>Usage data, diagnostic data and screen recordings, to find faults and understand which features are used. Basis: your consent where the law requires it, and otherwise our legitimate interest in maintaining and improving the Services.</td></tr>
+<tr><th scope="row">Reliability and improvement</th><td>Usage data and diagnostic data, to find faults and understand which features are used. Basis: your consent.</td></tr>
 <tr><th scope="row">Security</th><td>Identifiers and network data, to authenticate users, limit excessive requests and prevent abuse. Basis: our legitimate interest in protecting the Services and their users.</td></tr>
 <tr><th scope="row">Legal compliance</th><td>Any data reasonably necessary to comply with law or to establish, exercise or defend legal claims. Basis: legal obligation and our legitimate interests.</td></tr>
 </tbody>
 </table>
 <p>Scores and statistics are generated automatically. They are informational and produce no legal or similarly significant effect on you.</p>
 
-<h2 id="analytics">4. Analytics, crash reports and screen recordings</h2>
+<h2 id="analytics">4. Analytics and crash reports</h2>
+<p>The App asks for your consent when you first open it, and neither service collects anything until you give it. You may withdraw consent as described in Section 8.</p>
 <h3>4.1 Google Analytics for Firebase</h3>
 <p>We use Google Analytics to count the usage data described in Section 1.3, associated with your account identifier. The events we define do not contain your name, email address, location or lap times. Google explains its practices at <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use our services</a>.</p>
 <h3>4.2 Firebase Crashlytics</h3>
 <p>When the App fails, Crashlytics receives the diagnostic data described in Section 1.3, associated with your account identifier.</p>
-<h3>4.3 Microsoft Clarity</h3>
-<p>We use Microsoft Clarity to capture how you use and interact with the App through behavioural metrics, heatmaps and session replay, in order to improve it. Clarity receives representations of the screens you view, your taps, device information and your account identifier. We apply the following safeguards:</p>
-<ul>
-<li>Text you enter, personal data shown on screen, photographs and maps are hidden before a recording leaves your device. Only the App’s own wording, such as button labels and error messages, is legible.</li>
-<li>Recording is paused from the time you prepare to record a drive until the drive has ended.</li>
-<li>We signal to Clarity that consent to advertising storage is denied.</li>
-</ul>
-<p>For information on how Microsoft collects and uses data, see the <a href="https://privacy.microsoft.com/privacystatement">Microsoft Privacy Statement</a>.</p>
 
 <h2 id="disclose">5. Disclosure of personal data</h2>
 <p>We do not sell personal data, and we do not disclose it for cross-context behavioural advertising. We disclose it only as follows.</p>
@@ -120,7 +112,6 @@
 <thead><tr><th>Recipient</th><th>Role and data</th></tr></thead>
 <tbody>
 <tr><th scope="row">Google (Google Cloud and Firebase)</th><td>Hosts our servers, database, backups, logs and this website, and provides authentication, account emails, analytics and crash reporting. Receives the data described in Section 1 to the extent each function requires.</td></tr>
-<tr><th scope="row">Microsoft (Clarity)</th><td>Provides heatmaps and session replay. Receives the data described in Section 4.3.</td></tr>
 <tr><th scope="row">Map providers: OpenStreetMap, OpenFreeMap and, where satellite imagery is enabled, Mapbox</th><td>Supply map images and road data directly to your device. Receive your IP address and the map area requested, which may indicate where you have driven. They do not receive your name, email address or account identifier from us.</td></tr>
 <tr><th scope="row">Other users</th><td>Your name, username and profile photograph may be retrieved by another signed-in user whose device holds your account identifier. Your email address, sessions and the tracks you create are not made available to other users.</td></tr>
 <tr><th scope="row">Recipients you choose</th><td>If you share a session picture, file or log, it is sent to the application or person you select. A shared picture of a free drive omits the parts of the route near its start and end.</td></tr>
@@ -141,7 +132,6 @@
 <tr><th scope="row">Server logs, including IP addresses</th><td>30 days.</td></tr>
 <tr><th scope="row">Crash reports (Crashlytics)</th><td>90 days, after which Google begins removing them from its live and backup systems.</td></tr>
 <tr><th scope="row">Analytics data linked to an identifier</th><td>No longer than 14 months. Aggregated statistics that do not identify you may be kept for longer.</td></tr>
-<tr><th scope="row">Screen recordings (Clarity)</th><td>30 days for recordings, and up to 13 months for heatmaps and for recordings we label or mark as favourites.</td></tr>
 <tr><th scope="row">Correspondence</th><td>For as long as necessary to resolve the matter and to keep a record of it.</td></tr>
 </tbody>
 </table>
@@ -155,14 +145,14 @@
 <li>we permanently erase the data held with the account from our live systems within 30 days;</li>
 <li>copies in backups expire within a further 30 days and are not used for any other purpose in the meantime;</li>
 <li>Google removes your authentication record from its live and backup systems within 180 days; and</li>
-<li>analytics, crash and screen-recording data expire on the schedule in Section 6.</li>
+<li>analytics and crash data expire on the schedule in Section 6.</li>
 </ul>
 <p>An individual item you delete is erased on the same 30-day schedule. Recordings that were never uploaded, and the App’s diagnostic log, are held only on your device. Removing the App deletes them, although a device backup you have made may retain a copy.</p>
 
 <h2 id="choices">8. Your choices</h2>
 <ul>
 <li><strong>Permissions.</strong> You may withdraw location, Bluetooth, camera and photo permissions in your device’s settings.</li>
-<li><strong>Analytics, crash reports and screen recordings.</strong> You may object to this processing, or withdraw consent to it, by writing to the address in Section 17. You may also end it at any time by removing the App.</li>
+<li><strong>Analytics and crash reports.</strong> You may give or withdraw consent at any time in the App, under <strong>Settings &gt; Privacy</strong>, with the switch “Share usage and crash reports”. The choice applies to that device and remains in force when you sign out.</li>
 <li><strong>Profile.</strong> You may correct your name and username, and replace or remove your photograph, in the App.</li>
 </ul>
 <p>Withdrawal of consent does not affect the lawfulness of processing that took place beforehand.</p>
@@ -186,8 +176,8 @@
 <table>
 <thead><tr><th>Category</th><th>Examples and recipients</th></tr></thead>
 <tbody>
-<tr><th scope="row">Identifiers</th><td>Name, username, email address, account identifier, IP address, hardware identifiers. Disclosed to Google and, as to account identifier and IP address, Microsoft. Map providers receive your IP address.</td></tr>
-<tr><th scope="row">Internet or network activity</th><td>Usage data, diagnostic data and screen recordings. Disclosed to Google and Microsoft.</td></tr>
+<tr><th scope="row">Identifiers</th><td>Name, username, email address, account identifier, IP address, hardware identifiers. Disclosed to Google. Map providers receive your IP address.</td></tr>
+<tr><th scope="row">Internet or network activity</th><td>Usage data and diagnostic data. Disclosed to Google.</td></tr>
 <tr><th scope="row">Geolocation data</th><td>Precise location during sessions. Held on Google’s infrastructure. Map providers receive the map area requested.</td></tr>
 <tr><th scope="row">Audio, electronic, visual or similar information</th><td>Profile photograph. Held on Google’s infrastructure.</td></tr>
 <tr><th scope="row">Inferences and other data relating to you</th><td>Lap times, scores, statistics and vehicle telemetry. Held on Google’s infrastructure.</td></tr>
@@ -196,7 +186,7 @@
 </table>
 <p>We have not sold personal information, or shared it for cross-context behavioural advertising, in that period, and we have no actual knowledge of selling or sharing the personal information of consumers under 16. We do not use or disclose sensitive personal information for purposes that would give rise to a right to limit its use under the CCPA.</p>
 <p>You may exercise the rights to know, delete and correct as described in Section 9, personally or through an authorised agent who provides your signed permission.</p>
-<p><strong>Do Not Track.</strong> The Services do not respond to “Do Not Track” signals, because no common standard for them has been adopted. Google and Microsoft may collect data about your use of the App over time as described in Section 4.</p>
+<p><strong>Do Not Track.</strong> The Services do not respond to “Do Not Track” signals, because no common standard for them has been adopted. If you allow it, Google may collect data about your use of the App over time as described in Section 4.</p>
 <p><strong>Shine the Light.</strong> We do not disclose personal information to third parties for their own direct marketing purposes.</p>
 
 <h2 id="europe">11. EEA, United Kingdom and Switzerland</h2>

@@ -15,7 +15,6 @@ class AppConfig {
     required this.receiveTimeout,
     required this.firebaseAuthEmulatorHost,
     required this.mapboxToken,
-    required this.clarityProjectId,
   });
 
   /// Reads the ambient configuration supplied at build time.
@@ -47,7 +46,6 @@ class AppConfig {
         'FIREBASE_AUTH_EMULATOR_HOST',
       ),
       mapboxToken: const String.fromEnvironment('MAPBOX_TOKEN'),
-      clarityProjectId: const String.fromEnvironment('CLARITY_PROJECT_ID'),
     );
   }
 
@@ -83,10 +81,6 @@ class AppConfig {
   /// Public Mapbox token for the replay's satellite imagery. Empty leaves
   /// replays on the ordinary map.
   final String mapboxToken;
-
-  /// The Microsoft Clarity project that recordings go to. Empty records
-  /// nothing.
-  final String clarityProjectId;
 
   bool get isProduction => environment == AppEnvironment.prod;
 }

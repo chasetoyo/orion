@@ -19,7 +19,6 @@ void main() {
             receiveTimeout: Duration.zero,
             firebaseAuthEmulatorHost: '',
             mapboxToken: token,
-            clarityProjectId: '',
           ),
         ),
       ],
