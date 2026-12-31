@@ -370,69 +370,6 @@ void main() {
     });
   });
 
-  group('testing a channel', () {
-    test('a value comes back', () async {
-      final ProviderContainer container = makeContainer();
-      final ObdChannelsController controller = container.read(
-        obdChannelsControllerProvider.notifier,
-      );
-
-      final Future<void> pending = controller.test(boost);
-      bluetooth.obdController.add(
-        ObdSnapshot(
-          values: const <String, double>{'Boost (psi)': 12.5},
-          at: DateTime.utc(2026, 8),
-        ),
-      );
-      await pending;
-
-      final ObdChannelsState state = container.read(
-        obdChannelsControllerProvider,
-      );
-      expect(state.reading?.value, 12.5);
-      expect(state.testing, isNull);
-      expect(state.failure, isNull);
-      // Through the ordinary reading path, so a test that passes is proof the
-      // real session will work.
-      expect(bluetooth.obdRequests.single.channels, <ObdChannel>[boost]);
-    });
-
-    test(
-      'a car that refuses the PID is reported, not silently empty',
-      () async {
-        final ProviderContainer container = makeContainer();
-        final ObdChannelsController controller = container.read(
-          obdChannelsControllerProvider.notifier,
-        );
-
-        final Future<void> pending = controller.test(boost);
-        // The poller retires an unsupported channel and the stream ends without
-        // ever producing a value.
-        await bluetooth.obdController.close();
-        await pending;
-
-        final ObdChannelsState state = container.read(
-          obdChannelsControllerProvider,
-        );
-        expect(state.failure, isA<BluetoothFailure>());
-        expect(state.reading, isNull);
-        expect(state.testing, isNull);
-      },
-    );
-
-    test('with no adapter paired it says so rather than scanning', () async {
-      final ProviderContainer container = makeContainer(adapter: null);
-
-      await container.read(obdChannelsControllerProvider.notifier).test(boost);
-
-      expect(
-        container.read(obdChannelsControllerProvider).failure,
-        isA<BluetoothFailure>(),
-      );
-      expect(bluetooth.obdRequests, isEmpty);
-    });
-  });
-
   group('screen', () {
     testWidgets('lists every standard channel', (WidgetTester tester) async {
       await tester.pumpWidget(host());
@@ -468,20 +405,17 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
 
-      // Until the adapter answers, an enabled row offers to go and ask once.
-      expect(find.text('Test'), findsNWidgets(2));
-
       bluetooth.obdController.add(
         ObdSnapshot(
           values: const <String, double>{'Engine RPM': 2480.5},
           at: DateTime.utc(2026, 8),
+          retired: const <String>['Coolant Temp (C)'],
         ),
       );
       await tester.pumpAndSettle();
 
       expect(find.text('2481 rpm'), findsOneWidget);
-      // The channel that has not answered yet keeps its offer.
-      expect(find.text('Test'), findsOneWidget);
+      expect(find.text('No answer'), findsOneWidget);
     });
 
     testWidgets('a channel the adapter has no time for says so', (
@@ -502,7 +436,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Adapter too slow'), findsOneWidget);
-      expect(find.text('Test'), findsNothing);
     });
 
     testWidgets('tapping a standard row deselects it', (
@@ -551,52 +484,6 @@ void main() {
       // Otherwise the only evidence is an empty column in a file opened that
       // evening.
       expect(state.isRetired(maf), isTrue);
-    });
-
-    test('a successful test clears it', () async {
-      await rememberRetiredObdChannels(prefs, <String>['Boost (psi)']);
-      final ProviderContainer container = makeContainer();
-      final ObdChannelsController controller = container.read(
-        obdChannelsControllerProvider.notifier,
-      );
-      expect(
-        container.read(obdChannelsControllerProvider).isRetired(boost),
-        isTrue,
-      );
-
-      final Future<void> pending = controller.test(boost);
-      bluetooth.obdController.add(
-        ObdSnapshot(
-          values: const <String, double>{'Boost (psi)': 9},
-          at: DateTime.utc(2026, 8),
-        ),
-      );
-      await pending;
-
-      // A test is the freshest fact: a car answering now is not refusing it,
-      // whatever happened on track last weekend.
-      expect(
-        container.read(obdChannelsControllerProvider).isRetired(boost),
-        isFalse,
-      );
-      expect(readRetiredObdChannels(prefs), isEmpty);
-    });
-
-    test('a failed test records it', () async {
-      final ProviderContainer container = makeContainer();
-      final ObdChannelsController controller = container.read(
-        obdChannelsControllerProvider.notifier,
-      );
-
-      final Future<void> pending = controller.test(boost);
-      await bluetooth.obdController.close();
-      await pending;
-
-      expect(
-        container.read(obdChannelsControllerProvider).isRetired(boost),
-        isTrue,
-      );
-      expect(readRetiredObdChannels(prefs), <String>['Boost (psi)']);
     });
 
     testWidgets('the editor says which channel the car refused', (

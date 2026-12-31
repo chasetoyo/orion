@@ -10,6 +10,7 @@ import '../../../core/storage/storage_providers.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/bluetooth/bluetooth_service.dart';
+import '../../../services/bluetooth/device_link.dart';
 import '../../../services/obd/obd_providers.dart';
 import '../../../services/telemetry/paired_gps_device.dart';
 import 'manual_disconnects.dart';
@@ -63,6 +64,18 @@ class DeviceConnectionController
   bool _sweeping = false;
   bool _disposed = false;
 
+  /// How long to wait before each try at reopening an adapter that dropped.
+  /// It stops after the last: a car switched off is not coming back soon.
+  static const List<Duration> reopenDelays = <Duration>[
+    Duration(seconds: 2),
+    Duration(seconds: 15),
+    Duration(seconds: 30),
+    Duration(minutes: 1),
+    Duration(minutes: 2),
+  ];
+
+  Timer? _reopen;
+
   BluetoothService get _bluetooth => ref.read(bluetoothServiceProvider);
 
   KeyValueStore get _prefs => ref.read(keyValueStoreProvider);
@@ -71,7 +84,15 @@ class DeviceConnectionController
 
   @override
   Map<String, DeviceConnectAttempt> build() {
-    ref.onDispose(() => _disposed = true);
+    ref
+      ..onDispose(() {
+        _disposed = true;
+        _reopen?.cancel();
+      })
+      ..listen<AsyncValue<Map<String, DeviceLinkState>>>(
+        deviceLinkStatesProvider,
+        _onLinks,
+      );
 
     // A microtask, not a direct call: [connect] writes state before its first
     // await, and writing state during `build` is an error in Riverpod. The
@@ -109,6 +130,41 @@ class DeviceConnectionController
     } finally {
       _sweeping = false;
     }
+  }
+
+  /// Starts reopening the adapter when its link goes from up to gone, so it is
+  /// back before the driver presses Start.
+  ///
+  /// The GPS device is left out: a session reopens it, and a RaceBox is often
+  /// switched off by hand between sessions.
+  void _onLinks(
+    AsyncValue<Map<String, DeviceLinkState>>? before,
+    AsyncValue<Map<String, DeviceLinkState>> now,
+  ) {
+    final String? adapter = _prefs.getString(pairedObdAdapterKey);
+    if (adapter == null || adapter.isEmpty) return;
+    if (before?.valueOrNull?[adapter] != DeviceLinkState.connected) return;
+    if (now.valueOrNull?[adapter] != null) return;
+    _scheduleReopen(adapter, 0);
+  }
+
+  void _scheduleReopen(String adapter, int attempt) {
+    _reopen?.cancel();
+    if (attempt >= reopenDelays.length) {
+      debugPrint('Orion: gave up reopening $adapter');
+      return;
+    }
+    _reopen = Timer(reopenDelays[attempt], () async {
+      // Any of these can change during the wait.
+      if (_prefs.getString(pairedObdAdapterKey) != adapter ||
+          ref.read(manualDisconnectsProvider).contains(adapter) ||
+          _bluetooth.currentLinkStates[adapter] == DeviceLinkState.connected) {
+        return;
+      }
+      debugPrint('Orion: reopening $adapter, try ${attempt + 1}');
+      final bool isBack = await connect(adapter, ApiDeviceType.veepeak);
+      if (!isBack && !_disposed) _scheduleReopen(adapter, attempt + 1);
+    });
   }
 
   /// Opens a link to one device, and records why if it will not open.

@@ -1860,14 +1860,6 @@ class AppStringsEn extends AppStrings {
   String get obdChannelSave => 'Save channel';
 
   @override
-  String get obdChannelTest => 'Test';
-
-  @override
-  String obdChannelTestReading(String value, String unit) {
-    return 'Reading $value$unit';
-  }
-
-  @override
   String get obdChannelInvalidName => 'Give the channel a name.';
 
   @override

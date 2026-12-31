@@ -67,6 +67,11 @@ class _PreflightScreenState extends ConsumerState<PreflightScreen> {
   @override
   void initState() {
     super.initState();
+    final SessionReadiness shown = ref.read(sessionReadinessProvider);
+    debugPrint(
+      'Orion: Start pressed, timer showed GPS ${shown.gps.state.name}, '
+      'OBD ${shown.vehicle.state.name}',
+    );
     // After the frame: a provider cannot change while the tree is building.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_recorder.prepare());

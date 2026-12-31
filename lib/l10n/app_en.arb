@@ -765,14 +765,6 @@
   "obdChannelHeaderHint": "7E0, optional",
   "obdChannelFormulaHelp": "Value = raw × scale + offset.",
   "obdChannelSave": "Save channel",
-  "obdChannelTest": "Test",
-  "obdChannelTestReading": "Reading {value}{unit}",
-  "@obdChannelTestReading": {
-    "placeholders": {
-      "value": { "type": "String" },
-      "unit": { "type": "String" }
-    }
-  },
   "obdChannelInvalidName": "Give the channel a name.",
   "obdChannelInvalidPid": "A PID is whole bytes of hex, like 0C or 1E1C.",
   "obdChannelInvalidNumber": "That is not a number.",
