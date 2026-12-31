@@ -13,13 +13,17 @@ import 'package:orion/features/shell/presentation/widgets/app_drawer.dart';
 import 'package:orion/features/shell/presentation/widgets/tab_header.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/api_endpoints.dart';
+import 'package:orion/services/app_info/app_info_providers.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_avatar.dart';
+import 'package:orion/widgets/rl_glyph.dart';
+import 'package:orion/widgets/rl_logo.dart';
 import 'package:orion/widgets/rl_skeleton.dart';
 
+import '../support/fake_app_info_service.dart';
 import '../support/fake_auth_service.dart';
 import '../support/fake_session_store.dart';
 import '../support/fake_track_store.dart';
@@ -47,6 +51,7 @@ Map<String, Object?> _profileJson() => <String, Object?>{
 Widget _host(List<Object?> script, {ScriptedHttpService? http}) {
   return ProviderScope(
     overrides: <Override>[
+      appInfoServiceProvider.overrideWithValue(const FakeAppInfoService()),
       authServiceProvider.overrideWithValue(
         FakeAuthService(initialUser: _user),
       ),
@@ -90,6 +95,44 @@ void main() {
     for (final String label in <String>['GPS', 'OBD-II', 'Leaderboard']) {
       expect(find.text(label), findsNothing, reason: label);
     }
+  });
+
+  testWidgets('pictures share one centre line and text one left edge', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(<Object?>[_userJson(), _profileJson()]));
+    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+    await tester.pumpAndSettle();
+
+    final double centre = tester.getCenter(find.byType(RlAvatar)).dx;
+    expect(tester.getCenter(find.byType(RlLogoMark)).dx, centre);
+    for (final RlGlyphs glyph in <RlGlyphs>[
+      RlGlyphs.person,
+      RlGlyphs.bluetooth,
+      RlGlyphs.sliders,
+      RlGlyphs.signOut,
+    ]) {
+      final Finder icon = find.byWidgetPredicate(
+        (Widget widget) => widget is RlGlyph && widget.glyph == glyph,
+      );
+      expect(tester.getCenter(icon).dx, centre, reason: glyph.name);
+    }
+
+    final double left = tester.getTopLeft(find.text('Dale Fisher')).dx;
+    for (final String label in <String>[
+      'Profile',
+      'Devices',
+      'Settings',
+      'Sign out',
+      'Orion',
+      'Version 1.2.3 (45)',
+    ]) {
+      expect(tester.getTopLeft(find.text(label)).dx, left, reason: label);
+    }
+    expect(
+      tester.getTopLeft(find.text('Orion')).dy,
+      greaterThan(tester.getBottomLeft(find.text('Sign out')).dy),
+    );
   });
 
   for (final String target in <String>['Profile', 'Dale Fisher']) {
