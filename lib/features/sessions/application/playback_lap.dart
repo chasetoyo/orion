@@ -177,21 +177,34 @@ class LapRows {
   }
 }
 
-/// The highest of each reading in a session, so a dial keeps one scale from
-/// lap to lap.
-class SessionPeaks {
-  const SessionPeaks._(this.values, this.g);
+/// How far each reading runs over a session's laps, so a dial or a graph keeps
+/// one scale from lap to lap.
+class SessionScales {
+  const SessionScales._(this.ranges, this.peakG);
 
-  factory SessionPeaks.of(List<StoredSample> session) {
-    final Map<String, double> values = <String, double>{};
+  /// Over [laps] only: a crawl back to the paddock is not on their scale.
+  factory SessionScales.of(List<StoredSample> session, Set<int> laps) {
+    final Map<String, (double, double)> ranges = <String, (double, double)>{};
     double g = 0;
-    void raise(String id, double to) {
-      if (to > (values[id] ?? 0)) values[id] = to;
+    void widen(String id, double to) {
+      if (!to.isFinite) return;
+      final (double, double)? held = ranges[id];
+      if (held == null) {
+        ranges[id] = (to, to);
+      } else if (to < held.$1) {
+        ranges[id] = (to, held.$2);
+      } else if (to > held.$2) {
+        ranges[id] = (held.$1, to);
+      }
     }
 
     for (int i = 0; i < session.length; i++) {
-      raise(PlaybackChannel.speedId, session[i].speedMph);
-      session[i].obd?.forEach(raise);
+      final StoredSample sample = session[i];
+      if (!laps.contains(sample.lapNumber)) continue;
+      for (final PlaybackChannel c in PlaybackChannel.builtIns) {
+        if (c.valueFor(sample) case final double v) widen(c.id, v);
+      }
+      sample.obd?.forEach(widen);
       if (i < 2 || i + 2 >= session.length) continue;
       // Averaged as the G meter's own readings are.
       double x = 0;
@@ -202,11 +215,14 @@ class SessionPeaks {
       }
       g = math.max(g, math.sqrt(x * x + y * y) / 5);
     }
-    return SessionPeaks._(values, g);
+    return SessionScales._(ranges, g);
   }
 
-  final Map<String, double> values;
-  final double g;
+  /// The lowest and highest of each channel, by its id.
+  final Map<String, (double, double)> ranges;
+  final double peakG;
+
+  double peakOf(String channelId) => ranges[channelId]?.$2 ?? 0;
 }
 
 /// A lap worked out for playback, which is too much to do on the frame the car
@@ -235,7 +251,7 @@ class PlaybackLap {
     int lapNumber, {
     Duration? duration,
     GeoPoint? origin,
-    SessionPeaks? peaks,
+    SessionScales? scales,
     double drivenM = 0,
   }) {
     final LapRows rows = LapRows.of(session, lapNumber, duration: duration);
@@ -262,13 +278,13 @@ class PlaybackLap {
       available: available,
       phases: phases,
       miniSectors: LapAnalysis.miniSectorIndexForSamples(lap),
-      shape: LapShape.from(motion.positions, motion.metres),
+      shape: LapShape.from(motion.positions, motion.metres, origin: origin),
       drive: DriveLap.from(
         motion: motion,
         values: values,
         origin: origin ?? motion.positions.first,
         phases: phases,
-        peaks: peaks,
+        scales: scales,
         drivenM: drivenM,
       ),
     );

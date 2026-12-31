@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
-import 'package:orion/features/sessions/application/lap_shape.dart';
 import 'package:orion/features/sessions/application/playback_channel.dart';
 import 'package:orion/features/sessions/application/playback_channels_controller.dart';
 import 'package:orion/features/sessions/application/playback_view_controller.dart';
@@ -21,7 +20,6 @@ import 'package:orion/features/sessions/presentation/widgets/lap_shape_view.dart
 import 'package:orion/features/sessions/presentation/widgets/playback_controls.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_drive_view.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_lanes.dart';
-import 'package:orion/features/sessions/presentation/widgets/turn_close_up.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -549,8 +547,11 @@ void main() {
       );
       // Lap 1 takes twice as long, so it is losing time all the way round.
       expect(
-        tester.widget<LapShapeView>(find.byType(LapShapeView)).tones,
-        everyElement(LapTone.lost),
+        tester
+            .widget<LapShapeView>(find.byType(LapShapeView))
+            .inks
+            .map((LapInk ink) => ink.color),
+        everyElement(tester.element(find.byType(LapShapeView)).palette.danger),
       );
     });
 
@@ -764,16 +765,16 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the Drive tab reads out the turn the car is in', (
+    testWidgets('the Drive tab reads out the graphs its tab plots', (
       WidgetTester tester,
     ) async {
       await seedTurns(tester, tab: PlaybackTab.drive);
       expect(find.text('Turn 1'), findsOneWidget);
       await tester.tap(find.text('Turns'));
       await tester.pumpAndSettle();
-      expect(find.text('Turn 1 entry'), findsOneWidget);
-      expect(find.text('Turn 1 slowest'), findsOneWidget);
-      expect(find.text('Turn 1 exit'), findsOneWidget);
+      expect(find.text('Speed'), findsOneWidget);
+      expect(find.text('Lateral G'), findsOneWidget);
+      expect(find.text('Longitudinal G'), findsOneWidget);
       expect(find.byType(GMeter), findsOneWidget);
     });
 
@@ -821,16 +822,13 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a turn opens close up from the graphs, and back', (
-      WidgetTester tester,
-    ) async {
-      await seedTurns(tester, tab: PlaybackTab.graphs);
-      double progress() =>
-          tester.widget<RlScrubber>(find.byType(RlScrubber)).progress;
-      expect(find.byType(TurnCloseUp), findsNothing);
-      expect(find.text('Turn 1'), findsOneWidget);
+    PlaybackLanes lanes(WidgetTester tester) =>
+        tester.widget<PlaybackLanes>(find.byType(PlaybackLanes));
+    double zoomed(WidgetTester tester) =>
+        tester.widget<LapShapeView>(find.byType(LapShapeView)).zoom;
 
-      // The second turn is three quarters of the way round.
+    Future<void> tapSecondTurn(WidgetTester tester) async {
+      // It is three quarters of the way round.
       final Rect strip = tester.getRect(find.byType(LaneTurnStrip));
       await tester.tapAt(
         Offset(
@@ -840,38 +838,78 @@ void main() {
           strip.center.dy,
         ),
       );
-      await tester.pumpAndSettle();
-      expect(find.byType(TurnCloseUp), findsOneWidget);
-      expect(find.text('Turn 2'), findsOneWidget);
-      expect(find.text('52'), findsOneWidget);
-      expect(progress(), closeTo(555 / 800, 0.01));
-      final (double, double) shown = tester
-          .widget<PlaybackLanes>(find.byType(PlaybackLanes))
-          .guide!
-          .stretchS!;
-      expect(shown.$1, closeTo(20, 0.5));
-      expect(shown.$2, closeTo(40, 0.5));
+    }
 
-      // A drag off the end of the turn stays in it.
-      await tester.drag(find.byType(PlaybackLanes), const Offset(600, 0));
-      await tester.pumpAndSettle();
-      expect(find.text('Turn 2'), findsOneWidget);
-
-      await tester.tap(find.bySemanticsLabel('Turn 1'));
-      await tester.pumpAndSettle();
+    testWidgets('a turn zooms the same graphs in on it, and back out', (
+      WidgetTester tester,
+    ) async {
+      await seedTurns(tester, tab: PlaybackTab.graphs);
+      double progress() =>
+          tester.widget<RlScrubber>(find.byType(RlScrubber)).progress;
       expect(find.text('Turn 1'), findsOneWidget);
-      expect(find.text('42'), findsOneWidget);
+      expect(zoomed(tester), 0);
+      expect(lanes(tester).windowS, isNull);
+      final List<PlaybackChannel> graphs = lanes(tester).channels;
+      expect(graphs, hasLength(greaterThan(1)));
 
-      await tester.tap(find.text('Whole lap'));
+      final double from = progress();
+      await tapSecondTurn(tester);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 225));
+      // On its way there rather than cut to it.
+      expect(progress(), inExclusiveRange(from, 555 / 800));
+      expect(zoomed(tester), inExclusiveRange(0, 1));
+
       await tester.pumpAndSettle();
-      expect(find.byType(TurnCloseUp), findsNothing);
-      // The car stays put, and the turn it is in opens from its name.
+      expect(find.text('Turn 2'), findsOneWidget);
+      expect(progress(), closeTo(555 / 800, 0.01));
+      expect(zoomed(tester), 1);
+      expect(lanes(tester).windowS, 8);
+      expect(lanes(tester).channels, graphs);
+      // It was paused, and still is.
+      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+
+      // The graphs run on past the turn's end, under the finger.
+      await tester.dragFrom(
+        tester.getBottomLeft(find.text('Speed')) + const Offset(100, 20),
+        const Offset(200, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(progress(), lessThan(0.65));
+
       final double before = progress();
-      await tester.tap(find.text('Turn 1'));
+      await tester.tap(find.byType(PlaybackFollowToggle));
       await tester.pumpAndSettle();
-      expect(find.byType(TurnCloseUp), findsOneWidget);
+      expect(zoomed(tester), 0);
+      expect(lanes(tester).windowS, isNull);
       expect(progress(), before);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a replay runs on from the turn it glides to', (
+      WidgetTester tester,
+    ) async {
+      await seedTurns(tester, tab: PlaybackTab.graphs);
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump();
+      await tapSecondTurn(tester);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+      double progress() =>
+          tester.widget<RlScrubber>(find.byType(RlScrubber)).progress;
+      final double there = progress();
+      await tester.pump(const Duration(seconds: 1));
+      expect(progress(), closeTo(there + 1 / 40, 0.005));
+
+      // Paused mid-glide, it arrives and stops.
+      await tapSecondTurn(tester);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.byIcon(Icons.pause_rounded));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
     });
 
     testWidgets('a turn on the graphs map opens it, on a small phone too', (
@@ -894,7 +932,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Turn 2'), findsOneWidget);
-      expect(find.byType(TurnCloseUp), findsOneWidget);
+      expect(zoomed(tester), 1);
       expect(tester.takeException(), isNull);
     });
 
@@ -1195,6 +1233,55 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(tester.widget<SpeedDial>(find.byType(SpeedDial)).rpm, isNull);
       expect(find.byType(GMeter), findsNothing);
+      // Under the presets, even though the dial has it too.
+      expect(find.text('Speed'), findsOneWidget);
+    });
+
+    testWidgets('one map colour is used on every tab', (
+      WidgetTester tester,
+    ) async {
+      await seedWithObd(tester);
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+      await prefs.setString(playbackMapChannelKey, PlaybackChannel.speedId);
+      await tester.pumpWidget(host(tab: PlaybackTab.drive, prefs: prefs));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final AppPalette palette = tester
+          .element(find.byType(PlaybackDriveView))
+          .palette;
+      final List<Color> drive = <Color>[
+        for (final LapInk ink
+            in tester
+                .widget<PlaybackDriveView>(find.byType(PlaybackDriveView))
+                .inks)
+          ink.color,
+      ];
+      expect(drive, contains(palette.channelRampCool));
+      expect(drive, contains(palette.channelRampHot));
+
+      await showGraphs(tester);
+      expect(<Color>[
+        for (final LapInk ink
+            in tester.widget<LapShapeView>(find.byType(LapShapeView)).inks)
+          ink.color,
+      ], drive);
+      // The lane, and the key to the colours.
+      expect(find.text('Speed'), findsNWidgets(2));
+    });
+
+    testWidgets('every graph is the same height', (WidgetTester tester) async {
+      await seedWithObd(tester);
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+      await prefs.setString(playbackChannelsKey, '["speed","accelX","accelY"]');
+      await tester.pumpWidget(host(prefs: prefs));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await showGraphs(tester);
+      double top(String name) => tester.getTopLeft(find.text(name)).dy;
+      expect(
+        top('Longitudinal G') - top('Speed'),
+        closeTo(top('Lateral G') - top('Longitudinal G'), 0.5),
+      );
     });
 
     testWidgets('the graphs have a view of their own', (

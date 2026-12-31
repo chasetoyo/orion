@@ -17,7 +17,7 @@ class DriveLap {
     required this.values,
     required this.loads,
     this.phases,
-    this.peaks,
+    this.scales,
     this.before,
     this.after,
   });
@@ -29,7 +29,7 @@ class DriveLap {
     required Map<String, List<double?>> values,
     required GeoPoint origin,
     List<DrivePhase>? phases,
-    SessionPeaks? peaks,
+    SessionScales? scales,
     double drivenM = 0,
   }) {
     if (motion.metres.last <= 0) return null;
@@ -39,7 +39,7 @@ class DriveLap {
       values: values,
       loads: _loadsOf(values),
       phases: phases,
-      peaks: peaks,
+      scales: scales,
     );
   }
 
@@ -51,7 +51,7 @@ class DriveLap {
     values: values,
     loads: loads,
     phases: phases,
-    peaks: peaks,
+    scales: scales,
     before: before,
     after: after,
   );
@@ -64,14 +64,14 @@ class DriveLap {
   final List<DrivePhase>? phases;
 
   /// The session's, so a dial does not change scale from lap to lap.
-  final SessionPeaks? peaks;
+  final SessionScales? scales;
 
   /// What the car was doing [atM] in, over the line into the laps either side.
   DrivePhase? phaseAt(double atM) {
     if (atM < 0) {
       if (before case final DriveLap b) return b.phaseAt(b.line.lengthM + atM);
     }
-    if (atM > line.lengthM) {
+    if (atM >= line.lengthM) {
       if (after case final DriveLap a) return a.phaseAt(atM - line.lengthM);
     }
     final List<DrivePhase>? phases = this.phases;
@@ -109,9 +109,10 @@ class DriveLap {
   ];
 
   /// The hardest the lap, or its session, pulled.
-  late final double peakG = <Offset>[
-    ...?loads,
-  ].fold(peaks?.g ?? 0, (double top, Offset g) => math.max(top, g.distance));
+  late final double peakG = <Offset>[...?loads].fold(
+    scales?.peakG ?? 0,
+    (double top, Offset g) => math.max(top, g.distance),
+  );
 
   final Map<String, double> _peaks = <String, double>{};
 
@@ -121,7 +122,7 @@ class DriveLap {
       : _peaks.putIfAbsent(
           channelId,
           () => <double?>[...?values[channelId]].fold(
-            peaks?.values[channelId] ?? 0,
+            scales?.peakOf(channelId) ?? 0,
             (double top, double? v) => math.max(top, v ?? 0),
           ),
         );
@@ -255,7 +256,7 @@ class DriveLine {
     if (atM < 0) {
       if (before case final DriveLine b) return b.pointAt(b.lengthM + atM);
     }
-    if (atM > lengthM) {
+    if (atM >= lengthM) {
       if (after case final DriveLine a) return a.pointAt(atM - lengthM);
     }
     final double m = joins ? atM % lengthM : atM.clamp(0, lengthM).toDouble();

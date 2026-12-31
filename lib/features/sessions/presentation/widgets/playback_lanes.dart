@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +18,7 @@ import '../../application/ghost_lap.dart';
 import '../../application/lap_analysis.dart';
 import '../../application/playback_channel.dart';
 import '../../application/playback_channels_controller.dart';
+import '../../application/playback_lap.dart';
 import 'lane_guide.dart';
 import 'playback_channel_sheet.dart';
 import 'turn_panel.dart';
@@ -40,11 +42,29 @@ String playbackReading(
 
 /// The stretch of a [totalS] long recording a graph shows, in seconds: [spanS]
 /// centred on [nowS], held inside both ends. A null [spanS] shows all of it.
-(double, double) laneWindow(double totalS, double nowS, double? spanS) {
+///
+/// Where the car [runsFrom] another lap, or [runsOn] into one, the window may
+/// pass that end by [overrun] of what it takes to keep the car in the middle.
+(double, double) laneWindow(
+  double totalS,
+  double nowS,
+  double? spanS, {
+  bool runsFrom = false,
+  bool runsOn = false,
+  double overrun = 1,
+}) {
   if (spanS == null || spanS >= totalS) return (0, totalS);
-  final double start = (nowS - spanS / 2).clamp(0, totalS - spanS);
+  final double past = spanS / 2 * overrun;
+  final double start = (nowS - spanS / 2).clamp(
+    runsFrom ? -past : 0,
+    totalS - spanS + (runsOn ? past : 0),
+  );
   return (start, start + spanS);
 }
+
+/// A lap driven straight before or after the one in the lanes, to carry their
+/// lines over the start line.
+typedef LaneNeighbour = ({PlaybackLap lap, LapComparison? comparison});
 
 /// The values at a lane's bottom and top, never closer than the channel's
 /// [PlaybackChannel.minSpan]. Null when there is nothing to draw.
@@ -89,8 +109,22 @@ class PlaybackLanes extends ConsumerStatefulWidget {
     this.maxPlotHeight = 44,
     this.gapMs,
     this.guide,
+    this.ranges = const <String, (double, double)>{},
+    this.before,
+    this.after,
+    this.overrun = 1,
     super.key,
   });
+
+  /// The least each channel's lane spans, by id: the session's own range, so
+  /// the scale holds still from lap to lap.
+  final Map<String, (double, double)> ranges;
+
+  final LaneNeighbour? before;
+  final LaneNeighbour? after;
+
+  /// See [laneWindow]. Less than 1 only on the way in from the whole lap.
+  final double overrun;
 
   /// The gap to the compared lap at the playhead. Null leaves its lane out.
   final double? gapMs;
@@ -156,9 +190,21 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
     final double progress = widget.progress.clamp(0.0, 1.0);
     final double totalS = elapsedS.last <= 0 ? 1 : elapsedS.last;
     final LaneGuide? guide = widget.guide;
-    final (double startS, double endS) =
-        guide?.stretchS ??
-        laneWindow(totalS, progress * totalS, widget.windowS);
+    final (double startS, double endS) = laneWindow(
+      totalS,
+      progress * totalS,
+      widget.windowS,
+      runsFrom: widget.before != null,
+      runsOn: widget.after != null,
+      overrun: widget.overrun,
+    );
+    final List<_Beside> beside = <_Beside>[
+      if (startS < 0)
+        if (widget.before case final LaneNeighbour b)
+          (of: b, fromS: -b.lap.elapsedS.last),
+      if (endS > totalS)
+        if (widget.after case final LaneNeighbour a) (of: a, fromS: totalS),
+    ];
     final double shownS = endS - startS;
     final AppPalette palette = context.palette;
     final UnitSystem units = ref.watch(unitsProvider);
@@ -167,15 +213,11 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
         final double left = guide == null ? 0 : LaneGuide.left;
         final double width =
             constraints.maxWidth - left - (guide == null ? 0 : LaneGuide.right);
-        // Stops short of the ends of a stretch, so a drag along one turn does
-        // not run on into the next.
-        final double margin = guide?.stretchS == null ? 0 : 0.002;
         void scrubTo(double dx) => onScrub(
-          (startS + ((dx - left) / width).clamp(margin, 1 - margin) * shownS) /
-              totalS,
+          (startS + ((dx - left) / width).clamp(0, 1) * shownS) / totalS,
         );
-        // The whole of what there is to see is on screen, so nothing pans.
-        final bool still = guide != null || shownS >= totalS;
+        // The whole recording is on screen, so nothing pans.
+        final bool still = shownS >= totalS;
         final LapComparison? comparison = widget.comparison;
         final double? gapMs = comparison == null ? null : widget.gapMs;
         final int laneCount = channels.length + (gapMs == null ? 0 : 1);
@@ -189,28 +231,14 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
         final double strip = guide == null || guide.turns.isEmpty
             ? 0
             : LaneTurnStrip.heightFor(scaler);
-        // The top lane is the one being read, and the gap comes after it.
-        double weight(int i) => guide == null || laneCount == 1
-            ? 1
-            : i == 0
-            ? 5
-            : i == 1 && gapMs != null
-            ? 1.5
-            : 0.5;
-        double weights = 0;
-        for (int i = 0; i < laneCount; i++) {
-          weights += weight(i);
-        }
         final double spare = constraints.hasBoundedHeight
             ? constraints.maxHeight -
                   strip -
                   laneCount * (chrome + _LaneBody.minPlotHeight)
             : laneCount * (widget.maxPlotHeight - _LaneBody.minPlotHeight);
-        double plotHeight(int i) =>
-            (_LaneBody.minPlotHeight + spare * weight(i) / weights).clamp(
-              _LaneBody.minPlotHeight,
-              widget.maxPlotHeight,
-            );
+        // All the same height: which graph matters is the driver's to say.
+        final double plotHeight = (_LaneBody.minPlotHeight + spare / laneCount)
+            .clamp(_LaneBody.minPlotHeight, widget.maxPlotHeight);
         final bool overflows = spare < 0;
         void dragStart(double dx) {
           _panFromDx = dx;
@@ -237,11 +265,12 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
             : _GapLane(
                 key: const ValueKey<String>(gapLaneId),
                 comparison: comparison,
+                beside: beside,
                 elapsedS: elapsedS,
                 gapMs: gapMs,
                 startS: startS,
                 endS: endS,
-                plotHeight: plotHeight(channels.isEmpty ? 0 : gapAt),
+                plotHeight: plotHeight,
                 guide: guide,
                 playheadS: progress * totalS,
                 onTap: scrubTo,
@@ -294,9 +323,7 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
                           elapsedS: elapsedS,
                           gapS: gapS,
                           units: units,
-                          plotHeight: plotHeight(
-                            i + (gapLane != null && i >= gapAt ? 1 : 0),
-                          ),
+                          plotHeight: plotHeight,
                           guide: guide,
                           playheadS: progress * totalS,
                           now: laneValueAt(
@@ -308,6 +335,8 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
                           endS: endS,
                           onTap: scrubTo,
                           comparison: comparison,
+                          beside: beside,
+                          range: widget.ranges[channels[i].id],
                           otherNow: switch ((
                             otherAt,
                             comparison?.ghost.values[channels[i].id],
@@ -359,6 +388,9 @@ double? laneValueAt(List<double?> values, int index, double fraction) {
   return a + (b - a) * fraction;
 }
 
+/// A neighbouring lap, and when it began on this lap's clock.
+typedef _Beside = ({LaneNeighbour of, double fromS});
+
 class _Lane extends StatelessWidget {
   const _Lane({
     required this.position,
@@ -376,10 +408,15 @@ class _Lane extends StatelessWidget {
     required this.onDragUpdate,
     required this.guide,
     required this.playheadS,
+    required this.beside,
+    required this.range,
     this.comparison,
     this.otherNow,
     super.key,
   });
+
+  final List<_Beside> beside;
+  final (double, double)? range;
 
   final LaneGuide? guide;
   final double playheadS;
@@ -436,7 +473,7 @@ class _Lane extends StatelessWidget {
     return ReorderableDelayedDragStartListener(
       index: position,
       child: Semantics(
-        hint: strings.playbackMoveChannel(channel.label),
+        hint: strings.playbackMoveChannel(channel.title),
         child: _LaneBody(
           label: channel.name,
           color: comparison == null ? color : null,
@@ -496,6 +533,7 @@ class _Lane extends StatelessWidget {
             gapS: gapS,
             color: color,
             comparison: comparison,
+            beside: beside,
             otherColor: palette.compareLap,
           ),
         ),
@@ -504,20 +542,15 @@ class _Lane extends StatelessWidget {
   }
 
   /// Fitted to the whole recording, so the line keeps its height as a window
-  /// moves over it, or to the one stretch that is shown.
-  (double, double)? _scale() {
-    final LapComparison? comparison = this.comparison;
-    final List<double?>? other = comparison?.ghost.values[channel.id];
-    bool shown(double at) =>
-        guide?.stretchS == null || (at >= startS && at <= endS);
-    return laneScale(channel, <double?>[
-      for (int i = 0; i < values.length; i++)
-        if (shown(elapsedS[i])) values[i],
-      if (comparison != null && other != null)
-        for (int i = 0; i < other.length; i++)
-          if (shown(comparison.atS[i])) other[i],
-    ]);
-  }
+  /// moves over it.
+  (double, double)? _scale() => laneScale(channel, <double?>[
+    if (range case (final double low, final double high)) ...<double>[
+      low,
+      high,
+    ],
+    ...values,
+    ...?comparison?.ghost.values[channel.id],
+  ]);
 }
 
 /// The gap to the compared lap: level where the two are matched, climbing red
@@ -525,6 +558,7 @@ class _Lane extends StatelessWidget {
 class _GapLane extends StatelessWidget {
   const _GapLane({
     required this.comparison,
+    required this.beside,
     required this.elapsedS,
     required this.gapMs,
     required this.startS,
@@ -539,6 +573,7 @@ class _GapLane extends StatelessWidget {
   });
 
   final LapComparison comparison;
+  final List<_Beside> beside;
   final List<double> elapsedS;
   final double gapMs;
   final double startS;
@@ -554,7 +589,10 @@ class _GapLane extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final LaneGuide? guide = this.guide;
-    final (double low, double high) = _GapPainter.scaleOf(comparison);
+    final (double low, double high) = _GapPainter.scaleOf(<LapComparison>[
+      comparison,
+      for (final _Beside b in beside) ?b.of.comparison,
+    ]);
     return _LaneBody(
       label: context.strings.lapPlaybackGap,
       reading: TextSpan(
@@ -600,6 +638,9 @@ class _GapLane extends StatelessWidget {
       onDragUpdate: onDragUpdate,
       painter: _GapPainter(
         comparison: comparison,
+        beside: beside,
+        low: low,
+        high: high,
         elapsedS: elapsedS,
         startS: startS,
         endS: endS,
@@ -795,6 +836,9 @@ class _LiftedLane extends StatelessWidget {
 class _GapPainter extends CustomPainter {
   const _GapPainter({
     required this.comparison,
+    required this.beside,
+    required this.low,
+    required this.high,
     required this.elapsedS,
     required this.startS,
     required this.endS,
@@ -804,6 +848,11 @@ class _GapPainter extends CustomPainter {
   });
 
   final LapComparison comparison;
+  final List<_Beside> beside;
+
+  /// The gaps at the bottom and top.
+  final double low;
+  final double high;
   final List<double> elapsedS;
   final double startS;
   final double endS;
@@ -815,12 +864,14 @@ class _GapPainter extends CustomPainter {
   static const double _minSpanMs = 200;
 
   /// The gaps at the bottom and top, level always between them.
-  static (double, double) scaleOf(LapComparison comparison) {
+  static (double, double) scaleOf(List<LapComparison> comparisons) {
     double lo = 0;
     double hi = 0;
-    for (final double g in comparison.gapMs) {
-      lo = math.min(lo, g);
-      hi = math.max(hi, g);
+    for (final LapComparison comparison in comparisons) {
+      for (final double g in comparison.gapMs) {
+        lo = math.min(lo, g);
+        hi = math.max(hi, g);
+      }
     }
     final double span = math.max(hi - lo, _minSpanMs);
     lo = (lo + hi - span) / 2;
@@ -829,10 +880,9 @@ class _GapPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final (double lo, double hi) = scaleOf(comparison);
-    final double span = hi - lo;
+    final double span = high - low;
     double y(double gap) =>
-        size.height - 2 - (gap - lo) / span * (size.height - 4);
+        size.height - 2 - (gap - low) / span * (size.height - 4);
 
     canvas.clipRect(Offset.zero & size);
     final Paint dash = Paint()..color = level;
@@ -843,22 +893,33 @@ class _GapPainter extends CustomPainter {
     final Path gaining = Path();
     final Path behind = Path();
     final Path ahead = Path();
-    for (int i = 0; i + 1 < elapsedS.length; i++) {
-      if (elapsedS[i + 1] < startS) continue;
-      if (elapsedS[i] > endS) break;
-      double x(int at) =>
-          (elapsedS[at] - startS) / (endS - startS) * size.width;
-      final double from = comparison.gapMs[i];
-      final double to = comparison.gapMs[i + 1];
-      (comparison.losing[i] ? losing : gaining)
-        ..moveTo(x(i), y(from))
-        ..lineTo(x(i + 1), y(to));
-      (from + to > 0 ? behind : ahead)
-        ..moveTo(x(i), y(0))
-        ..lineTo(x(i), y(from))
-        ..lineTo(x(i + 1), y(to))
-        ..lineTo(x(i + 1), y(0))
-        ..close();
+    void trace(LapComparison comparison, List<double> elapsedS, double fromS) {
+      final double startS = this.startS - fromS;
+      final double endS = this.endS - fromS;
+      for (int i = 0; i + 1 < elapsedS.length; i++) {
+        if (elapsedS[i + 1] < startS) continue;
+        if (elapsedS[i] > endS) break;
+        double x(int at) =>
+            (elapsedS[at] - startS) / (endS - startS) * size.width;
+        final double from = comparison.gapMs[i];
+        final double to = comparison.gapMs[i + 1];
+        (comparison.losing[i] ? losing : gaining)
+          ..moveTo(x(i), y(from))
+          ..lineTo(x(i + 1), y(to));
+        (from + to > 0 ? behind : ahead)
+          ..moveTo(x(i), y(0))
+          ..lineTo(x(i), y(from))
+          ..lineTo(x(i + 1), y(to))
+          ..lineTo(x(i + 1), y(0))
+          ..close();
+      }
+    }
+
+    trace(comparison, elapsedS, 0);
+    for (final _Beside b in beside) {
+      if (b.of.comparison case final LapComparison c) {
+        trace(c, b.of.lap.elapsedS, b.fromS);
+      }
     }
     canvas
       // No antialiasing, which would leave a seam between the slices.
@@ -881,6 +942,9 @@ class _GapPainter extends CustomPainter {
   @override
   bool shouldRepaint(_GapPainter old) =>
       old.comparison != comparison ||
+      !listEquals(old.beside, beside) ||
+      old.low != low ||
+      old.high != high ||
       old.startS != startS ||
       old.endS != endS ||
       old.lost != lost ||
@@ -900,8 +964,11 @@ class _LanePainter extends CustomPainter {
     required this.gapS,
     required this.color,
     required this.otherColor,
+    required this.beside,
     this.comparison,
   });
+
+  final List<_Beside> beside;
 
   /// The lap drawn underneath, on the same scale.
   final LapComparison? comparison;
@@ -922,28 +989,55 @@ class _LanePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (values.length < 2) return;
-    final LapComparison? comparison = this.comparison;
-    final List<double?>? other = comparison?.ghost.values[channel.id];
     final (double, double)? scale = this.scale;
     if (scale == null) return;
     canvas.clipRect(Offset.zero & size);
-    if (comparison != null && other != null) {
+    void ghost(LapComparison? of, double fromS) {
+      final List<double?>? other = of?.ghost.values[channel.id];
+      if (of == null || other == null) return;
       canvas.drawPath(
         _line(
           size,
           scale,
           other,
-          at: comparison.atS,
-          clock: comparison.ghost.elapsedS,
-          dropoutS: comparison.dropoutS,
+          at: of.atS,
+          clock: of.ghost.elapsedS,
+          dropoutS: of.dropoutS,
+          fromS: fromS,
         ),
         _stroke(otherColor, width),
       );
     }
-    canvas.drawPath(
-      _line(size, scale, values, at: elapsedS, clock: elapsedS, dropoutS: gapS),
+
+    void own(
+      List<double?> values,
+      List<double> at,
+      double gapS,
+      double fromS,
+    ) => canvas.drawPath(
+      _line(
+        size,
+        scale,
+        values,
+        at: at,
+        clock: at,
+        dropoutS: gapS,
+        fromS: fromS,
+      ),
       _stroke(color, width),
     );
+
+    ghost(comparison, 0);
+    for (final _Beside b in beside) {
+      ghost(b.of.comparison, b.fromS);
+    }
+    own(values, elapsedS, gapS, 0);
+    for (final _Beside b in beside) {
+      final PlaybackLap lap = b.of.lap;
+      if (lap.values[channel.id] case final List<double?> values) {
+        own(values, lap.elapsedS, lap.gapS, b.fromS);
+      }
+    }
   }
 
   static Paint _stroke(Color color, double width) => Paint()
@@ -954,6 +1048,7 @@ class _LanePainter extends CustomPainter {
 
   /// [values] drawn at the moments [at], broken where the recording's own
   /// [clock] skips more than [dropoutS] and wherever there is no reading.
+  /// [fromS] is when that recording began on the lanes' clock.
   Path _line(
     Size size,
     (double, double) scale,
@@ -961,7 +1056,10 @@ class _LanePainter extends CustomPainter {
     required List<double> at,
     required List<double> clock,
     required double dropoutS,
+    required double fromS,
   }) {
+    final double startS = this.startS - fromS;
+    final double endS = this.endS - fromS;
     final (double lo, double hi) = scale;
     final Path path = Path();
     bool pen = false;
@@ -991,6 +1089,7 @@ class _LanePainter extends CustomPainter {
   @override
   bool shouldRepaint(_LanePainter old) =>
       old.values != values ||
+      !listEquals(old.beside, beside) ||
       old.comparison != comparison ||
       old.scale != scale ||
       old.startS != startS ||

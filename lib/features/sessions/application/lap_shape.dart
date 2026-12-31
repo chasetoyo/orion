@@ -4,7 +4,6 @@ import 'dart:ui';
 import '../../../core/units/geo_point.dart';
 import 'ghost_lap.dart';
 import 'lap_analysis.dart';
-import 'lap_turns.dart';
 
 /// Where the lap went, as evenly spaced posts to draw it through.
 ///
@@ -14,9 +13,14 @@ class LapShape {
   const LapShape._({required this.posts, required this.metres});
 
   /// Null for a lap that went nowhere.
-  static LapShape? from(List<GeoPoint> positions, List<double> metres) {
+  /// Shapes to be drawn together share an [origin].
+  static LapShape? from(
+    List<GeoPoint> positions,
+    List<double> metres, {
+    GeoPoint? origin,
+  }) {
     if (positions.length < 2 || metres.last <= 0) return null;
-    final GeoPoint origin = positions.first;
+    origin ??= positions.first;
     final double lngScale =
         _metresPerDegree * math.cos(origin.latitude * math.pi / 180);
     final List<double> at = <double>[
@@ -47,6 +51,48 @@ class LapShape {
     );
   }
 
+  /// The end of [a] and the start of [b], cut [reachM] from the start line, for
+  /// a car that is leaving one and joining the other. [aFromM] is where [a]
+  /// began, by the lap being driven. [join] does the same for the posts'
+  /// colours.
+  static LapShape across(
+    LapShape a,
+    LapShape b, {
+    required double aFromM,
+    required double fromM,
+    required double toM,
+  }) {
+    final double joint = aFromM + a.metres.last;
+    return LapShape._(
+      posts: join(a, b, a.posts, b.posts, fromM: fromM, toM: toM),
+      metres: join(
+        a,
+        b,
+        <double>[for (final double m in a.metres) m + aFromM],
+        <double>[for (final double m in b.metres) m + joint],
+        fromM: fromM,
+        toM: toM,
+      ),
+    );
+  }
+
+  /// One entry for each post of [a] past [fromM], then of [b] up to [toM], by
+  /// each lap's own distance.
+  static List<T> join<T>(
+    LapShape a,
+    LapShape b,
+    List<T> ofA,
+    List<T> ofB, {
+    required double fromM,
+    required double toM,
+  }) => <T>[
+    for (int i = 0; i < ofA.length; i++)
+      if (a.metres[i] >= fromM) ofA[i],
+    // The first is where the other lap ended.
+    for (int i = 1; i < ofB.length; i++)
+      if (b.metres[i] <= toM) ofB[i],
+  ];
+
   /// Enough that one corner on its own is still round.
   static const int steps = 600;
   static const double _metresPerDegree = 111195;
@@ -66,36 +112,14 @@ class LapShape {
   }
 }
 
-/// What was happening at one post of a [LapShape], which is its colour.
+/// How two laps stood at one post of a [LapShape].
 enum LapTone {
   lost,
   gained,
 
-  /// Two laps going through at the same speed.
+  /// Both going through at the same speed.
   even,
-  braking,
-  steady,
-  accelerating,
-
-  /// A lap that cannot say.
-  plain,
 }
-
-/// [phases], one per sample at [metres], read off at each post of [shape].
-List<LapTone> phaseTones(
-  List<DrivePhase>? phases, {
-  required LapShape shape,
-  required List<double> metres,
-}) => <LapTone>[
-  for (final double m in shape.metres)
-    if (LapAnalysis.bracketFor(metres, m) case (final int i, final double t))
-      switch (phases?[t < 0.5 ? i : i + 1]) {
-        null => LapTone.plain,
-        DrivePhase.braking => LapTone.braking,
-        DrivePhase.steady => LapTone.steady,
-        DrivePhase.accelerating => LapTone.accelerating,
-      },
-];
 
 /// Where the gap to [ghost] was growing, and where it was closing.
 ///

@@ -7,12 +7,15 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/application/drive_line.dart';
+import 'package:orion/features/sessions/application/lap_analysis.dart';
 import 'package:orion/features/sessions/application/playback_channel.dart';
 import 'package:orion/features/sessions/application/playback_lap.dart';
 import 'package:orion/features/sessions/application/playback_view_controller.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_line_painter.dart';
+import 'package:orion/features/sessions/presentation/widgets/lap_shape_view.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_drive_view.dart';
+import 'package:orion/features/sessions/presentation/widgets/playback_lanes.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -92,9 +95,10 @@ Future<FakeSessionStore> _store({int fixEvery = 1}) async {
   return store;
 }
 
-Future<List<StoredSample>> _stored({int fixEvery = 1}) async => <StoredSample>[
-  ...await (await _store(fixEvery: fixEvery)).watchSamples(sessionId).first,
-];
+List<StoredSample> _stored({int fixEvery = 1}) => StoredSample.fromColumns(
+  sessionId,
+  telemetryColumnsJson(_session(fixEvery: fixEvery)),
+);
 
 void main() {
   group('two laps driven one after the other', () {
@@ -102,8 +106,8 @@ void main() {
       ('10 Hz', 1),
       ('1 Hz', 10),
     ]) {
-      test('meet at the line, at $name', () async {
-        final List<StoredSample> session = await _stored(fixEvery: fixEvery);
+      test('meet at the line, at $name', () {
+        final List<StoredSample> session = _stored(fixEvery: fixEvery);
         PlaybackLap lap(int n, [PlaybackLap? first]) => PlaybackLap.of(
           session,
           n,
@@ -141,9 +145,9 @@ void main() {
       });
     }
 
-    test('a recording that stopped in between is not joined up', () async {
+    test('a recording that stopped in between is not joined up', () {
       final List<StoredSample> session = <StoredSample>[
-        for (final StoredSample s in await _stored())
+        for (final StoredSample s in _stored())
           if (s.lapNumber != 2 || s.elapsedS > _lapS[0] + _lapS[1] + 8) s,
       ];
       final PlaybackLap one = PlaybackLap.of(session, 1)!;
@@ -154,7 +158,11 @@ void main() {
   });
 
   group('playing over the line', () {
-    Future<void> open(WidgetTester tester, PlaybackTab tab) async {
+    Future<void> open(
+      WidgetTester tester,
+      PlaybackTab tab, {
+      int playedMs = 30000,
+    }) async {
       final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
       await prefs.setString(PlaybackTabController.storageKey, tab.name);
       final FakeSessionStore store = await _store();
@@ -179,7 +187,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       await tester.pump(const Duration(seconds: 15));
-      await tester.pump(const Duration(seconds: 15));
+      await tester.pump(Duration(milliseconds: playedMs - 15000));
     }
 
     /// Reads something off every frame from just before the line to just after,
@@ -224,6 +232,80 @@ void main() {
         expect(moved, inInclusiveRange(0.55, 0.8), reason: 'frame $i');
         expect((seen[i].$2 - seen[i - 1].$2).distance, lessThan(1));
         expect((seen[i].$3 - seen[i - 1].$3).abs(), lessThan(0.005));
+      }
+    });
+
+    testWidgets('the graphs scroll on, following the car', (
+      WidgetTester tester,
+    ) async {
+      await open(tester, PlaybackTab.graphs, playedMs: 29500);
+      await tester.tap(find.bySemanticsLabel('Follow the car'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      /// The speed graph's line at three places across it, and what the track
+      /// panel is centred on.
+      (List<double>, double, Offset) read() {
+        final PlaybackLanes lanes = tester.widget<PlaybackLanes>(
+          find.byType(PlaybackLanes),
+        );
+        final double totalS = lanes.elapsedS.last;
+        final double nowS = lanes.progress * totalS;
+        final (double startS, double endS) = laneWindow(
+          totalS,
+          nowS,
+          lanes.windowS,
+          runsFrom: lanes.before != null,
+          runsOn: lanes.after != null,
+          overrun: lanes.overrun,
+        );
+        double speedAt(double s) {
+          final (PlaybackLap? lap, double fromS) = s < 0
+              ? (lanes.before?.lap, -(lanes.before?.lap.elapsedS.last ?? 0))
+              : s > totalS
+              ? (lanes.after?.lap, totalS)
+              : (null, 0);
+          final List<double> atS = lap?.elapsedS ?? lanes.elapsedS;
+          final List<double?> speeds =
+              (lap?.values ?? lanes.values)[PlaybackChannel.speedId]!;
+          final (int i, double t) = LapAnalysis.bracketFor(atS, s - fromS);
+          return speeds[i]! + (speeds[i + 1]! - speeds[i]!) * t;
+        }
+
+        final LapShapeView track = tester.widget<LapShapeView>(
+          find.byType(LapShapeView),
+        );
+        return (
+          <double>[
+            for (final double share in <double>[0.05, 0.5, 0.95])
+              speedAt(startS + (endS - startS) * share),
+          ],
+          endS - startS,
+          track.shape.pointAt(track.atM),
+        );
+      }
+
+      final (List<(List<double>, double, Offset)> seen, int after) =
+          await frames(tester, read);
+      expect(after, inInclusiveRange(15, 45));
+      final (double, double) range = tester
+          .widget<PlaybackLanes>(find.byType(PlaybackLanes))
+          .ranges[PlaybackChannel.speedId]!;
+      expect(range.$2 - range.$1, closeTo(20, 1));
+      for (int i = 1; i < seen.length; i++) {
+        expect(seen[i].$2, closeTo(seen[i - 1].$2, 1e-6), reason: 'frame $i');
+        for (int at = 0; at < 3; at++) {
+          expect(
+            (seen[i].$1[at] - seen[i - 1].$1[at]).abs(),
+            lessThan(0.1),
+            reason: 'frame $i, place $at',
+          );
+        }
+        expect(
+          (seen[i].$3 - seen[i - 1].$3).distance,
+          inInclusiveRange(0.5, 0.85),
+          reason: 'frame $i',
+        );
       }
     });
 

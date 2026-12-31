@@ -602,7 +602,7 @@ class _Legend extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.sm),
         Text(
-          channel.label,
+          channel.title,
           style: context.typography.bodySmall?.copyWith(
             fontSize: 12,
             color: palette.ink,

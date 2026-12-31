@@ -292,7 +292,7 @@ class _MapTab extends ConsumerWidget {
         (id: playbackMapPace, label: strings.lapPlaybackMapNone),
       ],
       for (final PlaybackChannel channel in _overlayOrder(available))
-        (id: channel.id, label: channel.label),
+        (id: channel.id, label: channel.title),
       if (!forLap) (id: null, label: strings.freeDriveMapNone),
     ];
 
@@ -412,7 +412,7 @@ class _GraphTab extends ConsumerWidget {
   /// in its name: 'Coolant Temp (C)' is a column heading, not prose.
   static String _names(List<PlaybackChannel> channels) => <String>[
     for (final PlaybackChannel channel in channels)
-      channel.label.replaceAll(RegExp(r'\s*\([^)]*\)'), ''),
+      channel.title.replaceAll(RegExp(r'\s*\([^)]*\)'), ''),
   ].join(', ');
 
   static String _presetLabel(AppStrings strings, PlaybackPreset preset) {

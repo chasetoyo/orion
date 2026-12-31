@@ -16,6 +16,7 @@ import '../../application/lap_turns.dart';
 import '../../application/playback_channel.dart';
 import 'drive_dials.dart';
 import 'drive_scene.dart';
+import 'lap_shape_view.dart';
 import 'playback_lanes.dart';
 import 'turn_panel.dart';
 
@@ -36,9 +37,9 @@ class PlaybackDriveView extends StatelessWidget {
     required this.turn,
     required this.gapMs,
     required this.units,
-    required this.presetId,
     required this.presets,
     required this.graphs,
+    required this.inks,
     this.nextTurns = const <LapTurn>[],
     this.rival,
     super.key,
@@ -58,12 +59,13 @@ class PlaybackDriveView extends StatelessWidget {
   final DriveRival? rival;
   final UnitSystem units;
 
-  /// Null while the driver's own graphs are up.
-  final String? presetId;
   final Widget presets;
 
   /// The channels the preset plots, read out here.
   final List<PlaybackChannel> graphs;
+
+  /// The small map's colours, evenly spaced along the lap.
+  final List<LapInk> inks;
 
   @override
   Widget build(BuildContext context) {
@@ -102,15 +104,21 @@ class PlaybackDriveView extends StatelessWidget {
                 const SizedBox(width: AppSpacing.md),
                 Semantics(
                   label: strings.driveTrackMap,
+                  // Only the cars move from frame to frame.
                   child: CustomPaint(
-                    size: const Size(104, 64),
-                    painter: _TrackPainter(
+                    foregroundPainter: _CarsPainter(
                       line: lap.line,
                       car: lap.line.pointAt(atM),
                       other: rival?.lap.line.pointAt(
                         rival.lap.metresAt(rival.seconds),
                       ),
                       palette: context.palette,
+                    ),
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        size: const Size(104, 64),
+                        painter: _TrackPainter(line: lap.line, inks: inks),
+                      ),
                     ),
                   ),
                 ),
@@ -173,13 +181,20 @@ class PlaybackDriveView extends StatelessWidget {
               horizontal: AppSpacing.gutter,
               vertical: AppSpacing.sm,
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                for (final _Reading reading in _readings(strings))
-                  Expanded(child: _Cell(reading: reading)),
-              ],
-            ),
+            child: graphs.isEmpty
+                ? Text(
+                    strings.playbackGraphsPickEmpty,
+                    style: context.typography.bodySmall,
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      for (final PlaybackChannel graph in graphs)
+                        Expanded(
+                          child: _Cell(reading: _readingOf(strings, graph)),
+                        ),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -243,98 +258,21 @@ class PlaybackDriveView extends StatelessWidget {
       .where(signal.matches)
       .firstOrNull;
 
-  /// The three figures the preset is about, less what this lap cannot say.
-  List<_Reading> _readings(AppStrings strings) {
+  /// The same graphs the preset plots, whether or not a dial has the figure
+  /// too, so what is under a tab never depends on what the car recorded.
+  _Reading _readingOf(AppStrings strings, PlaybackChannel graph) {
     final DriveRival? rival = this.rival;
-    _Reading channel(PlaybackChannel c) {
-      String shown(double? v) =>
-          v == null ? strings.gpsValueUnknown : playbackReading(c, v, units);
-      return (
-        label: c.name,
-        value: shown(lap.valueAt(c.id, seconds)),
-        other: rival == null
-            ? null
-            : shown(rival.lap.valueAt(c.id, rival.seconds)),
-        unit: c.unitFor(units),
-      );
-    }
-
-    _Reading load(String label, double Function(Offset g) read) {
-      String shown(Offset? g) =>
-          g == null ? strings.gpsValueUnknown : read(g).toStringAsFixed(2);
-      return (
-        label: label,
-        value: shown(lap.loadAt(seconds)),
-        other: rival == null ? null : shown(rival.lap.loadAt(rival.seconds)),
-        unit: strings.unitGShort,
-      );
-    }
-
-    final PlaybackChannel? throttle = _find(lap, PlaybackSignal.throttle);
-    final LapTurn? turn = this.turn;
-    if (presetId == PlaybackPreset.turnsId && turn != null) {
-      return <_Reading>[
-        for (final (String label, double? Function(ApiLapCorner) read)
-            in <(String, double? Function(ApiLapCorner))>[
-              (
-                strings.driveTurnEntry(turn.number),
-                (ApiLapCorner c) => c.entrySpeedMph,
-              ),
-              (
-                strings.driveTurnSlowest(turn.number),
-                (ApiLapCorner c) => c.minSpeedMph,
-              ),
-              (
-                strings.driveTurnExit(turn.number),
-                (ApiLapCorner c) => c.exitSpeedMph,
-              ),
-            ])
-          (
-            label: label,
-            value: _speed(strings, read(turn.corner)),
-            other: rival == null
-                ? null
-                : _speed(
-                    strings,
-                    rival.corner == null ? null : read(rival.corner!),
-                  ),
-            unit: units == UnitSystem.metric
-                ? strings.unitKphShort
-                : strings.unitMphShort,
-          ),
-      ];
-    }
-    if (presetId == PlaybackPreset.drivingId ||
-        presetId == PlaybackPreset.turnsId) {
-      return <_Reading>[
-        if (throttle != null) channel(throttle),
-        if (lap.loads != null) ...<_Reading>[
-          load(strings.driveBraking, (Offset g) => math.max(0, -g.dy)),
-          load(strings.driveCornering, (Offset g) => g.dx.abs()),
-        ],
-      ];
-    }
-    return <_Reading>[
-      for (final PlaybackChannel c in <PlaybackChannel>[
-        // The dial above already says these two.
-        if (presetId == PlaybackPreset.engineId) ...<PlaybackChannel>[
-          ...graphs.where(
-            (PlaybackChannel c) => !PlaybackSignal.rpm.matches(c),
-          ),
-          ?throttle,
-        ] else
-          ...graphs,
-      ].take(PlaybackChannel.maxSelected))
-        channel(c),
-    ];
+    String shown(double? v) =>
+        v == null ? strings.gpsValueUnknown : playbackReading(graph, v, units);
+    return (
+      label: graph.name,
+      value: shown(lap.valueAt(graph.id, seconds)),
+      other: rival == null
+          ? null
+          : shown(rival.lap.valueAt(graph.id, rival.seconds)),
+      unit: graph.unitFor(units),
+    );
   }
-
-  String _speed(AppStrings strings, double? mph) => switch (mph) {
-    null => strings.gpsValueUnknown,
-    final double v when units == UnitSystem.metric =>
-      '${Speed.fromMph(v).wholeKph}',
-    final double v => '${Speed.fromMph(v).wholeMph}',
-  };
 }
 
 typedef _Reading = ({String label, String value, String? other, String unit});
@@ -455,9 +393,68 @@ class _Moment extends StatelessWidget {
   }
 }
 
-/// The whole track, small, with each car on it.
+/// Lays [line] out in the middle of [size].
+Offset Function(Offset) _fitLine(DriveLine line, Size size) {
+  Rect bounds = Rect.fromPoints(line.points.first, line.points.last);
+  for (int i = 0; i < line.points.length; i += _TrackPainter._step) {
+    bounds = bounds.expandToInclude(line.points[i] & Size.zero);
+  }
+  const double room = 8;
+  final double scale = math.min(
+    (size.width - room * 2) / math.max(1, bounds.width),
+    (size.height - room * 2) / math.max(1, bounds.height),
+  );
+  return (Offset p) => (p - bounds.center) * scale + size.center(Offset.zero);
+}
+
+/// The whole track, small.
 class _TrackPainter extends CustomPainter {
-  const _TrackPainter({
+  const _TrackPainter({required this.line, required this.inks});
+
+  /// One point in this many is plenty at this size.
+  static const int _step = 10;
+
+  final DriveLine line;
+  final List<LapInk> inks;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset Function(Offset) at = _fitLine(line, size);
+    final int last = line.points.length - 1;
+    Color inkAt(int i) => inks[(i / last * (inks.length - 1)).round()].color;
+    void draw(List<Offset> points, Color color) => canvas.drawPath(
+      Path()..addPolygon(points, false),
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
+    List<Offset> stretch = <Offset>[at(line.points.first)];
+    Color ink = inkAt(0);
+    for (int i = _step; i < last + _step; i += _step) {
+      final int k = math.min(i, last);
+      stretch.add(at(line.points[k]));
+      final Color next = inkAt(k);
+      if (next == ink && k < last) continue;
+      draw(stretch, ink);
+      stretch = <Offset>[stretch.last];
+      ink = next;
+    }
+    if (line.joins) {
+      draw(<Offset>[at(line.points.last), at(line.points.first)], inkAt(last));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TrackPainter old) =>
+      old.line != line || !identical(old.inks, inks);
+}
+
+/// Each car on [_TrackPainter]'s track.
+class _CarsPainter extends CustomPainter {
+  const _CarsPainter({
     required this.line,
     required this.car,
     required this.other,
@@ -471,33 +468,7 @@ class _TrackPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // One point in ten is plenty at this size.
-    final List<Offset> points = <Offset>[
-      for (int i = 0; i < line.points.length; i += 10) line.points[i],
-      line.points.last,
-    ];
-    Rect bounds = Rect.fromPoints(points.first, points.last);
-    for (final Offset p in points) {
-      bounds = bounds.expandToInclude(Rect.fromLTWH(p.dx, p.dy, 0, 0));
-    }
-    const double room = 8;
-    final double scale = math.min(
-      (size.width - room * 2) / math.max(1, bounds.width),
-      (size.height - room * 2) / math.max(1, bounds.height),
-    );
-    Offset at(Offset p) =>
-        (p - bounds.center) * scale + size.center(Offset.zero);
-    canvas.drawPath(
-      Path()..addPolygon(<Offset>[
-        for (final Offset p in points) at(p),
-      ], line.joins),
-      Paint()
-        ..color = palette.inkFaint
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
-        ..strokeJoin = StrokeJoin.round
-        ..strokeCap = StrokeCap.round,
-    );
+    final Offset Function(Offset) at = _fitLine(line, size);
     void dot(Offset p, Color color, double r) => canvas
       ..drawCircle(at(p), r + 1.5, Paint()..color = palette.canvas)
       ..drawCircle(at(p), r, Paint()..color = color);
@@ -506,7 +477,7 @@ class _TrackPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_TrackPainter old) =>
+  bool shouldRepaint(_CarsPainter old) =>
       old.car != car ||
       old.other != other ||
       old.line != line ||

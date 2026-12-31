@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/features/sessions/application/ghost_lap.dart';
 import 'package:orion/features/sessions/application/lap_shape.dart';
-import 'package:orion/features/sessions/application/lap_turns.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_shape_view.dart';
 import 'package:orion/services/database/stored_session.dart';
 
@@ -22,23 +21,6 @@ void main() {
     expect(shape.posts.first, Offset.zero);
     expect(shape.posts.last.dy, closeTo(-1000, 1));
     expect(LapShape.from(north.take(1).toList(), <double>[0]), isNull);
-  });
-
-  test('braking and acceleration are read off the nearest sample', () {
-    final List<LapTone> tones = phaseTones(
-      <DrivePhase>[
-        for (int i = 0; i <= 100; i++)
-          i < 50 ? DrivePhase.braking : DrivePhase.accelerating,
-      ],
-      shape: shape,
-      metres: metres,
-    );
-    expect(tones[post(200)], LapTone.braking);
-    expect(tones[post(800)], LapTone.accelerating);
-    expect(
-      phaseTones(null, shape: shape, metres: metres),
-      everyElement(LapTone.plain),
-    );
   });
 
   test('the line is coloured where the time went', () {

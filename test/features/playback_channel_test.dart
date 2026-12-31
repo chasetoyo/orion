@@ -26,6 +26,15 @@ StoredSample sampleAt(
 }
 
 void main() {
+  test('a logger\'s underscores are not shown', () {
+    String title(String id) => PlaybackChannel.engine(id).title;
+    expect(title('Throttle_Pedal'), 'Throttle pedal');
+    expect(title('ENGINE_RPM'), 'ENGINE RPM');
+    expect(title('oil_Temp_(C)'), 'Oil temp (C)');
+    // Already words, so left as the driver knows it.
+    expect(title('Engine RPM'), 'Engine RPM');
+  });
+
   group('fillObdForward', () {
     test('carries a reading forward into the samples that follow', () {
       final List<Map<String, double>> filled = fillObdForward(<StoredSample>[
