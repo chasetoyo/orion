@@ -65,7 +65,8 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
     });
   }
 
-  Future<void> _confirmRemove(SessionListing listing) async {
+  /// Returns whether the session is gone, so its card knows to stay away.
+  Future<bool> _confirmRemove(SessionListing listing) async {
     final AppStrings strings = context.strings;
 
     final bool? confirmed = await RlSheet.confirm(
@@ -79,12 +80,12 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
       isDestructive: true,
     );
     // Dismissal returns null, not false.
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted) return false;
 
     // A failure is reported by the notice above the list, driven by state.
     // The row itself disappears through the store's stream on success, so
     // there is nothing to do here either way.
-    await ref.read(sessionRemovalControllerProvider.notifier).remove(listing);
+    return ref.read(sessionRemovalControllerProvider.notifier).remove(listing);
   }
 
   @override
@@ -262,6 +263,8 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
                       index: index,
                       child: RlSwipeAction(
                         actionLabel: strings.sessionsRemoveConfirm,
+                        cardInsets: SessionRow.cardInsets,
+                        cardRadius: SessionRow.cardRadius,
                         onTriggered: () => _confirmRemove(listing),
                         child: SessionRow(
                           listing: listing,

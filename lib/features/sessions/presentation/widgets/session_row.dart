@@ -48,6 +48,15 @@ class SessionRow extends ConsumerWidget {
   /// for a list that already lives on the page.
   final bool filled;
 
+  /// Where the filled card sits in its row, and how round it is, for whatever
+  /// has to line up with it.
+  static const EdgeInsets cardInsets = EdgeInsets.only(
+    left: AppSpacing.gutter,
+    right: AppSpacing.gutter,
+    bottom: AppSpacing.md,
+  );
+  static const double cardRadius = AppRadii.xl + 2;
+
   /// The mark sets the card's height. Tall enough to hold a wrapped name over
   /// a wrapped subtitle, so the list doesn't alternate between card sizes.
   static const double _markWidth = 96;
@@ -80,14 +89,10 @@ class SessionRow extends ConsumerWidget {
     final bool isPersonalBest = listing.isPersonalBest;
 
     return Padding(
-      padding: EdgeInsets.only(
-        left: AppSpacing.gutter,
-        right: AppSpacing.gutter,
-        bottom: filled ? AppSpacing.md : 0,
-      ),
+      padding: filled ? cardInsets : cardInsets.copyWith(bottom: 0),
       child: RlPressable(
         onPressed: onTap,
-        highlightRadius: AppRadii.xl + 2,
+        highlightRadius: cardRadius,
         semanticLabel: trackName,
         child: Container(
           // A flat row has no card to fill, and its text starts on the page
@@ -101,7 +106,7 @@ class SessionRow extends ConsumerWidget {
               ? BoxDecoration(
                   color: palette.surface,
                   borderRadius: const BorderRadius.all(
-                    Radius.circular(AppRadii.xl + 2),
+                    Radius.circular(cardRadius),
                   ),
                 )
               : BoxDecoration(

@@ -287,6 +287,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.timerBestInk,
     required this.onTimer,
     required this.destructive,
+    required this.destructiveFill,
+    required this.onDestructiveFill,
     required this.errorWash,
     required this.errorInk,
     required this.glassFill,
@@ -367,6 +369,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     timerBestInk: AppColors.timerBestInk,
     onTimer: AppColors.white,
     destructive: AppColors.deltaSlower,
+    destructiveFill: AppColors.deltaSlower,
+    onDestructiveFill: AppColors.white,
     errorWash: AppColors.errorWash,
     errorInk: AppColors.errorInkLight,
     glassFill: Color(0x9EFFFFFF),
@@ -436,6 +440,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     timerBestInk: AppColors.timerBestInk,
     onTimer: AppColors.white,
     destructive: AppColors.destructiveBright,
+    destructiveFill: AppColors.deltaSlower,
+    onDestructiveFill: AppColors.white,
     errorWash: AppColors.errorWash,
     errorInk: AppColors.errorInkDark,
     glassFill: Color(0x7A222D3A),
@@ -485,6 +491,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       linkUp: blue,
       linkPending: orange,
       destructive: orange,
+      // The deep orange in both themes: white is lost on the bright one.
+      destructiveFill: AppColors.safeOrangeDeep,
       errorWash: orange.withValues(alpha: 0.12),
       errorInk: orange,
       timerAhead: AppColors.safeBlueDeep,
@@ -650,6 +658,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// A destructive action set as type: "Delete session", "Sign out".
   final Color destructive;
 
+  /// A destructive action as a solid button, and the mark on top of it.
+  final Color destructiveFill;
+  final Color onDestructiveFill;
+
   /// The fill behind an inline error ([RlNotice]).
   final Color errorWash;
 
@@ -742,6 +754,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? timerBestInk,
     Color? onTimer,
     Color? destructive,
+    Color? destructiveFill,
+    Color? onDestructiveFill,
     Color? errorWash,
     Color? errorInk,
     Color? glassFill,
@@ -803,6 +817,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       timerBestInk: timerBestInk ?? this.timerBestInk,
       onTimer: onTimer ?? this.onTimer,
       destructive: destructive ?? this.destructive,
+      destructiveFill: destructiveFill ?? this.destructiveFill,
+      onDestructiveFill: onDestructiveFill ?? this.onDestructiveFill,
       errorWash: errorWash ?? this.errorWash,
       errorInk: errorInk ?? this.errorInk,
       glassFill: glassFill ?? this.glassFill,
@@ -880,6 +896,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
       timerBestInk: Color.lerp(timerBestInk, other.timerBestInk, t)!,
       onTimer: Color.lerp(onTimer, other.onTimer, t)!,
       destructive: Color.lerp(destructive, other.destructive, t)!,
+      destructiveFill: Color.lerp(destructiveFill, other.destructiveFill, t)!,
+      onDestructiveFill: Color.lerp(
+        onDestructiveFill,
+        other.onDestructiveFill,
+        t,
+      )!,
       errorWash: Color.lerp(errorWash, other.errorWash, t)!,
       errorInk: Color.lerp(errorInk, other.errorInk, t)!,
       glassFill: Color.lerp(glassFill, other.glassFill, t)!,

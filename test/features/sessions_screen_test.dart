@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
@@ -20,6 +21,7 @@ import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_list_row.dart';
+import 'package:orion/widgets/rl_notice.dart';
 import 'package:orion/widgets/rl_refresh_control.dart';
 import 'package:orion/widgets/rl_score_chip.dart';
 import 'package:orion/widgets/rl_search_field.dart';
@@ -838,6 +840,74 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(await store.recordingById('rec-1'), isNull);
+    });
+  });
+
+  group('swipe to delete', () {
+    Future<void> swipe(WidgetTester tester, {Object? answer}) async {
+      await tester.pumpWidget(
+        _host(
+          http: ScriptedHttpService(
+            <Object?>[
+              <String, Object?>{'sessions': <Object?>[]},
+            ],
+            routes: <String, Object?>{'/sessions/summit-session': answer},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.drag(find.text('Summit Point'), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('asks first, and cancelling brings the card back', (
+      WidgetTester tester,
+    ) async {
+      _tall(tester);
+      await swipe(tester);
+      expect(find.byType(RlSheet), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RlSheet), findsNothing);
+      expect(
+        tester.getRect(find.text('Summit Point')).left,
+        greaterThanOrEqualTo(0),
+      );
+    });
+
+    Future<void> confirm(WidgetTester tester) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(RlSheet),
+          matching: find.text('Delete'),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a delete that fails brings the card back and says so', (
+      WidgetTester tester,
+    ) async {
+      _tall(tester);
+      await swipe(tester, answer: const NetworkFailure());
+      await confirm(tester);
+
+      expect(
+        tester.getRect(find.text('Summit Point')).left,
+        greaterThanOrEqualTo(0),
+      );
+      expect(find.byType(RlNotice), findsOneWidget);
+    });
+
+    testWidgets('confirming takes the row away', (WidgetTester tester) async {
+      _tall(tester);
+      await swipe(tester);
+      await confirm(tester);
+
+      expect(find.text('Summit Point'), findsNothing);
+      expect(find.text('Barber Motorsports Park'), findsOneWidget);
     });
   });
 
