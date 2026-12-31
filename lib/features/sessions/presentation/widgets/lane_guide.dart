@@ -12,9 +12,20 @@ typedef LaneTurn = ({int number, double fromS, double toS});
 /// What a lap's lanes are read against: its turns, and a scale up the side.
 @immutable
 class LaneGuide {
-  const LaneGuide({required this.turns, this.onTurn});
+  const LaneGuide({
+    required this.turns,
+    this.onTurn,
+    this.before = const <LaneTurn>[],
+    this.after = const <LaneTurn>[],
+  });
 
   final List<LaneTurn> turns;
+
+  /// The turns of the laps either side, on this lap's clock.
+  final List<LaneTurn> before;
+  final List<LaneTurn> after;
+
+  List<LaneTurn> get all => <LaneTurn>[...before, ...turns, ...after];
 
   /// Called with the number of the turn tapped in the strip over the lanes.
   final ValueChanged<int>? onTurn;
@@ -82,7 +93,7 @@ class LaneTurnStrip extends StatelessWidget {
                 // comes or goes for want of room while the lanes run past.
                 labels: turnLabelsAlong(
                   <(int, double)>[
-                    for (final LaneTurn turn in guide.turns)
+                    for (final LaneTurn turn in guide.all)
                       (turn.number, middle(turn)),
                   ],
                   widthOf: (String text) {
@@ -210,7 +221,7 @@ class LaneBackdropPainter extends CustomPainter {
   }) {
     final AppPalette palette = context.palette;
     return LaneBackdropPainter(
-      turns: guide.turns,
+      turns: guide.all,
       startS: startS,
       endS: endS,
       low: low,

@@ -2,11 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/units/geo_point.dart';
+import '../../../core/units/lap_time.dart';
 import '../../../services/database/stored_session.dart';
 import 'drive_trace.dart';
 import 'lap_analysis.dart';
 import 'lap_motion.dart';
 import 'playback_channel.dart';
+import 'playback_lap.dart';
 import 'sessions_providers.dart';
 
 /// Another lap, driven again beside the one being replayed.
@@ -20,20 +22,21 @@ class GhostLap {
   });
 
   /// Null when the lap has no line to draw.
-  static GhostLap? from(List<StoredSample> samples, {int? durationMs}) {
-    if (samples.length < 2) return null;
-    final LapMotion motion = LapMotion.of(samples);
+  static GhostLap? from(List<StoredSample> samples, {int? durationMs}) =>
+      ofRows(LapRows.alone(samples), durationMs: durationMs);
+
+  /// Line to line when the laps either side were recorded too, so both laps of
+  /// a comparison are measured over the same road.
+  static GhostLap? ofRows(LapRows rows, {int? durationMs}) {
+    if (rows.to - rows.from < 1) return null;
+    final LapMotion motion = LapMotion.ofRows(rows);
     final double lengthM = motion.metres.last;
     if (lengthM <= 0) return null;
-    final List<Map<String, double>> filled = fillObdForward(samples);
     return GhostLap._(
       motion: motion,
       shares: <double>[for (final double m in motion.metres) m / lengthM],
       durationMs: durationMs ?? (motion.elapsedS.last * 1000).round(),
-      values: <String, List<double?>>{
-        for (final PlaybackChannel c in channelsForLap(samples))
-          c.id: seriesFor(c, samples, filled),
-      },
+      values: rows.valuesOf(channelsForLap(rows.lap)),
     );
   }
 
@@ -159,16 +162,16 @@ final AutoDisposeFutureProviderFamily<GhostLap?, LapKey> ghostLapProvider =
       final Future<List<StoredLap>> laps = ref.watch(
         sessionLapsProvider(key.sessionId).future,
       );
-      final List<StoredSample> samples = await ref.watch(
-        sessionLapSamplesProvider(key).future,
+      final List<StoredSample> session = await ref.watch(
+        sessionTelemetryProvider(key.sessionId).future,
       );
-      return GhostLap.from(
-        samples,
-        durationMs: (await laps)
-            .where((StoredLap l) => l.lapNumber == key.lapNumber)
-            .firstOrNull
-            ?.duration
-            ?.milliseconds,
+      final LapTime? time = (await laps)
+          .where((StoredLap l) => l.lapNumber == key.lapNumber)
+          .firstOrNull
+          ?.duration;
+      return GhostLap.ofRows(
+        LapRows.of(session, key.lapNumber, duration: time?.duration),
+        durationMs: time?.milliseconds,
       );
     }, name: 'ghostLap');
 

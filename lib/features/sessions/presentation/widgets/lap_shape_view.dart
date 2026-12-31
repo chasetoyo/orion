@@ -25,10 +25,15 @@ class LapShapeView extends StatefulWidget {
     this.closeM = 300,
     this.turns = const <LapTurn>[],
     this.onTurn,
+    this.frame,
     super.key,
   });
 
   final LapShape shape;
+
+  /// The lap the panel is laid out for, when it is not [shape]: one lap giving
+  /// way to the next must not move the track.
+  final LapShape? frame;
 
   /// One per post of [shape]. The same list while the colours are the same.
   final List<LapInk> inks;
@@ -63,12 +68,13 @@ class _LapShapeViewState extends State<LapShapeView> {
   (LapShape, Size, LapFit)? _whole;
 
   LapFit _wholeIn(Size size) {
+    final LapShape frame = widget.frame ?? widget.shape;
     final (LapShape, Size, LapFit)? held = _whole;
-    if (held != null && held.$1 == widget.shape && held.$2 == size) {
+    if (held != null && held.$1 == frame && held.$2 == size) {
       return held.$3;
     }
-    final LapFit fit = LapFit.of(widget.shape.posts, size: size, mayTurn: true);
-    _whole = (widget.shape, size, fit);
+    final LapFit fit = LapFit.of(frame.posts, size: size, mayTurn: true);
+    _whole = (frame, size, fit);
     return fit;
   }
 

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,13 +35,13 @@ import '../application/drive_trace.dart';
 import '../application/driving_line.dart';
 import '../application/ghost_lap.dart';
 import '../application/lap_analysis.dart';
-import '../application/lap_motion.dart';
 import '../application/lap_shape.dart';
 import '../application/lap_trace.dart';
 import '../application/lap_trace_providers.dart';
 import '../application/lap_turns.dart';
 import '../application/playback_channel.dart';
 import '../application/playback_channels_controller.dart';
+import '../application/playback_lap.dart';
 import '../application/playback_view_controller.dart';
 import '../application/retry_saved_session.dart';
 import '../application/session_delta_controller.dart';
@@ -129,8 +130,10 @@ const double _mostCloseM = 350;
 
 /// The seconds across the graphs of a [totalS] long lap at [zoom]. By ratio,
 /// so that the zoom runs at an even pace.
-double _windowS(double totalS, double zoom) {
-  final double close = (totalS * _closeShare).clamp(_leastCloseS, _mostCloseS);
+///
+/// [firstS] is the lap the replay opened on, whose close-up the rest share.
+double _windowS(double totalS, double firstS, double zoom) {
+  final double close = (firstS * _closeShare).clamp(_leastCloseS, _mostCloseS);
   return totalS * math.pow(math.min(1, close / totalS), zoom);
 }
 
@@ -141,23 +144,38 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     with TickerProviderStateMixin {
   late int _lapNumber = widget.lapNumber;
   AnimationController? _controller;
-  List<int> _miniSectorIndexForPoint = const <int>[];
-  List<double> _relativeElapsedS = const <double>[];
 
-  /// Metres driven by each sample, to place the playhead on the gap's
-  /// distance grid.
-  List<double> _metres = const <double>[];
+  /// The lap playing. The last one played stays up until the next is in.
+  PlaybackLap? _lap;
 
-  /// Every available channel's series, built once per lap alongside the
-  /// projection: the forward fill walks every sample, and redoing it on each
-  /// of sixty frames a second would be the most expensive thing on screen.
-  Map<String, List<double?>> _values = const <String, List<double?>>{};
-  List<PlaybackChannel> _available = const <PlaybackChannel>[];
+  /// The laps worked out: the one playing and those either side of it.
+  final Map<int, PlaybackLap> _ready = <int, PlaybackLap>{};
+  SessionScales? _scales;
+
+  /// The first lap played, which the Graphs tab is laid out for: two laps a
+  /// few metres or tenths apart must not change its scale as one ends.
+  PlaybackLap? _first;
+
+  /// The laps either side of this one against the compared lap.
+  final Map<int, LapComparison> _besideComparisons = <int, LapComparison>{};
+
+  /// What every lap's road is laid out from.
+  GeoPoint? _origin;
+
+  List<double> get _relativeElapsedS => _lap?.elapsedS ?? const <double>[];
+  List<double> get _metres => _lap?.metres ?? const <double>[];
+  Map<String, List<double?>> get _values =>
+      _lap?.values ?? const <String, List<double?>>{};
+  List<PlaybackChannel> get _available =>
+      _lap?.available ?? const <PlaybackChannel>[];
   double _gapS = driveGapS;
-  List<GeoPoint> _positions = const <GeoPoint>[];
-  Duration _lapTime = Duration.zero;
+  List<GeoPoint> get _positions => _lap?.positions ?? const <GeoPoint>[];
+  Duration get _lapTime => _lap?.duration ?? Duration.zero;
+  LapShape? get _shape => _lap?.shape;
+  List<DrivePhase>? get _phases => _lap?.phases;
 
-  /// How long the replay runs: the lap, or the ghost when it takes longer.
+  /// How long the replay runs: the lap, or on the last one the ghost when it
+  /// takes longer.
   Duration _realTime = Duration.zero;
   double _speed = playbackSpeeds.first;
 
@@ -173,21 +191,24 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   /// Whether the replay is running, or will be once the car has glided over.
   bool get _playing => _afterGlide ?? _controller?.isAnimating ?? false;
 
-  LapShape? _shape;
-
-  /// This lap, and the compared one, made ready to be driven along.
-  DriveLap? _drive;
+  /// The compared lap, made ready to be driven along.
   (GhostLap, DriveLap?)? _ghostDrive;
 
   /// The colours of [_shape] last worked out, and what they were worked out
   /// from. They do not change with the playhead.
-  (Object, List<LapInk>)? _inks;
+  final Map<int, (Object, List<LapInk>)> _inks =
+      <int, (Object, List<LapInk>)>{};
 
-  /// Where the car braked and accelerated, one per sample. Null when the lap
-  /// cannot say.
-  List<DrivePhase>? _phases;
+  /// The replay's last frame while it runs: when it was, and how far through.
+  (Duration, double)? _lastTick;
 
-  /// Counts the jumps to another turn, so the map glides to each instead of
+  /// How far past the end of the lap the frame that finished it was.
+  double _overrunS = 0;
+
+  /// How far into the lap being shown it starts.
+  double _startsAtS = 0;
+
+  /// Counts the jumps to another turn or lap, so the map glides to each instead of
   /// cutting.
   int _jumps = 0;
 
@@ -234,9 +255,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
 
   LapKey get _key => (sessionId: widget.sessionId, lapNumber: _lapNumber);
 
+  LapKey _keyOf(PlaybackLap lap) =>
+      (sessionId: widget.sessionId, lapNumber: lap.lapNumber);
+
   /// Swaps the lap in place, from its start. A running replay runs on, and a
-  /// paused one stays paused, unless [play] says which.
-  void _showLap(int lapNumber, {bool? play}) {
+  /// paused one stays paused, unless [play] says which. With [rolledS] the car
+  /// drove there, and is already that far in.
+  void _showLap(int lapNumber, {bool? play, double? rolledS}) {
     final AnimationController? old = _controller;
     setState(() {
       // No controller yet: the lap before this one was still loading.
@@ -246,6 +271,8 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       _controller = null;
       _comparison = null;
       _opensAt = null;
+      _startsAtS = rolledS ?? 0;
+      if (rolledS == null) _jumps++;
     });
     // It may have been let go of while it was the lap playing.
     if (_ghost case final LapKey key) unawaited(_loadGhost(key));
@@ -268,12 +295,94 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     _afterGlide = null;
     // Pausing, scrubbing and changing speed all cancel this, so it is only
     // reached by playing to the end.
+    _lastTick = null;
+    _overrunS = 0;
     controller.forward().then((_) {
       if (!mounted || controller != _controller) return;
       final int? next = _lapBeside(1);
-      if (next != null) _showLap(next, play: true);
+      if (next == null) return;
+      _prepareNext();
+      final bool rolls = _lap?.rollsInto(_ready[next]) ?? false;
+      _showLap(next, play: true, rolledS: rolls ? _overrunS : null);
     });
   }
+
+  void _onTick() {
+    final AnimationController? controller = _controller;
+    if (controller == null) return;
+    if (controller.value >= _prepareFrom && _nextReady == null) {
+      if (_prepareNext()) setState(() {});
+    }
+    final SchedulerBinding scheduler = SchedulerBinding.instance;
+    // Set by hand rather than played.
+    if (scheduler.schedulerPhase != SchedulerPhase.transientCallbacks) {
+      _lastTick = null;
+      return;
+    }
+    final Duration now = scheduler.currentFrameTimeStamp;
+    final (Duration, double)? last = _lastTick;
+    _lastTick = (now, controller.value);
+    if (last == null || !controller.isCompleted) return;
+    // The lap ends between two frames. Without the rest of this one, the car
+    // would hesitate on the line.
+    final double playedS = (now - last.$1).inMicroseconds / 1e6 * _speed;
+    final double leftS = (1 - last.$2) * _realTime.inMicroseconds / 1e6;
+    _overrunS = (playedS - leftS).clamp(0, _mostOverrunS * _speed);
+  }
+
+  /// How far through a lap the next one is made ready.
+  static const double _prepareFrom = 0.3;
+
+  /// A longer frame than this was a stall, which is not caught up.
+  static const double _mostOverrunS = 0.05;
+
+  PlaybackLap? get _nextReady {
+    final int? next = _lapBeside(1);
+    return next == null ? null : _ready[next];
+  }
+
+  /// Works out the next lap while there is time to. Whether it did.
+  bool _prepareNext() {
+    final int? next = _lapBeside(1);
+    if (next == null || _ready.containsKey(next)) return false;
+    return _work(next) != null;
+  }
+
+  /// [lapNumber] made ready, from what was kept if it was.
+  PlaybackLap? _work(int lapNumber) {
+    if (_ready[lapNumber] case final PlaybackLap kept) return kept;
+    final List<StoredSample>? session = ref
+        .read(sessionTelemetryProvider(widget.sessionId))
+        .valueOrNull;
+    if (session == null) return null;
+    final DriveLine? from = _ready[lapNumber - 1]?.drive?.line;
+    final PlaybackLap? lap = PlaybackLap.of(
+      session,
+      lapNumber,
+      duration: ref
+          .read(sessionLapsProvider(widget.sessionId))
+          .valueOrNull
+          ?.where((StoredLap l) => l.lapNumber == lapNumber)
+          .firstOrNull
+          ?.duration
+          ?.duration,
+      origin: _origin,
+      scales: _scales ??= SessionScales.of(
+        session,
+        ref.read(playableLapsProvider(widget.sessionId)).toSet()
+          ..add(lapNumber),
+      ),
+      drivenM: from == null ? 0 : from.drivenM + from.lengthM,
+    );
+    if (lap == null) return null;
+    _origin ??= lap.positions.first;
+    return _ready[lapNumber] = lap;
+  }
+
+  /// The replay ends with the lap when another follows it: waiting at the line
+  /// for a slower ghost would stop the car between the two.
+  Duration _replayTime(Duration ghostTime) =>
+      _lapBeside(1) == null && ghostTime > _lapTime ? ghostTime : _lapTime;
 
   /// Changes how fast or how long the replay runs, without stopping it.
   void _setRate(AnimationController controller) {
@@ -306,47 +415,36 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     );
   }
 
+  LapComparison _comparisonOf(PlaybackLap lap, GhostLap ghost) {
+    final LapComparison? held = _besideComparisons[lap.lapNumber];
+    if (held != null && identical(held.ghost, ghost)) return held;
+    return _besideComparisons[lap.lapNumber] = LapComparison.of(
+      ghost,
+      elapsedS: lap.elapsedS,
+      metres: lap.metres,
+    );
+  }
+
   /// Built once for each lap, the first time its samples arrive — everything
-  /// here is derived purely from [samples] and [lap], neither of which changes
-  /// while that lap is showing.
-  void _ensureController(List<StoredSample> samples, StoredLap? lap) {
+  /// here is derived purely from the recording, which does not change while
+  /// that lap is showing.
+  void _ensureController(List<StoredSample> samples) {
     if (_controller != null || samples.length < 2) return;
-
-    final LapMotion motion = LapMotion.of(samples);
-    _positions = motion.positions;
+    final PlaybackLap? lap = _work(_lapNumber);
+    if (lap == null) return;
+    _lap = lap;
+    _ready.removeWhere((int n, _) => (n - _lapNumber).abs() > 1);
     _bounds ??= GeoBounds.fromPoints(_positions);
-    _phases = drivePhases(samples);
-    _miniSectorIndexForPoint = LapAnalysis.miniSectorIndexForSamples(samples);
-    final List<Map<String, double>> filled = fillObdForward(samples);
-    _available = channelsForLap(samples);
-    _values = <String, List<double?>>{
-      for (final PlaybackChannel c in _available)
-        c.id: seriesFor(c, samples, filled),
-    };
+    _gapS = lap.gapS;
+    _first ??= lap;
+    _inks.removeWhere((int n, _) => !_ready.containsKey(n));
+    _besideComparisons.removeWhere((int n, _) => !_ready.containsKey(n));
 
-    _relativeElapsedS = motion.elapsedS;
-    _gapS = dropoutGapS(_relativeElapsedS);
-    _metres = motion.metres;
-    _shape = LapShape.from(_positions, _metres);
-    _inks = null;
-    _drive = DriveLap.from(
-      motion: motion,
-      values: _values,
-      origin: _positions.first,
-    );
-    _ghostDrive = null;
-
-    final Duration fromSamples = Duration(
-      milliseconds: (_relativeElapsedS.last * 1000).round(),
-    );
-    final Duration total = lap?.duration?.duration ?? fromSamples;
-    _lapTime = total > Duration.zero ? total : const Duration(seconds: 1);
     final LapKey? ghostKey = _ghost;
     final int ghostMs = ghostKey == null
         ? 0
         : ref.read(ghostLapProvider(ghostKey)).valueOrNull?.durationMs ?? 0;
-    final Duration ghostTime = Duration(milliseconds: ghostMs);
-    _realTime = ghostTime > _lapTime ? ghostTime : _lapTime;
+    _realTime = _replayTime(Duration(milliseconds: ghostMs));
 
     final AnimationController controller = AnimationController(
       vsync: this,
@@ -355,6 +453,10 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       animationBehavior: AnimationBehavior.preserve,
     );
     setPlaybackRate(controller, _realTime, _speed);
+    controller
+      ..value = (_startsAtS * 1e6 / _realTime.inMicroseconds).clamp(0.0, 1.0)
+      ..addListener(_onTick);
+    _startsAtS = 0;
     _controller = controller;
     if (_autoPlay) _play();
   }
@@ -362,6 +464,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   /// What [shape] is drawn in: the time lost and gained to [ghost], or, with
   /// the lap on its own, whatever the driver colours the map by.
   List<LapInk> _inksOf(
+    PlaybackLap lap,
     LapShape shape, {
     required AppPalette palette,
     required GhostLap? ghost,
@@ -369,7 +472,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     required List<MiniSectorTone>? pace,
   }) {
     final Object from = (shape, palette, ghost, channelId, pace);
-    final (Object, List<LapInk>)? held = _inks;
+    final (Object, List<LapInk>)? held = _inks[lap.lapNumber];
     if (held != null && held.$1 == from) return held.$2;
     final List<LapInk> inks;
     if (ghost != null) {
@@ -377,8 +480,8 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         for (final LapTone tone in gapTones(
           ghost,
           shape: shape,
-          metres: _metres,
-          elapsedS: _relativeElapsedS,
+          metres: lap.metres,
+          elapsedS: lap.elapsedS,
         ))
           (
             color: lapToneColor(palette, tone),
@@ -388,6 +491,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       ];
     } else {
       final List<Color>? colors = _lineColors(
+        lap,
         palette,
         channelId,
         onTiles: false,
@@ -399,7 +503,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           return (color: palette.accent, wide: false);
         }
         final MiniSectorTone tone =
-            pace[_miniSectorIndexForPoint[sample].clamp(0, pace.length - 1)];
+            pace[lap.miniSectors[sample].clamp(0, pace.length - 1)];
         return (
           color: _paceColor(palette, tone),
           wide: palette.colorSafe && tone == MiniSectorTone.slower,
@@ -408,14 +512,14 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
 
       inks = <LapInk>[
         for (final double m in shape.metres)
-          if (LapAnalysis.bracketFor(_metres, m) case (
+          if (LapAnalysis.bracketFor(lap.metres, m) case (
             final int i,
             final double t,
           ))
             inkOf(t < 0.5 ? i : i + 1),
       ];
     }
-    _inks = (from, inks);
+    _inks[lap.lapNumber] = (from, inks);
     return inks;
   }
 
@@ -428,10 +532,11 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       };
 
   /// When the car was [atM] metres into the lap.
-  double _secondsAt(double atM) {
-    final (int i, double t) = LapAnalysis.bracketFor(_metres, atM);
-    return _relativeElapsedS[i] +
-        (_relativeElapsedS[i + 1] - _relativeElapsedS[i]) * t;
+  double _secondsAt(double atM, [PlaybackLap? lap]) {
+    final List<double> metres = lap?.metres ?? _metres;
+    final List<double> elapsedS = lap?.elapsedS ?? _relativeElapsedS;
+    final (int i, double t) = LapAnalysis.bracketFor(metres, atM);
+    return elapsedS[i] + (elapsedS[i + 1] - elapsedS[i]) * t;
   }
 
   /// [ghost] to be driven beside this lap, from the same origin.
@@ -441,7 +546,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final DriveLap? drive = DriveLap.from(
       motion: ghost.motion,
       values: ghost.values,
-      origin: _positions.first,
+      origin: _origin!,
     );
     _ghostDrive = (ghost, drive);
     return drive;
@@ -610,8 +715,9 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   void _fitReplayTo(GhostLap? ghost) {
     final AnimationController? controller = _controller;
     if (controller == null) return;
-    final Duration ghostTime = Duration(milliseconds: ghost?.durationMs ?? 0);
-    final Duration total = ghostTime > _lapTime ? ghostTime : _lapTime;
+    final Duration total = _replayTime(
+      Duration(milliseconds: ghost?.durationMs ?? 0),
+    );
     if (total == _realTime) return;
     final bool wasPlaying = _playing;
     final double at = controller.value * _realTime.inMicroseconds;
@@ -669,7 +775,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         ?.where((StoredLap l) => l.lapNumber == _lapNumber)
         .firstOrNull;
     // Before the app bar, whose Display button needs the lap's channels.
-    if (samples != null) _ensureController(samples, lap);
+    if (samples != null) _ensureController(samples);
 
     final LapKey? ghostKey = _ghost;
     final ComparedLap? ghostName = ghostKey == null
@@ -801,6 +907,41 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
             ],
             speeds: ghost.values[PlaybackChannel.speedId],
           );
+    // The laps driven straight before and after this one. Everything about the
+    // next is asked for here, so that it is in by the time the car gets there.
+    final PlaybackLap here = _lap!;
+    final PlaybackLap? next = _nextReady;
+    if (next != null) {
+      final LapKey nextKey = _keyOf(next);
+      ref
+        ..watch(lapGapDeltaProvider(nextKey))
+        ..watch(lapPlaybackAnalysisProvider(nextKey));
+      if (ghostKey != null) ref.watch(lapTraceProvider(nextKey));
+    }
+    final PlaybackLap? after = here.rollsInto(next) ? next : null;
+    final PlaybackLap? kept = _ready[_lapNumber - 1];
+    final PlaybackLap? before = kept != null && kept.rollsInto(here)
+        ? kept
+        : null;
+    List<LapTurn> turnsOf(PlaybackLap? lap) => lap == null
+        ? const <LapTurn>[]
+        : _turnsOf(
+            _keyOf(lap),
+            metres: lap.metres,
+            speeds: lap.values[PlaybackChannel.speedId],
+          );
+    final List<LapTurn> nextTurns = turnsOf(after);
+    // Nothing is compared on the compared lap itself.
+    LaneNeighbour? laneBeside(PlaybackLap? lap) => lap == null
+        ? null
+        : (
+            lap: lap,
+            comparison: ghost == null || ghostKey == _keyOf(lap)
+                ? null
+                : _comparisonOf(lap, ghost),
+          );
+    final LaneNeighbour? laneBefore = laneBeside(before);
+    final LaneNeighbour? laneAfter = laneBeside(after);
     // Only a comparison needs them.
     final DrivingLine? drivingLine = ghostKey == null
         ? null
@@ -817,12 +958,72 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       );
     }
     final String? mapChannelId = ref.watch(playbackMapChannelProvider);
-    final List<Color>? lineColors = _lineColors(
+    List<Color>? lineColorsOf(PlaybackLap lap) => _lineColors(
+      lap,
       context.palette,
       mapChannelId,
       onTiles: view.onMap,
       comparing: ghost != null,
     );
+    final List<MiniSectorTone> tones =
+        analysis?.tones ?? const <MiniSectorTone>[];
+    final _MapLine wholeLine = (
+      positions: _positions,
+      metres: _metres,
+      elapsedS: _relativeElapsedS,
+      turns: turns,
+      colors: lineColorsOf(here),
+      miniSectors: here.miniSectors,
+      tones: tones,
+    );
+
+    /// The line around the start line, of the two laps that meet there.
+    _MapLine? joined(PlaybackLap? a, PlaybackLap? b) {
+      if (a == null || b == null) return null;
+      final bool leaving = identical(a, here);
+      final PlaybackLap other = leaving ? b : a;
+      final LapStretch stretch = leaving
+          ? LapStretch.leaving(a, turns, b, nextTurns)
+          : LapStretch.joining(a, turnsOf(a), b, turns);
+      final List<Color>? own = wholeLine.colors;
+      final List<Color>? others = lineColorsOf(other);
+      List<MiniSectorTone> filled(List<MiniSectorTone>? of) =>
+          of == null || of.isEmpty
+          ? List<MiniSectorTone>.filled(
+              LapAnalysis.miniSectorDivisions,
+              MiniSectorTone.neutral,
+            )
+          : of;
+      final List<MiniSectorTone> otherTones = filled(
+        ref
+            .watch(lapPlaybackAnalysisProvider(_keyOf(other)))
+            .valueOrNull
+            ?.tones,
+      );
+      final List<MiniSectorTone> first = leaving ? filled(tones) : otherTones;
+      return (
+        positions: stretch.positions,
+        metres: stretch.metres,
+        elapsedS: stretch.elapsedS,
+        turns: stretch.turns,
+        colors: own == null || others == null
+            ? null
+            : leaving
+            ? stretch.join(own, others)
+            : stretch.join(others, own),
+        miniSectors: stretch.join(a.miniSectors, <int>[
+          for (final int i in b.miniSectors) i + first.length,
+        ]),
+        tones: <MiniSectorTone>[
+          ...first,
+          if (leaving) ...otherTones else ...filled(tones),
+        ],
+      );
+    }
+
+    final bool onLine = tab == PlaybackTab.line && following;
+    final _MapLine? leavingLine = onLine ? joined(here, after) : null;
+    final _MapLine? joiningLine = onLine ? joined(before, here) : null;
     final bool showsPhases =
         ghost == null &&
         _phases != null &&
@@ -848,26 +1049,99 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final List<LapInk> inks = shape == null
         ? const <LapInk>[]
         : _inksOf(
+            here,
             shape,
             palette: context.palette,
             ghost: ghost,
             channelId: mapChannelId,
             pace: analysis?.tones,
           );
-    final List<LaneTurn> laneTurns = <LaneTurn>[
+    List<LaneTurn> laneTurnsOf(
+      PlaybackLap lap,
+      List<LapTurn> turns,
+      double fromS,
+    ) => <LaneTurn>[
       for (final LapTurn turn in turns)
         (
           number: turn.number,
-          fromS: _secondsAt(turn.apexM - _turnBandM),
-          toS: _secondsAt(turn.apexM + _turnBandM),
+          fromS: fromS + _secondsAt(turn.apexM - _turnBandM, lap),
+          toS: fromS + _secondsAt(turn.apexM + _turnBandM, lap),
         ),
     ];
+    final LaneGuide guide = LaneGuide(
+      turns: laneTurnsOf(here, turns, 0),
+      before: before == null
+          ? const <LaneTurn>[]
+          : laneTurnsOf(before, turnsOf(before), -before.elapsedS.last),
+      after: after == null
+          ? const <LaneTurn>[]
+          : laneTurnsOf(after, nextTurns, _relativeElapsedS.last),
+      onTurn: (int number) =>
+          _glideTo(turns.firstWhere((LapTurn t) => t.number == number)),
+    );
+
+    /// The Graphs tab's track around the start line, close up.
+    ({LapShape shape, List<LapInk> inks, List<LapTurn> turns})? joinedShape(
+      PlaybackLap? a,
+      PlaybackLap? b,
+    ) {
+      final LapShape? from = a?.shape;
+      final LapShape? to = b?.shape;
+      if (a == null || b == null || from == null || to == null) return null;
+      final bool leaving = identical(a, here);
+      final double reach = LapStretch.reachOf(a, b);
+      final double fromM = leaving ? reach : a.metres.last - reach;
+      final double toM = leaving ? reach : b.metres.last - reach;
+      List<LapInk> inksOf(PlaybackLap lap, LapShape shape) =>
+          identical(lap, here)
+          ? inks
+          : _inksOf(
+              lap,
+              shape,
+              palette: context.palette,
+              ghost: ghostKey == _keyOf(lap) ? null : ghost,
+              channelId: mapChannelId,
+              pace: ref
+                  .watch(lapPlaybackAnalysisProvider(_keyOf(lap)))
+                  .valueOrNull
+                  ?.tones,
+            );
+      return (
+        shape: LapShape.across(
+          from,
+          to,
+          aFromM: leaving ? 0 : -a.metres.last,
+          fromM: fromM,
+          toM: toM,
+        ),
+        inks: LapShape.join(
+          from,
+          to,
+          inksOf(a, from),
+          inksOf(b, to),
+          fromM: fromM,
+          toM: toM,
+        ),
+        turns: leaving
+            ? LapStretch.leaving(a, turns, b, nextTurns).turns
+            : LapStretch.joining(a, turnsOf(a), b, turns).turns,
+      );
+    }
+
+    final bool onGraphs = tab == PlaybackTab.graphs;
+    final ({LapShape shape, List<LapInk> inks, List<LapTurn> turns})?
+    leavingShape = onGraphs ? joinedShape(here, after) : null;
+    final ({LapShape shape, List<LapInk> inks, List<LapTurn> turns})?
+    joiningShape = onGraphs ? joinedShape(before, here) : null;
     final PlaybackChannel? mapChannel = ghost != null
         ? null
         : _available
               .where((PlaybackChannel c) => c.id == mapChannelId)
               .firstOrNull;
-    final ChannelRamp? ramp = switch ((mapChannel, _rangeOf(mapChannelId))) {
+    final ChannelRamp? ramp = switch ((
+      mapChannel,
+      _rangeOf(here, mapChannelId),
+    )) {
       (final PlaybackChannel channel, (final double low, final double high)) =>
         (
           name: channel.name,
@@ -887,7 +1161,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final int? previousLap = _lapBeside(-1);
     final int? nextLap = _lapBeside(1);
 
-    final DriveLap? drive = _drive;
+    final DriveLap? drive = here.drive?.between(before?.drive, after?.drive);
     final DriveLap? ghostDrive = ghost == null ? null : _driveOf(ghost);
     final Widget presetBar = PlaybackPresetBar(
       presets: presets,
@@ -948,18 +1222,43 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         final double zoom = Curves.easeInOutCubic.transform(_zoom.value);
         final Widget clock = _Clock(elapsedS: liveElapsedS, gapMs: gapMs);
 
+        // Followed near the start line, the map shows the two laps that meet
+        // there. The whole track is only ever this lap.
+        final bool leaving =
+            after != null &&
+            atM > _metres.last - LapStretch.reachOf(here, after);
+        final bool joining =
+            !leaving &&
+            before != null &&
+            atM < LapStretch.reachOf(before, here);
+        final _MapLine? joinedLine = leaving
+            ? leavingLine
+            : joining
+            ? joiningLine
+            : null;
+        final ({LapShape shape, List<LapInk> inks, List<LapTurn> turns})?
+        shapeHere = zoom == 0
+            ? null
+            : leaving
+            ? leavingShape
+            : joining
+            ? joiningShape
+            : null;
+        final _MapLine mapLine = joinedLine ?? wholeLine;
+        final bool mapCloses = closed && joinedLine == null;
+
         LapLinePainter linePainter(List<Offset> points) => LapLinePainter(
           points: points,
-          relativeElapsedS: _relativeElapsedS,
-          miniSectorIndexForPoint: _miniSectorIndexForPoint,
-          tones: analysis?.tones ?? const <MiniSectorTone>[],
+          relativeElapsedS: mapLine.elapsedS,
+          miniSectorIndexForPoint: mapLine.miniSectors,
+          tones: mapLine.tones,
           liveElapsedS: liveElapsedS,
-          closed: closed,
+          closed: mapCloses,
           widenSlower: palette.colorSafe,
           lineColorFor: (MiniSectorTone tone) => _paceColor(palette, tone),
           neutralColor: palette.inkFaint,
           carColor: view.onMap ? palette.mapLap : palette.accent,
-          pointColors: lineColors,
+          pointColors: mapLine.colors,
           casing: view.onMap ? palette.mapCasing : null,
         );
 
@@ -1018,6 +1317,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                     seconds: liveElapsedS,
                     phases: _phases,
                     turns: turns,
+                    nextTurns: nextTurns,
                     turn: turn,
                     gapMs: gapMs,
                     rival: ghostDrive == null
@@ -1037,18 +1337,18 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                   ),
                   PlaybackTab.line => PlaybackLineView(
                     map: PlaybackGroundMap(
-                      positions: _positions,
+                      positions: mapLine.positions,
                       bounds: _bounds,
                       showTiles: view.onMap,
                       follow: following
                           ? followPoint(
-                              _positions,
-                              _metres,
+                              mapLine.positions,
+                              mapLine.metres,
                               atM,
-                              closed: closed,
+                              closed: mapCloses,
                             )
                           : null,
-                      followId: (_lapNumber, _jumps),
+                      followId: _jumps,
                       followZoom: _lineZoom,
                       onFollowReleased: () => setState(() => _letGo = true),
                       painterFor: linePainter,
@@ -1071,8 +1371,8 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                           : (MapCamera camera) => turnLabels(
                               context,
                               camera: camera,
-                              positions: _positions,
-                              turns: turns,
+                              positions: mapLine.positions,
+                              turns: mapLine.turns,
                               current: turn,
                               ghost: ghost,
                               ghostTurns: otherTurns,
@@ -1131,16 +1431,22 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                     map: shape == null
                         ? null
                         : LapShapeView(
-                            shape: shape,
-                            inks: inks,
+                            shape: shapeHere?.shape ?? shape,
+                            frame: _first?.shape,
+                            inks: shapeHere?.inks ?? inks,
                             atM: atM,
                             zoom: zoom,
-                            closeM: (_metres.last * _closeShare).clamp(
+                            closeM: (_first!.metres.last * _closeShare).clamp(
                               _leastCloseM,
                               _mostCloseM,
                             ),
-                            turns: turns,
-                            onTurn: _glideTo,
+                            turns: shapeHere?.turns ?? turns,
+                            // A turn of the lap either side is not this lap's
+                            // to go to.
+                            onTurn: (LapTurn t) {
+                              if (t.apexM < 0 || t.apexM > _metres.last) return;
+                              _glideTo(numbered(t.number));
+                            },
                             semanticLabel: strings.playbackLapShape,
                           ),
                     legend: ghost != null
@@ -1177,9 +1483,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                             other: ghostKey,
                             otherName: ghostName,
                           ),
-                    // One lap's graphs dissolve into the next's.
                     lanes: PlaybackLanes(
-                      key: ValueKey<int>(_lapNumber),
                       channels: selected,
                       values: _values,
                       elapsedS: _relativeElapsedS,
@@ -1193,12 +1497,18 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                       maxPlotHeight: 180,
                       windowS: zoom == 0
                           ? null
-                          : _windowS(_relativeElapsedS.last, zoom),
+                          : _windowS(
+                              _relativeElapsedS.last,
+                              _first!.elapsedS.last,
+                              zoom,
+                            ),
                       gapMs: ghost == null ? null : gapMs,
-                      guide: LaneGuide(
-                        turns: laneTurns,
-                        onTurn: (int number) => _glideTo(numbered(number)),
-                      ),
+                      guide: guide,
+                      ranges:
+                          _scales?.ranges ?? const <String, (double, double)>{},
+                      before: laneBefore,
+                      after: laneAfter,
+                      overrun: zoom,
                       onScrub: (double value) =>
                           _seek(value.clamp(0.0, 1.0) * lapSeconds, stop: true),
                     ),
@@ -1277,18 +1587,19 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   /// One colour per point, or null to colour by pace. Two laps are told apart
   /// by colour, so then the line is all one.
   List<Color>? _lineColors(
+    PlaybackLap of,
     AppPalette palette,
     String? channelId, {
     required bool onTiles,
     required bool comparing,
   }) {
     final Color lap = onTiles ? palette.mapLap : palette.accent;
-    if (comparing) return List<Color>.filled(_positions.length, lap);
+    if (comparing) return List<Color>.filled(of.positions.length, lap);
     // A saved channel this lap never recorded falls back to the default.
-    if (_values.containsKey(channelId)) {
-      return _mapLineColors(palette, channelId);
+    if (of.values.containsKey(channelId)) {
+      return _mapLineColors(of, palette, channelId);
     }
-    final List<DrivePhase>? phases = _phases;
+    final List<DrivePhase>? phases = of.phases;
     if (phases == null || channelId == playbackMapPace) return null;
     return <Color>[
       for (final DrivePhase phase in phases)
@@ -1297,10 +1608,10 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   }
 
   /// A channel's lowest and highest readings on this lap.
-  (double, double)? _rangeOf(String? channelId) {
+  (double, double)? _rangeOf(PlaybackLap of, String? channelId) {
     double min = double.infinity;
     double max = double.negativeInfinity;
-    for (final double? v in _values[channelId] ?? const <double?>[]) {
+    for (final double? v in of.values[channelId] ?? const <double?>[]) {
       if (v == null || v.isNaN || v.isInfinite) continue;
       if (v < min) min = v;
       if (v > max) max = v;
@@ -1314,9 +1625,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   /// absolute figure: a lap that never left third gear should still show where
   /// the revs were highest, and there is no universal "hot" for a channel a
   /// driver typed in themselves.
-  List<Color>? _mapLineColors(AppPalette palette, String? channelId) {
-    final List<double?>? values = _values[channelId];
-    final (double, double)? range = _rangeOf(channelId);
+  List<Color>? _mapLineColors(
+    PlaybackLap of,
+    AppPalette palette,
+    String? channelId,
+  ) {
+    final List<double?>? values = of.values[channelId];
+    final (double, double)? range = _rangeOf(of, channelId);
     if (values == null || range == null) return null;
     final (double min, double max) = range;
     final double span = max - min;
@@ -1332,6 +1647,18 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     ];
   }
 }
+
+/// What the map draws of the line: a whole lap, or the two that meet at the
+/// start line.
+typedef _MapLine = ({
+  List<GeoPoint> positions,
+  List<double> metres,
+  List<double> elapsedS,
+  List<LapTurn> turns,
+  List<Color>? colors,
+  List<int> miniSectors,
+  List<MiniSectorTone> tones,
+});
 
 /// Goes to the lap before or after. Dimmed when there is none.
 class _LapStepButton extends StatelessWidget {
