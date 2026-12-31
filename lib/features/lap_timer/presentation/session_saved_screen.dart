@@ -85,6 +85,18 @@ class _SessionSavedScreenState extends ConsumerState<SessionSavedScreen> {
   @override
   void initState() {
     super.initState();
+    // Listened to rather than read in `build`, because no frame is drawn while
+    // the phone is locked. An upload that finishes then has its local copy
+    // deleted before `build` runs again, and the summary would never open.
+    ref.listenManual<AsyncValue<List<RecordedSession>>>(recordingsProvider, (
+      _,
+      AsyncValue<List<RecordedSession>> next,
+    ) {
+      for (final RecordedSession recording
+          in next.valueOrNull ?? const <RecordedSession>[]) {
+        if (recording.id == widget.recordingId) _recording = recording;
+      }
+    }, fireImmediately: true);
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_upload()));
   }
 
@@ -114,11 +126,7 @@ class _SessionSavedScreenState extends ConsumerState<SessionSavedScreen> {
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    for (final RecordedSession recording
-        in ref.watch(recordingsProvider).valueOrNull ??
-            const <RecordedSession>[]) {
-      if (recording.id == widget.recordingId) _recording = recording;
-    }
+    ref.watch(recordingsProvider);
     final RecordedSession? recording = _recording;
     final bool uploading =
         _attempting || ref.watch(recordingUploadControllerProvider);

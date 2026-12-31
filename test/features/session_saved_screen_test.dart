@@ -231,6 +231,31 @@ void main() {
     expect(canViewSummary(tester), isTrue);
   });
 
+  testWidgets('opens the summary of an upload that finished while locked', (
+    WidgetTester tester,
+  ) async {
+    await pump(
+      tester,
+      synced: const <StoredSession>[
+        StoredSession(id: 'server-1', userId: 'user-1'),
+      ],
+    );
+    // Uploaded, synced and deleted with no frame drawn in between.
+    await recordings.setUploadState(
+      _id,
+      RecordingUploadState.uploaded,
+      remoteSessionId: 'server-1',
+    );
+    await tester.idle();
+    await recordings.deleteRecording(_id);
+    await tester.idle();
+    attempt.complete();
+    await settle(tester);
+
+    expect(find.text('Uploaded'), findsOneWidget);
+    expect(canViewSummary(tester), isTrue);
+  });
+
   testWidgets('keeps the summary shut until the session has synced', (
     WidgetTester tester,
   ) async {
