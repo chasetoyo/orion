@@ -7,6 +7,7 @@ import '../../tracks/application/track_config_names.dart';
 import '../../tracks/application/tracks_providers.dart';
 import 'driving_line.dart';
 import 'lap_trace.dart';
+import 'saved_session_data.dart';
 import 'session_insights_providers.dart';
 import 'session_time_lost.dart';
 import 'session_turns.dart';
@@ -55,6 +56,9 @@ final AutoDisposeFutureProviderFamily<LapTrace?, LapKey> lapTraceProvider =
       Ref ref,
       LapKey key,
     ) async {
+      holdSaved(ref, <ProviderListenable<Object?>>[
+        sessionTelemetryProvider(key.sessionId),
+      ]);
       final DrivingLine? line = await _drivingLine(ref, key.sessionId);
       if (line == null) return null;
       return line.trace(await ref.watch(sessionLapSamplesProvider(key).future));
@@ -64,6 +68,10 @@ final AutoDisposeFutureProviderFamily<LapTrace?, LapKey> lapTraceProvider =
 final AutoDisposeFutureProviderFamily<Map<int, LapTrace>, String>
 sessionTracesProvider = FutureProvider.autoDispose
     .family<Map<int, LapTrace>, String>((Ref ref, String sessionId) async {
+      holdSaved(ref, <ProviderListenable<Object?>>[
+        sessionLapsProvider(sessionId),
+        sessionTelemetryProvider(sessionId),
+      ]);
       if (await _drivingLine(ref, sessionId) == null) {
         return const <int, LapTrace>{};
       }
@@ -89,6 +97,11 @@ sessionTracesProvider = FutureProvider.autoDispose
 final AutoDisposeFutureProviderFamily<SessionTurns?, String>
 sessionTurnsProvider = FutureProvider.autoDispose.family<SessionTurns?, String>(
   (Ref ref, String sessionId) async {
+    holdSaved(ref, <ProviderListenable<Object?>>[
+      sessionLapsProvider(sessionId),
+      sessionCornersProvider(sessionId),
+      sessionTracesProvider(sessionId),
+    ]);
     final DrivingLine? line = await _drivingLine(ref, sessionId);
     if (line == null || line.turns.isEmpty) return null;
     final (
@@ -117,6 +130,11 @@ sessionTurnsProvider = FutureProvider.autoDispose.family<SessionTurns?, String>(
 final AutoDisposeFutureProviderFamily<SessionTimeLost?, String>
 sessionTimeLostProvider = FutureProvider.autoDispose
     .family<SessionTimeLost?, String>((Ref ref, String sessionId) async {
+      holdSaved(ref, <ProviderListenable<Object?>>[
+        sessionLapsProvider(sessionId),
+        sessionSegmentsProvider(sessionId),
+        sessionTracesProvider(sessionId),
+      ]);
       final DrivingLine? line = await _drivingLine(ref, sessionId);
       final (
         List<StoredLap> laps,

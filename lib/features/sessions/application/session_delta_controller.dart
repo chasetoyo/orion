@@ -42,6 +42,9 @@ import 'sessions_providers.dart';
 final AutoDisposeStreamProviderFamily<ApiSessionDelta?, LapKey>
 lapGapDeltaProvider = StreamProvider.autoDispose
     .family<ApiSessionDelta?, LapKey>((Ref ref, LapKey key) async* {
+      holdSaved(ref, <ProviderListenable<Object?>>[
+        sessionLapsProvider(key.sessionId),
+      ]);
       final bool? hasRacingLine = await ref.watch(
         sessionHasRacingLineProvider(key.sessionId).future,
       );

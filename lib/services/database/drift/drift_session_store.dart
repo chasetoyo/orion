@@ -129,9 +129,26 @@ class DriftSessionStore implements SessionStore {
 
   @override
   Future<void> upsertSummary(String sessionId, ApiSessionSummary summary) {
-    return _db
-        .into(_db.sessionSummaryRows)
-        .insertOnConflictUpdate(_summaryCompanion(sessionId, summary));
+    return _db.transaction(() async {
+      await _db
+          .into(_db.sessionSummaryRows)
+          .insertOnConflictUpdate(_summaryCompanion(sessionId, summary));
+      // The list was read while this was being worked out. Left alone, the
+      // session would count as unfinished until the next sync.
+      await (_db.update(_db.sessionRows)..where(
+            ($SessionRowsTable s) =>
+                s.id.equals(sessionId) &
+                s.summaryStatus.isIn(<String>[
+                  SummaryStatus.pending.apiValue,
+                  SummaryStatus.processing.apiValue,
+                ]),
+          ))
+          .write(
+            SessionRowsCompanion(
+              summaryStatus: Value<String?>(SummaryStatus.ready.apiValue),
+            ),
+          );
+    });
   }
 
   @override
