@@ -29,10 +29,19 @@
     },
     "hosting": {
         "public": "hosting/public",
+        "predeploy": "tool/check_site.sh",
+        "cleanUrls": true,
         "ignore": [
             "**/.DS_Store"
         ],
         "appAssociation": "NONE",
+        "redirects": [
+            {
+                "source": "/",
+                "destination": "/support",
+                "type": 302
+            }
+        ],
         "headers": [
             {
                 "source": "/.well-known/*",
