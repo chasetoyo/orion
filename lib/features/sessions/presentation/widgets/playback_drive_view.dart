@@ -29,7 +29,7 @@ typedef DriveRival = ({DriveLap lap, double seconds, ApiLapCorner? corner});
 typedef DriveMoment = ({String time, String detail, String semanticLabel});
 
 /// The lap as it was driven: the road from behind the car, the dash, and the
-/// few figures the chosen preset is about.
+/// figures of the graphs that are up.
 ///
 /// Both cars are shown where each was at this moment, so every figure here is
 /// by time. Their two colours are kept for the cars and their dots on the map.
@@ -43,7 +43,6 @@ class PlaybackDriveView extends StatelessWidget {
     required this.turn,
     required this.gapMs,
     required this.units,
-    required this.presets,
     required this.graphs,
     required this.inks,
     this.nextTurns = const <LapTurn>[],
@@ -69,9 +68,7 @@ class PlaybackDriveView extends StatelessWidget {
   final DriveMoment? moment;
   final UnitSystem units;
 
-  final Widget presets;
-
-  /// The channels the preset plots, read out here.
+  /// The channels the Graphs view plots, read out here.
   final List<PlaybackChannel> graphs;
 
   /// The small map's colours, evenly spaced along the lap.
@@ -181,7 +178,6 @@ class PlaybackDriveView extends StatelessWidget {
               },
             ),
           ),
-          presets,
           ConstrainedBox(
             // Names in very large type scroll, rather than push out the road.
             constraints: BoxConstraints(maxHeight: panel.maxHeight * 0.26),
@@ -275,8 +271,8 @@ class PlaybackDriveView extends StatelessWidget {
       )
       .firstOrNull;
 
-  /// The same graphs the preset plots, whether or not the dash has the figure
-  /// too, so what is under a tab never depends on what the car recorded.
+  /// Whether or not the dash has the figure too, so what is chosen is always
+  /// what is shown.
   DriveReading _readingOf(AppStrings strings, PlaybackChannel graph) {
     final DriveRival? rival = this.rival;
     String shown(double? v) =>
@@ -299,7 +295,7 @@ typedef DriveReading = ({
   String unit,
 });
 
-/// The figures under a preset, side by side.
+/// The figures under the road, side by side.
 ///
 /// A name is never cut off: an imported file calls its channels whatever it
 /// likes, and the end is often the part that tells two apart. Names get two

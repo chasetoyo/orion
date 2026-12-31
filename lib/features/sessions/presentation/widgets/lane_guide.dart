@@ -332,25 +332,21 @@ class LaneBackdropPainter extends CustomPainter {
 /// Where a lap's line is at the playhead: how far up its lane, 0 to 1.
 typedef LaneDot = ({double at, Color color});
 
+/// The playhead, always in the middle of the plot.
 class LanePlayheadPainter extends CustomPainter {
   const LanePlayheadPainter({
-    required this.share,
     required this.dots,
     required this.ink,
     required this.ring,
   });
 
-  /// How far across the plot, 0 to 1.
-  final double share;
   final List<LaneDot> dots;
   final Color ink;
   final Color ring;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final double x =
-        LaneGuide.left +
-        share.clamp(0, 1) * (size.width - LaneGuide.left - LaneGuide.right);
+    final double x = (LaneGuide.left + size.width - LaneGuide.right) / 2;
     canvas.drawLine(
       Offset(x, 0),
       Offset(x, size.height),
@@ -371,8 +367,5 @@ class LanePlayheadPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(LanePlayheadPainter old) =>
-      old.share != share ||
-      old.ink != ink ||
-      old.ring != ring ||
-      !listEquals(old.dots, dots);
+      old.ink != ink || old.ring != ring || !listEquals(old.dots, dots);
 }

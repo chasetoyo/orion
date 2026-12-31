@@ -132,11 +132,16 @@ void main() {
         matching: find.text(label),
       );
       expect(lane('Long G'), findsOneWidget);
-      await tester.tap(find.text('Driving'));
+      await tester.tap(find.bySemanticsLabel('Display'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Shifting'));
+      await tester.pumpAndSettle();
+      await binding.takeScreenshot('free_drive_${theme}_5_graph_choices');
+      await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(lane('Long G'), findsNothing);
       expect(lane('RPM'), findsOneWidget);
-      await binding.takeScreenshot('free_drive_${theme}_5_graphs');
+      await binding.takeScreenshot('free_drive_${theme}_6_graphs');
     });
   }
 }

@@ -1765,6 +1765,66 @@ abstract class AppStrings {
   /// **'Colour the map by'**
   String get playbackMapColourBy;
 
+  /// No description provided for @playbackTabGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Graph'**
+  String get playbackTabGraph;
+
+  /// No description provided for @playbackGraphsCustomHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your own'**
+  String get playbackGraphsCustomHint;
+
+  /// No description provided for @playbackGraphsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get playbackGraphsClear;
+
+  /// No description provided for @playbackGraphsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max}'**
+  String playbackGraphsCount(int count, int max);
+
+  /// No description provided for @lapPlaybackPresetHandling.
+  ///
+  /// In en, this message translates to:
+  /// **'Handling'**
+  String get lapPlaybackPresetHandling;
+
+  /// No description provided for @lapPlaybackPresetShifting.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifting'**
+  String get lapPlaybackPresetShifting;
+
+  /// No description provided for @lapPlaybackPresetInputs.
+  ///
+  /// In en, this message translates to:
+  /// **'Inputs'**
+  String get lapPlaybackPresetInputs;
+
+  /// No description provided for @lapPlaybackPresetPower.
+  ///
+  /// In en, this message translates to:
+  /// **'Power'**
+  String get lapPlaybackPresetPower;
+
+  /// No description provided for @lapPlaybackPresetTemperatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperatures'**
+  String get lapPlaybackPresetTemperatures;
+
+  /// No description provided for @lapPlaybackPresetElevation.
+  ///
+  /// In en, this message translates to:
+  /// **'Elevation'**
+  String get lapPlaybackPresetElevation;
+
   /// No description provided for @playbackGraphsCustom.
   ///
   /// In en, this message translates to:
@@ -1774,32 +1834,8 @@ abstract class AppStrings {
   /// No description provided for @playbackGraphsPickEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No graphs picked. Tap Custom to choose some.'**
+  /// **'No graphs up. Choose some with the button at the top right.'**
   String get playbackGraphsPickEmpty;
-
-  /// No description provided for @playbackPresets.
-  ///
-  /// In en, this message translates to:
-  /// **'What to graph'**
-  String get playbackPresets;
-
-  /// No description provided for @playbackPresetDriving.
-  ///
-  /// In en, this message translates to:
-  /// **'Driving'**
-  String get playbackPresetDriving;
-
-  /// No description provided for @playbackPresetTurns.
-  ///
-  /// In en, this message translates to:
-  /// **'Turns'**
-  String get playbackPresetTurns;
-
-  /// No description provided for @playbackPresetEngine.
-  ///
-  /// In en, this message translates to:
-  /// **'Engine'**
-  String get playbackPresetEngine;
 
   /// No description provided for @playbackGapGained.
   ///

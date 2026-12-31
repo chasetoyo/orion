@@ -16,6 +16,7 @@ import 'package:orion/features/sessions/presentation/widgets/ghost_lap_painter.d
 import 'package:orion/features/sessions/presentation/widgets/lane_guide.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_line_painter.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_shape_view.dart';
+import 'package:orion/features/sessions/presentation/widgets/playback_channel_sheet.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_controls.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_drive_view.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_lanes.dart';
@@ -109,6 +110,24 @@ void main() {
         sampleJson(elapsedS: 2, lat: 39.24, lng: -77.96, lapNumber: 1),
       ),
     ]);
+  }
+
+  /// Opens the Display sheet, picks [graphs] and closes it again.
+  Future<void> pickGraphs(WidgetTester tester, String graphs) async {
+    await tester.tap(find.bySemanticsLabel('Display'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(graphs));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+  }
+
+  /// Opens the Display sheet on the driver's own graphs.
+  Future<void> openCustom(WidgetTester tester) async {
+    await tester.tap(find.bySemanticsLabel('Display'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Custom'));
+    await tester.pumpAndSettle();
   }
 
   testWidgets('the gap reads off the server delta as the lap plays', (
@@ -574,7 +593,7 @@ void main() {
 
       Future<void> toggle(String name) async {
         final Finder row = find.descendant(
-          of: find.byType(RlSheet),
+          of: find.byType(PlaybackDisplaySheet),
           matching: find.text(name),
         );
         await tester.ensureVisible(row);
@@ -582,10 +601,8 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await tester.tap(find.text('Custom'));
-      await tester.pumpAndSettle();
-      // It takes one of the three places.
-      await toggle('Lat G');
+      await openCustom(tester);
+      await toggle('Speed');
       await toggle('Gap');
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
@@ -593,8 +610,7 @@ void main() {
       expect(graphs().last, PlaybackChannel.gapId);
 
       // A preset takes it down again.
-      await tester.tap(find.text('Turns'));
-      await tester.pumpAndSettle();
+      await pickGraphs(tester, 'Handling');
       expect(find.text('Gap'), findsNothing);
       expect(graphs(), isNot(contains(PlaybackChannel.gapId)));
       expect(tester.takeException(), isNull);
@@ -810,17 +826,18 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the Drive tab reads out the graphs its tab plots', (
+    testWidgets('the Drive tab reads out the graphs that are up', (
       WidgetTester tester,
     ) async {
       await seedTurns(tester, tab: PlaybackTab.drive);
       expect(find.text('Turn 1'), findsOneWidget);
-      await tester.tap(find.text('Turns'));
-      await tester.pumpAndSettle();
       expect(find.text('Speed'), findsOneWidget);
       expect(find.text('Lat G'), findsOneWidget);
       expect(find.text('Long G'), findsOneWidget);
       expect(find.byType(GMeter), findsOneWidget);
+      await pickGraphs(tester, 'Elevation');
+      expect(find.text('Altitude'), findsOneWidget);
+      expect(find.text('Lat G'), findsNothing);
     });
 
     testWidgets('the panel follows the car, and its arrows move it', (
@@ -873,13 +890,18 @@ void main() {
         tester.widget<LapShapeView>(find.byType(LapShapeView)).zoom;
 
     Future<void> tapSecondTurn(WidgetTester tester) async {
-      // It is three quarters of the way round.
+      // It is three quarters of the way round, and the car is always in
+      // the middle of the strip.
+      final double at =
+          0.5 +
+          0.74 -
+          tester.widget<RlScrubber>(find.byType(RlScrubber)).progress;
       final Rect strip = tester.getRect(find.byType(LaneTurnStrip));
       await tester.tapAt(
         Offset(
           strip.left +
               LaneGuide.left +
-              (strip.width - LaneGuide.left - LaneGuide.right) * 0.74,
+              (strip.width - LaneGuide.left - LaneGuide.right) * at.clamp(0, 1),
           strip.center.dy,
         ),
       );
@@ -893,10 +915,12 @@ void main() {
           tester.widget<RlScrubber>(find.byType(RlScrubber)).progress;
       expect(find.text('Turn 1'), findsOneWidget);
       expect(zoomed(tester), 0);
-      expect(lanes(tester).windowS, isNull);
+      expect(lanes(tester).windowS, 40);
       final List<PlaybackChannel> graphs = lanes(tester).channels;
       expect(graphs, hasLength(greaterThan(1)));
 
+      lanes(tester).onScrub(0.4);
+      await tester.pumpAndSettle();
       final double from = progress();
       await tapSecondTurn(tester);
       await tester.pump();
@@ -926,7 +950,7 @@ void main() {
       await tester.tap(find.byType(PlaybackFollowToggle));
       await tester.pumpAndSettle();
       expect(zoomed(tester), 0);
-      expect(lanes(tester).windowS, isNull);
+      expect(lanes(tester).windowS, 40);
       expect(progress(), before);
       expect(tester.takeException(), isNull);
     });
@@ -935,6 +959,8 @@ void main() {
       WidgetTester tester,
     ) async {
       await seedTurns(tester, tab: PlaybackTab.graphs);
+      lanes(tester).onScrub(0.4);
+      await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.play_arrow_rounded));
       await tester.pump();
       await tapSecondTurn(tester);
@@ -949,7 +975,7 @@ void main() {
       expect(progress(), closeTo(there + 1 / 40, 0.005));
 
       // Paused mid-glide, it arrives and stops.
-      await tapSecondTurn(tester);
+      await tester.tap(find.byType(LaneTurnStrip));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(find.byIcon(Icons.pause_rounded));
@@ -1085,7 +1111,7 @@ void main() {
       WidgetTester tester,
     ) async {
       await open(tester);
-      await tester.drag(find.byType(RlScrubber), const Offset(600, 0));
+      await tester.drag(find.byType(RlScrubber), const Offset(900, 0));
       await tester.pumpAndSettle();
       expect(find.text('Lap 1'), findsOneWidget);
       expect(progress(tester), 1);
@@ -1451,7 +1477,7 @@ void main() {
       expect(shown.controller!.position.maxScrollExtent, greaterThan(0));
     });
 
-    testWidgets('a tap on a graph moves the car there', (
+    testWidgets('a sideways drag pans the graphs, wherever it starts', (
       WidgetTester tester,
     ) async {
       await seedWithObd(tester);
@@ -1459,32 +1485,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       await showGraphs(tester);
-      await tester.tap(find.byIcon(Icons.pause_rounded));
-      await tester.pumpAndSettle();
-
-      final Rect lanes = tester.getRect(find.byType(PlaybackLanes));
-      final double plot = lanes.width - LaneGuide.left - LaneGuide.right;
-      await tester.tapAt(
-        Offset(lanes.left + LaneGuide.left + plot * 0.25, lanes.top + 60),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        tester.widget<RlScrubber>(find.byType(RlScrubber)).progress,
-        closeTo(0.25, 0.01),
-      );
-    });
-
-    testWidgets('a quick sideways drag on a lane scrubs, not lifts', (
-      WidgetTester tester,
-    ) async {
-      await seedWithObd(tester);
-      await tester.pumpWidget(host());
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      await showGraphs(tester);
+      double progress() =>
+          tester.widget<RlScrubber>(find.byType(RlScrubber)).progress;
 
       await tester.tap(find.byIcon(Icons.pause_rounded));
-      await tester.ensureVisible(find.byType(PlaybackLanes));
+      await tester.pumpAndSettle();
+      tester.widget<RlScrubber>(find.byType(RlScrubber)).onScrub(0.5);
       await tester.pumpAndSettle();
       final ProviderContainer container = ProviderScope.containerOf(
         tester.element(find.byType(LapPlaybackScreen)),
@@ -1494,16 +1500,29 @@ void main() {
       );
       final Rect lanes = tester.getRect(find.byType(PlaybackLanes));
       final double plot = lanes.width - LaneGuide.left - LaneGuide.right;
-      await tester.dragFrom(
-        Offset(lanes.left + LaneGuide.left + plot * 0.2, lanes.top + 60),
-        Offset(plot * 0.5, 0),
+      final Offset middle = Offset(
+        lanes.left + LaneGuide.left + plot / 2,
+        lanes.top + 60,
       );
-      await tester.pumpAndSettle();
+      Future<void> swipe(Offset from, double by) async {
+        // The first of a drag goes on telling it from a tap.
+        await tester.dragFrom(
+          from,
+          Offset(plot * by + kDragSlopDefault * by.sign, 0),
+        );
+        await tester.pumpAndSettle();
+      }
 
-      expect(
-        tester.widget<RlScrubber>(find.byType(RlScrubber)).progress,
-        closeTo(0.7, 0.02),
-      );
+      // A tap is not a way to move it.
+      await tester.tapAt(middle + Offset(plot / 4, 0));
+      await tester.pumpAndSettle();
+      expect(progress(), 0.5);
+
+      // From the playhead itself, and from a lane's name.
+      await swipe(middle, -0.2);
+      expect(progress(), closeTo(0.7, 0.01));
+      await swipe(tester.getCenter(find.text('Speed')), 0.3);
+      expect(progress(), closeTo(0.4, 0.01));
       expect(container.read(playbackChannelsControllerProvider), before);
     });
 
@@ -1532,8 +1551,10 @@ void main() {
       expect(find.text('Speed'), findsWidgets);
     });
 
-    Finder inSheet(String text) =>
-        find.descendant(of: find.byType(RlSheet), matching: find.text(text));
+    Finder inSheet(String text) => find.descendant(
+      of: find.byType(PlaybackDisplaySheet),
+      matching: find.text(text),
+    );
 
     List<String> plotted(WidgetTester tester) => <String>[
       for (final PlaybackChannel c
@@ -1549,15 +1570,19 @@ void main() {
       await tester.pumpAndSettle();
       await showGraphs(tester);
 
-      // Nothing from the engine, so there is no driving or engine to show.
-      expect(find.text('Driving'), findsNothing);
-      expect(find.text('Engine'), findsNothing);
-      expect(find.text('Turns'), findsOneWidget);
       expect(plotted(tester), <String>[
         PlaybackChannel.speedId,
         PlaybackChannel.lateralGId,
         PlaybackChannel.longitudinalGId,
       ]);
+
+      await tester.tap(find.bySemanticsLabel('Display'));
+      await tester.pumpAndSettle();
+      // Nothing from the engine, so none of its presets either.
+      expect(inSheet('Shifting'), findsNothing);
+      expect(inSheet('Temperatures'), findsNothing);
+      expect(inSheet('Handling'), findsOneWidget);
+      expect(inSheet('Elevation'), findsOneWidget);
     });
 
     testWidgets('a fourth graph waits until one is put back', (
@@ -1567,35 +1592,31 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
       await showGraphs(tester);
-      final List<String> turns = plotted(tester);
+      final List<String> handling = plotted(tester);
 
-      await tester.tap(find.text('Custom'));
-      await tester.pumpAndSettle();
+      await openCustom(tester);
+      for (final String name in <String>['Speed', 'Lat G', 'Long G']) {
+        await tester.tap(inSheet(name));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('3 of 3'), findsOneWidget);
       await tester.tap(inSheet('Altitude'), warnIfMissed: false);
       await tester.pumpAndSettle();
-      expect(plotted(tester), turns);
-      expect(find.textContaining('of 3'), findsNothing);
+      expect(find.text('3 of 3'), findsOneWidget);
 
       await tester.tap(inSheet('Lat G'));
       await tester.pumpAndSettle();
       await tester.tap(inSheet('Altitude'));
       await tester.pumpAndSettle();
+      // Not until Done.
+      expect(plotted(tester), handling);
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
-      const List<String> own = <String>[
+      expect(plotted(tester), <String>[
         PlaybackChannel.speedId,
         PlaybackChannel.longitudinalGId,
         PlaybackChannel.altitudeId,
-      ];
-      expect(plotted(tester), own);
-
-      // A preset does not cost the driver their own pick.
-      await tester.tap(find.text('Turns'));
-      await tester.pumpAndSettle();
-      expect(plotted(tester), turns);
-      await tester.tap(find.text('Custom'));
-      await tester.pumpAndSettle();
-      expect(plotted(tester), own);
+      ]);
     });
 
     testWidgets('every graph can be taken down', (WidgetTester tester) async {
@@ -1603,17 +1624,11 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
       await showGraphs(tester);
-      await tester.tap(find.text('Custom'));
-      await tester.pumpAndSettle();
-      for (final String name in <String>['Speed', 'Lat G', 'Long G']) {
-        await tester.tap(inSheet(name));
-        await tester.pumpAndSettle();
-      }
-      await tester.tap(find.text('Done'));
-      await tester.pumpAndSettle();
+      // The one that is up already: tapping it takes it down.
+      await pickGraphs(tester, 'Handling');
 
       expect(find.byType(PlaybackLanes), findsNothing);
-      expect(find.textContaining('No graphs picked'), findsOneWidget);
+      expect(find.textContaining('No graphs up'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -1648,13 +1663,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       await showGraphs(tester);
-      expect(find.text('Driving'), findsOneWidget);
 
-      await tester.tap(find.text('Custom'));
-      await tester.pumpAndSettle();
+      await openCustom(tester);
       expect(inSheet('RPM'), findsOneWidget);
       // And the built-ins, which every lap has.
       expect(inSheet('Lat G'), findsOneWidget);
+      await tester.tap(inSheet('RPM'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       // The lap has played to its end, where the last reading was 5400.
@@ -1670,8 +1685,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       await showGraphs(tester);
 
-      await tester.tap(find.text('Turns'));
-      await tester.pumpAndSettle();
+      final List<String> before = plotted(tester);
       // Nothing draws a grip: a held lane is its own handle.
       expect(
         find.byWidgetPredicate(
@@ -1682,9 +1696,6 @@ void main() {
 
       final ProviderContainer container = ProviderScope.containerOf(
         tester.element(find.byType(LapPlaybackScreen)),
-      );
-      final List<String> before = container.read(
-        playbackChannelsControllerProvider,
       );
       expect(before.first, PlaybackChannel.speedId);
 

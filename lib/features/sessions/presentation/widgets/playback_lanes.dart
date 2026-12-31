@@ -37,27 +37,11 @@ String playbackReading(
     .displayValue(value, units)
     .toStringAsFixed(playbackDecimals(channel));
 
-/// The stretch of a [totalS] long recording a graph shows, in seconds: [spanS]
-/// centred on [nowS], held inside both ends. A null [spanS] shows all of it.
-///
-/// Where the car [runsFrom] another lap, or [runsOn] into one, the window may
-/// pass that end by [overrun] of what it takes to keep the car in the middle.
-(double, double) laneWindow(
-  double totalS,
-  double nowS,
-  double? spanS, {
-  bool runsFrom = false,
-  bool runsOn = false,
-  double overrun = 1,
-}) {
-  if (spanS == null || spanS >= totalS) return (0, totalS);
-  final double past = spanS / 2 * overrun;
-  final double start = (nowS - spanS / 2).clamp(
-    runsFrom ? -past : 0,
-    totalS - spanS + (runsOn ? past : 0),
-  );
-  return (start, start + spanS);
-}
+/// The stretch of a recording a graph shows, in seconds: [spanS] with [nowS]
+/// in the middle, from one end to the other. Past an end there is nothing to
+/// draw, which is what keeps the playhead still while the line runs under it.
+(double, double) laneWindow(double nowS, double spanS) =>
+    (nowS - spanS / 2, nowS + spanS / 2);
 
 /// A lap driven straight before or after the one in the lanes, to carry their
 /// lines over the start line.
@@ -100,7 +84,7 @@ class PlaybackLanes extends ConsumerStatefulWidget {
     required this.index,
     required this.fraction,
     required this.onScrub,
-    this.windowS,
+    required this.windowS,
     this.comparison,
     this.maxPlotHeight = 44,
     this.gapMs,
@@ -108,7 +92,6 @@ class PlaybackLanes extends ConsumerStatefulWidget {
     this.ranges = const <String, (double, double)>{},
     this.before,
     this.after,
-    this.overrun = 1,
     super.key,
   });
 
@@ -118,9 +101,6 @@ class PlaybackLanes extends ConsumerStatefulWidget {
 
   final LaneNeighbour? before;
   final LaneNeighbour? after;
-
-  /// See [laneWindow]. Less than 1 only on the way in from the whole lap.
-  final double overrun;
 
   /// The gap to the compared lap at the playhead, for [PlaybackChannel.gap].
   final double? gapMs;
@@ -149,9 +129,8 @@ class PlaybackLanes extends ConsumerStatefulWidget {
   /// recording.
   final LapComparison? comparison;
 
-  /// How many seconds fit across the lanes, around the playhead. Null fits
-  /// the whole recording.
-  final double? windowS;
+  /// How many seconds fit across the lanes, around the playhead.
+  final double windowS;
 
   /// In the driver's order, each with an entry in [values] but the gap, which
   /// is only among them with a [comparison].
@@ -169,9 +148,9 @@ class PlaybackLanes extends ConsumerStatefulWidget {
 }
 
 class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
-  /// Where a pan began: the touch's x and the playhead under it.
-  double _panFromDx = 0;
-  double _panFromProgress = 0;
+  /// The playhead as a pan has moved it, held at both ends so that turning
+  /// back answers at once.
+  double _panned = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -188,12 +167,8 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
     final double totalS = elapsedS.last <= 0 ? 1 : elapsedS.last;
     final LaneGuide? guide = widget.guide;
     final (double startS, double endS) = laneWindow(
-      totalS,
       progress * totalS,
       widget.windowS,
-      runsFrom: widget.before != null,
-      runsOn: widget.after != null,
-      overrun: widget.overrun,
     );
     final List<_Beside> beside = <_Beside>[
       if (startS < 0)
@@ -210,11 +185,6 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
         final double left = guide == null ? 0 : LaneGuide.left;
         final double width =
             constraints.maxWidth - left - (guide == null ? 0 : LaneGuide.right);
-        void scrubTo(double dx) => onScrub(
-          (startS + ((dx - left) / width).clamp(0, 1) * shownS) / totalS,
-        );
-        // The whole recording is on screen, so nothing pans.
-        final bool still = shownS >= totalS;
         final LapComparison? comparison = widget.comparison;
         final double? gapMs = comparison == null ? null : widget.gapMs;
         final int laneCount = channels.length;
@@ -237,19 +207,11 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
         final double plotHeight = (_LaneBody.minPlotHeight + spare / laneCount)
             .clamp(_LaneBody.minPlotHeight, widget.maxPlotHeight);
         final bool overflows = spare < 0;
-        void dragStart(double dx) {
-          _panFromDx = dx;
-          _panFromProgress = progress;
-          if (still) scrubTo(dx);
+        // The playhead holds still, so a drag pulls the line along under it.
+        void pan(double dx) {
+          _panned = (_panned - dx / width * shownS / totalS).clamp(0, 1);
+          onScrub(_panned);
         }
-
-        // Zoomed in, the window recentres as the playhead moves, so a drag
-        // pulls the trace along instead of chasing it.
-        void dragUpdate(double dx) => still
-            ? scrubTo(dx)
-            : onScrub(
-                _panFromProgress - (dx - _panFromDx) / width * shownS / totalS,
-              );
 
         final (int, double)? otherAt = comparison == null
             ? null
@@ -269,103 +231,100 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
                 endS: endS,
                 plotHeight: plotHeight,
                 guide: guide,
-                playheadS: progress * totalS,
-                onTap: scrubTo,
-                onDragStart: dragStart,
-                onDragUpdate: dragUpdate,
               );
-        return Stack(
-          children: <Widget>[
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                if (guide != null && guide.turns.isNotEmpty)
-                  LaneTurnStrip(guide: guide, startS: startS, endS: endS),
-                Flexible(
-                  child: ReorderableListView(
-                    shrinkWrap: true,
-                    physics: overflows
-                        ? null
-                        : const NeverScrollableScrollPhysics(),
-                    buildDefaultDragHandles: false,
-                    padding: EdgeInsets.zero,
-                    onReorderStart: (_) => AppHaptics.action(),
-                    proxyDecorator:
-                        (
-                          Widget child,
-                          int index,
-                          Animation<double> animation,
-                        ) => _LiftedLane(animation: animation, child: child),
-                    onReorderItem: (int from, int to) {
-                      final List<String> order = <String>[
-                        for (final PlaybackChannel c in channels) c.id,
-                      ];
-                      order.insert(to, order.removeAt(from));
-                      ref
-                          .read(playbackChannelsControllerProvider.notifier)
-                          .reorder(order);
-                    },
-                    children: <Widget>[
-                      for (int i = 0; i < channels.length; i++)
-                        if (channels[i].id == PlaybackChannel.gapId)
-                          gapLane(i)
-                        else
-                          _Lane(
-                            key: ValueKey<String>(channels[i].id),
-                            position: i,
-                            channel: channels[i],
-                            values: values[channels[i].id]!,
-                            elapsedS: elapsedS,
-                            gapS: gapS,
-                            units: units,
-                            plotHeight: plotHeight,
-                            guide: guide,
-                            playheadS: progress * totalS,
-                            now: laneValueAt(
-                              values[channels[i].id]!,
-                              index,
-                              fraction,
+        // Over all of it, words and turn numbers too, so that no swipe is
+        // missed for having started between two lines. Only sideways: holding
+        // a lane still lifts it.
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragStart: (_) => _panned = progress,
+          onHorizontalDragUpdate: (DragUpdateDetails d) => pan(d.delta.dx),
+          child: Stack(
+            children: <Widget>[
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (guide != null && guide.turns.isNotEmpty)
+                    LaneTurnStrip(guide: guide, startS: startS, endS: endS),
+                  Flexible(
+                    child: ReorderableListView(
+                      shrinkWrap: true,
+                      physics: overflows
+                          ? null
+                          : const NeverScrollableScrollPhysics(),
+                      buildDefaultDragHandles: false,
+                      padding: EdgeInsets.zero,
+                      onReorderStart: (_) => AppHaptics.action(),
+                      proxyDecorator:
+                          (
+                            Widget child,
+                            int index,
+                            Animation<double> animation,
+                          ) => _LiftedLane(animation: animation, child: child),
+                      onReorderItem: (int from, int to) {
+                        final List<String> order = <String>[
+                          for (final PlaybackChannel c in channels) c.id,
+                        ];
+                        order.insert(to, order.removeAt(from));
+                        ref
+                            .read(playbackChannelsControllerProvider.notifier)
+                            .reorder(order);
+                      },
+                      children: <Widget>[
+                        for (int i = 0; i < channels.length; i++)
+                          if (channels[i].id == PlaybackChannel.gapId)
+                            gapLane(i)
+                          else
+                            _Lane(
+                              key: ValueKey<String>(channels[i].id),
+                              position: i,
+                              channel: channels[i],
+                              values: values[channels[i].id]!,
+                              elapsedS: elapsedS,
+                              gapS: gapS,
+                              units: units,
+                              plotHeight: plotHeight,
+                              guide: guide,
+                              now: laneValueAt(
+                                values[channels[i].id]!,
+                                index,
+                                fraction,
+                              ),
+                              startS: startS,
+                              endS: endS,
+                              comparison: comparison,
+                              beside: beside,
+                              range: widget.ranges[channels[i].id],
+                              otherNow: switch ((
+                                otherAt,
+                                comparison?.ghost.values[channels[i].id],
+                              )) {
+                                (
+                                  (final int at, final double t),
+                                  final List<double?> v,
+                                ) =>
+                                  laneValueAt(v, at, t),
+                                _ => null,
+                              },
                             ),
-                            startS: startS,
-                            endS: endS,
-                            onTap: scrubTo,
-                            comparison: comparison,
-                            beside: beside,
-                            range: widget.ranges[channels[i].id],
-                            otherNow: switch ((
-                              otherAt,
-                              comparison?.ghost.values[channels[i].id],
-                            )) {
-                              (
-                                (final int at, final double t),
-                                final List<double?> v,
-                              ) =>
-                                laneValueAt(v, at, t),
-                              _ => null,
-                            },
-                            onDragStart: dragStart,
-                            onDragUpdate: dragUpdate,
-                          ),
-                    ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              // With a guide each lane draws its own, clear of the words.
+              if (guide == null)
+                Positioned(
+                  top: 0,
+                  bottom: 0,
+                  left: (width - 1) / 2,
+                  child: IgnorePointer(
+                    child: Container(width: 1, color: palette.accent),
                   ),
                 ),
-              ],
-            ),
-            // With a guide each lane draws its own, clear of the words.
-            if (guide == null)
-              Positioned(
-                top: 0,
-                bottom: 0,
-                left: ((progress * totalS - startS) / shownS * width).clamp(
-                  0,
-                  width - 1,
-                ),
-                child: IgnorePointer(
-                  child: Container(width: 1, color: palette.accent),
-                ),
-              ),
-          ],
+            ],
+          ),
         );
       },
     );
@@ -397,11 +356,7 @@ class _Lane extends StatelessWidget {
     required this.now,
     required this.startS,
     required this.endS,
-    required this.onTap,
-    required this.onDragStart,
-    required this.onDragUpdate,
     required this.guide,
-    required this.playheadS,
     required this.beside,
     required this.range,
     this.comparison,
@@ -413,7 +368,6 @@ class _Lane extends StatelessWidget {
   final (double, double)? range;
 
   final LaneGuide? guide;
-  final double playheadS;
 
   final LapComparison? comparison;
 
@@ -432,13 +386,6 @@ class _Lane extends StatelessWidget {
   /// The stretch of the recording on screen.
   final double startS;
   final double endS;
-
-  /// Called with the touch's x in the lane. Only the plot scrubs, and only on
-  /// a tap's release or a horizontal drag, so holding a lane to lift it never
-  /// moves the playhead.
-  final ValueChanged<double> onTap;
-  final ValueChanged<double> onDragStart;
-  final ValueChanged<double> onDragUpdate;
 
   @override
   Widget build(BuildContext context) {
@@ -462,8 +409,8 @@ class _Lane extends StatelessWidget {
     double? shareOf(double? value) => value == null || scale == null
         ? null
         : (value - scale.$1) / (scale.$2 - scale.$1);
-    // A hold anywhere lifts the lane. The delay is what lets a quick
-    // horizontal drag on the plot claim the gesture first and scrub.
+    // A hold anywhere lifts the lane. The delay is what lets a quick sideways
+    // drag claim the gesture first and pan.
     return ReorderableDelayedDragStartListener(
       index: position,
       child: Semantics(
@@ -490,9 +437,6 @@ class _Lane extends StatelessWidget {
             ],
           ),
           plotHeight: plotHeight,
-          onTap: onTap,
-          onDragStart: onDragStart,
-          onDragUpdate: onDragUpdate,
           backdrop: guide == null || scale == null
               ? null
               : LaneBackdropPainter.of(
@@ -506,7 +450,6 @@ class _Lane extends StatelessWidget {
           playhead: guide == null
               ? null
               : LanePlayheadPainter(
-                  share: (playheadS - startS) / (endS - startS),
                   ink: palette.ink,
                   ring: palette.canvas,
                   dots: <LaneDot>[
@@ -560,10 +503,6 @@ class _GapLane extends StatelessWidget {
     required this.endS,
     required this.plotHeight,
     required this.guide,
-    required this.playheadS,
-    required this.onTap,
-    required this.onDragStart,
-    required this.onDragUpdate,
     super.key,
   });
 
@@ -576,10 +515,6 @@ class _GapLane extends StatelessWidget {
   final double endS;
   final double plotHeight;
   final LaneGuide? guide;
-  final double playheadS;
-  final ValueChanged<double> onTap;
-  final ValueChanged<double> onDragStart;
-  final ValueChanged<double> onDragUpdate;
 
   @override
   Widget build(BuildContext context) {
@@ -630,14 +565,10 @@ class _GapLane extends StatelessWidget {
           playhead: guide == null
               ? null
               : LanePlayheadPainter(
-                  share: (playheadS - startS) / (endS - startS),
                   ink: palette.ink,
                   ring: palette.canvas,
                   dots: const <LaneDot>[],
                 ),
-          onTap: onTap,
-          onDragStart: onDragStart,
-          onDragUpdate: onDragUpdate,
           painter: _GapPainter(
             comparison: comparison,
             beside: beside,
@@ -656,15 +587,12 @@ class _GapLane extends StatelessWidget {
   }
 }
 
-/// A lane's label row over its plot, and the scrubbing on it.
+/// A lane's label row over its plot.
 class _LaneBody extends StatelessWidget {
   const _LaneBody({
     required this.label,
     required this.plotHeight,
     required this.painter,
-    required this.onTap,
-    required this.onDragStart,
-    required this.onDragUpdate,
     this.color,
     this.reading,
     this.backdrop,
@@ -705,9 +633,6 @@ class _LaneBody extends StatelessWidget {
   final InlineSpan? reading;
   final double plotHeight;
   final CustomPainter painter;
-  final ValueChanged<double> onTap;
-  final ValueChanged<double> onDragStart;
-  final ValueChanged<double> onDragUpdate;
 
   @override
   Widget build(BuildContext context) {
@@ -780,15 +705,7 @@ class _LaneBody extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.xxs),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (TapUpDetails d) => onTap(d.localPosition.dx),
-            onHorizontalDragStart: (DragStartDetails d) =>
-                onDragStart(d.localPosition.dx),
-            onHorizontalDragUpdate: (DragUpdateDetails d) =>
-                onDragUpdate(d.localPosition.dx),
-            child: SizedBox(height: plotHeight, child: plot),
-          ),
+          SizedBox(height: plotHeight, child: plot),
         ],
       ),
     );

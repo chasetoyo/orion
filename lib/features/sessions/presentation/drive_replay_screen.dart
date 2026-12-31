@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -86,6 +85,8 @@ class DriveReplayScreen extends ConsumerWidget {
                     context: context,
                     available: shown.available,
                     hasPace: false,
+                    graphsFirst:
+                        ref.read(playbackTabProvider) != PlaybackTab.line,
                   ),
           ),
         ],
@@ -271,35 +272,11 @@ class _ReplayState extends ConsumerState<_Replay>
     final PlaybackTab tab = ref.watch(playbackTabProvider);
     final bool following = ref.watch(playbackViewProvider).following && !_letGo;
 
-    final List<PlaybackPreset> presets = <PlaybackPreset>[
-      for (final PlaybackPreset preset in PlaybackPreset.all)
-        if (preset.resolve(available).isNotEmpty) preset,
-    ];
-    final List<String> chosen = ref.watch(playbackChannelsControllerProvider);
-    final List<PlaybackChannel> selected =
-        !ref.watch(playbackGraphsChosenProvider) && presets.isNotEmpty
-        ? presets.first.resolve(available)
-        : shownChannels(chosen, available);
+    ref.watch(playbackChannelsControllerProvider);
+    final List<PlaybackChannel> selected = ref
+        .read(playbackChannelsControllerProvider.notifier)
+        .shown(available);
     replay.show(selected);
-    final PlaybackChannelsController graphs = ref.read(
-      playbackChannelsControllerProvider.notifier,
-    );
-    final Widget presetBar = PlaybackPresetBar(
-      presets: presets,
-      selected: presets
-          .where(
-            (PlaybackPreset p) =>
-                setEquals(p.resolve(available).toSet(), selected.toSet()),
-          )
-          .firstOrNull,
-      onPreset: (PlaybackPreset preset) => graphs.showPreset(preset, available),
-      onCustom: () => pickPlaybackGraphs(
-        context: context,
-        controller: graphs,
-        shown: selected,
-        offered: available,
-      ),
-    );
 
     final String? mapChannelId = ref.watch(playbackMapChannelProvider);
     final PlaybackChannel? mapChannel = available
@@ -376,7 +353,6 @@ class _ReplayState extends ConsumerState<_Replay>
                           : strings.freeDriveReplayTime,
                     ),
                     units: units,
-                    presets: presetBar,
                     graphs: selected,
                     inks: inks,
                   ),
@@ -398,7 +374,6 @@ class _ReplayState extends ConsumerState<_Replay>
                     costMs: null,
                     following: _zoom.isForwardOrCompleted,
                     onFollowing: _zoomIn,
-                    presets: presetBar,
                     laneCount: selected.length,
                     lanes: _lanes(selected, ranges, liveS),
                   ),
@@ -456,7 +431,7 @@ class _ReplayState extends ConsumerState<_Replay>
       index: index,
       fraction: fraction,
       maxPlotHeight: 180,
-      windowS: zoom == 0 ? null : windowS,
+      windowS: windowS,
       guide: const LaneGuide(turns: <LaneTurn>[]),
       ranges: ranges,
       onScrub: _scrubGraphs,

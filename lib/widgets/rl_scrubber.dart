@@ -15,7 +15,11 @@ import '../core/theme/app_theme.dart';
 /// playback controller), so programmatic auto-play and a manual scrub both
 /// flow through the same value rather than fighting over two sources of
 /// truth.
-class RlScrubber extends StatelessWidget {
+///
+/// A swipe moves the thumb by as far as the finger goes, either way and from
+/// anywhere along the bar. Jumping to the finger first made a swipe back from
+/// ahead of the thumb go forwards. A tap is what jumps.
+class RlScrubber extends StatefulWidget {
   const RlScrubber({
     required this.progress,
     required this.onScrubStart,
@@ -47,57 +51,69 @@ class RlScrubber extends StatelessWidget {
   /// 4px line.
   static const double _touchHeight = 36;
 
-  double _fractionForDx(double dx, double width) {
-    if (width <= 0) return 0;
-    return dx.clamp(0, width) / width;
-  }
+  @override
+  State<RlScrubber> createState() => _RlScrubberState();
+}
+
+class _RlScrubberState extends State<RlScrubber> {
+  /// Where a swipe has taken the thumb, held at both ends so that turning back
+  /// answers at once.
+  double _swiped = 0;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final double clamped = progress.clamp(0, 1);
+    final double clamped = widget.progress.clamp(0, 1);
 
     return Semantics(
-      label: semanticLabel,
+      label: widget.semanticLabel,
       slider: true,
       value: '${(clamped * 100).round()}%',
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
           final double width = constraints.maxWidth;
 
-          void handleStart(DragStartDetails details) {
-            AppHaptics.selection();
-            onScrubStart();
-            onScrub(_fractionForDx(details.localPosition.dx, width));
-          }
-
-          void handleUpdate(DragUpdateDetails details) {
-            onScrub(_fractionForDx(details.localPosition.dx, width));
-          }
-
-          void handleEnd(DragEndDetails details) {
-            AppHaptics.selection();
-            onScrubEnd();
-          }
+          final double travel = width - RlScrubber._thumbDiameter;
 
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onHorizontalDragStart: handleStart,
-            onHorizontalDragUpdate: handleUpdate,
-            onHorizontalDragEnd: handleEnd,
+            onTapUp: (TapUpDetails d) {
+              if (travel <= 0) return;
+              AppHaptics.selection();
+              widget.onScrubStart();
+              widget.onScrub(
+                ((d.localPosition.dx - RlScrubber._thumbDiameter / 2) / travel)
+                    .clamp(0, 1),
+              );
+              widget.onScrubEnd();
+            },
+            onHorizontalDragStart: (_) {
+              AppHaptics.selection();
+              _swiped = clamped;
+              widget.onScrubStart();
+            },
+            onHorizontalDragUpdate: (DragUpdateDetails d) {
+              if (travel <= 0) return;
+              _swiped = (_swiped + d.delta.dx / travel).clamp(0, 1);
+              widget.onScrub(_swiped);
+            },
+            onHorizontalDragEnd: (_) {
+              AppHaptics.selection();
+              widget.onScrubEnd();
+            },
             child: SizedBox(
-              height: _touchHeight,
+              height: RlScrubber._touchHeight,
               width: double.infinity,
               child: Stack(
                 alignment: Alignment.centerLeft,
                 clipBehavior: Clip.none,
                 children: <Widget>[
                   Container(
-                    height: _trackHeight,
+                    height: RlScrubber._trackHeight,
                     decoration: BoxDecoration(
                       color: palette.hairline,
                       borderRadius: const BorderRadius.all(
-                        Radius.circular(_trackHeight / 2),
+                        Radius.circular(RlScrubber._trackHeight / 2),
                       ),
                     ),
                   ),
@@ -105,20 +121,20 @@ class RlScrubber extends StatelessWidget {
                     widthFactor: clamped,
                     alignment: Alignment.centerLeft,
                     child: Container(
-                      height: _trackHeight,
+                      height: RlScrubber._trackHeight,
                       decoration: BoxDecoration(
                         color: palette.accent,
                         borderRadius: const BorderRadius.all(
-                          Radius.circular(_trackHeight / 2),
+                          Radius.circular(RlScrubber._trackHeight / 2),
                         ),
                       ),
                     ),
                   ),
                   Positioned(
-                    left: (width - _thumbDiameter) * clamped,
+                    left: travel * clamped,
                     child: Container(
-                      width: _thumbDiameter,
-                      height: _thumbDiameter,
+                      width: RlScrubber._thumbDiameter,
+                      height: RlScrubber._thumbDiameter,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: palette.accent,
