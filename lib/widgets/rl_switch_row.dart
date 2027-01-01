@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'rl_list_row.dart';
+import 'rl_switch.dart';
 
 /// A labelled switch.
 ///
 /// Material's [SwitchListTile] is a [ListTile], which this codebase does not
 /// use in feature code. The whole row is the target rather than the thumb
-/// alone: a 40-pixel switch at the far edge of a settings page is a poor thing
+/// alone: a 50-pixel switch at the far edge of a settings page is a poor thing
 /// to ask a thumb to find.
 class RlSwitchRow extends StatelessWidget {
   const RlSwitchRow({
@@ -39,7 +40,7 @@ class RlSwitchRow extends StatelessWidget {
           // Excluded from semantics: the row already announces itself as a
           // toggle, and a nested one would read the setting out twice.
           trailing: ExcludeSemantics(
-            child: Switch.adaptive(value: value, onChanged: onChanged),
+            child: RlSwitch(value: value, onChanged: onChanged),
           ),
         ),
       ),

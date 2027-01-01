@@ -13,6 +13,7 @@ import 'package:orion/services/analytics/usage_sharing_controller.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
 import 'package:orion/services/diagnostics/crash_reporter.dart';
+import 'package:orion/widgets/rl_switch.dart';
 
 import '../support/fake_auth_service.dart';
 import '../support/fake_reporting.dart';
@@ -116,7 +117,7 @@ void main() {
   ) async {
     await store.setBool(UsageSharingController.storageKey, value: true);
     await open(tester, home: const PrivacySettingsScreen());
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    expect(tester.widget<RlSwitch>(find.byType(RlSwitch)).value, isTrue);
 
     await tester.tap(find.text('Share usage and crash reports'));
     await tester.pumpAndSettle();
