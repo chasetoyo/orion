@@ -1083,9 +1083,6 @@ class AppStringsEn extends AppStrings {
   String get timerReadyTapToConnect => 'Tap to connect';
 
   @override
-  String get timerReadyConnectsOnStart => 'Connects when you start';
-
-  @override
   String get timerReadyBluetoothOff => 'Turn on Bluetooth';
 
   @override

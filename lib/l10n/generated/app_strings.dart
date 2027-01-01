@@ -2023,12 +2023,6 @@ abstract class AppStrings {
   /// **'Tap to connect'**
   String get timerReadyTapToConnect;
 
-  /// No description provided for @timerReadyConnectsOnStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Connects when you start'**
-  String get timerReadyConnectsOnStart;
-
   /// No description provided for @timerReadyBluetoothOff.
   ///
   /// In en, this message translates to:

@@ -185,7 +185,6 @@ class _AdapterCard extends ConsumerWidget {
       ReadySlotState.ready => strings.devicesStatusConnected,
       ReadySlotState.connecting ||
       ReadySlotState.acquiring => strings.devicesStatusConnecting,
-      ReadySlotState.resting ||
       ReadySlotState.blocked ||
       ReadySlotState.absent => strings.obdAdapterNotConnected,
     };

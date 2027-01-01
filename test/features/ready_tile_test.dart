@@ -250,27 +250,6 @@ void main() {
     expect(find.text('Turn on Bluetooth'), findsOneWidget);
   });
 
-  testWidgets('a resting GPS device says Start connects it', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      _host(
-        const ReadySlot(
-          kind: ReadySlotKind.gps,
-          state: ReadySlotState.resting,
-          type: ApiDeviceType.raceBoxMini,
-          deviceName: 'RaceBox Mini 3241059358',
-          hardwareId: 'rb-1',
-          battery: DeviceBattery(percent: 87, isCharging: false),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Connects when you start'), findsOneWidget);
-    expect(find.textContaining('87'), findsNothing);
-  });
-
   testWidgets('the vehicle tile has no GPS quality line at all', (
     WidgetTester tester,
   ) async {

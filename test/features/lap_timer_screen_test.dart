@@ -655,7 +655,7 @@ void main() {
       final FakeBluetoothService bluetooth = bluetoothOf(tester);
       final int attempts = bluetooth.connectRequests.length;
 
-      await tester.tap(find.text('Connects when you start'));
+      await tester.tap(find.text('Tap to connect'));
       await tester.pumpAndSettle();
       expect(find.byType(GpsSourceSettingsScreen), findsOneWidget);
       expect(find.text('25 Hz · In use'), findsOneWidget);
