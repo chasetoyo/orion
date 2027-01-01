@@ -59,6 +59,10 @@ abstract final class ApiEndpoints {
   static String sessionSummary(String sessionId) =>
       '$_v1/sessions/$sessionId/summary';
 
+  /// Another scoring run, for a session whose last one failed.
+  static String sessionSummaryRetry(String sessionId) =>
+      '$_v1/sessions/$sessionId/summary/retry';
+
   // Session analysis — the time-loss group. Every one of these degrades to an
   // empty collection at a configuration with no geometry rather than failing;
   // [sessionDelta] is the single exception and answers 400, because there is

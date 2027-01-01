@@ -387,6 +387,10 @@ or 200 metres with no completed lap (`session_minimum.dart`), `stop()` leaves
 the recording open and the stopwatch asks: Discard, or Save anyway. If the app
 dies before the answer, the next launch deletes it.
 
+**A circuit session that never crosses the start line is kept as a free
+drive.** `stop()` changes its type, and the upload does it for one the app died
+in the middle of. It is never dropped: the driver was told it was saved.
+
 **Lap timing is the client's to report, not the server's to infer.** Perseus
 can only rebuild a lap from `MIN`/`MAX` of the samples carrying its number,
 which loses the gap between laps and cannot tell a finished lap from an

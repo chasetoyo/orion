@@ -38,6 +38,7 @@ class SessionSavedScreen extends ConsumerStatefulWidget {
     required this.bestLap,
     required this.lapCount,
     required this.end,
+    this.noLaps = false,
     this.driven = const <GeoPoint>[],
     super.key,
   });
@@ -48,6 +49,7 @@ class SessionSavedScreen extends ConsumerStatefulWidget {
     required LapTime? bestLap,
     required int lapCount,
     required SessionEnd end,
+    bool noLaps = false,
     List<GeoPoint> driven = const <GeoPoint>[],
   }) {
     return MaterialPageRoute<void>(
@@ -59,6 +61,7 @@ class SessionSavedScreen extends ConsumerStatefulWidget {
         bestLap: bestLap,
         lapCount: lapCount,
         end: end,
+        noLaps: noLaps,
         driven: driven,
       ),
     );
@@ -73,6 +76,9 @@ class SessionSavedScreen extends ConsumerStatefulWidget {
 
   /// The recorder ended the session because the car left the track.
   final SessionEnd end;
+
+  /// Started as laps, and the car never reached the start line.
+  final bool noLaps;
 
   /// The way a session without laps went. Empty where there are laps.
   final List<GeoPoint> driven;
@@ -168,7 +174,11 @@ class _SessionSavedScreenState extends ConsumerState<SessionSavedScreen> {
                   0,
                 ),
                 children: <Widget>[
-                  _Heading(setup: widget.setup, end: widget.end),
+                  _Heading(
+                    setup: widget.setup,
+                    end: widget.end,
+                    noLaps: widget.noLaps,
+                  ),
                   if (widget.bestLap case final LapTime best) ...<Widget>[
                     const SizedBox(height: AppSpacing.xl),
                     _BestLap(best: best),
@@ -243,10 +253,15 @@ class _SessionSavedScreenState extends ConsumerState<SessionSavedScreen> {
 }
 
 class _Heading extends ConsumerWidget {
-  const _Heading({required this.setup, required this.end});
+  const _Heading({
+    required this.setup,
+    required this.end,
+    required this.noLaps,
+  });
 
   final LapTimerSetup setup;
   final SessionEnd end;
+  final bool noLaps;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -283,6 +298,10 @@ class _Heading extends ConsumerWidget {
                 : strings.sessionSavedAutoEnded,
             style: muted,
           ),
+        ],
+        if (noLaps) ...<Widget>[
+          const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
+          Text(strings.sessionSavedNoLaps, style: muted),
         ],
       ],
     );

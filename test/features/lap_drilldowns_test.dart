@@ -389,10 +389,11 @@ void main() {
       expect(find.text('+${shown[1]}'), findsOneWidget);
     });
 
-    testWidgets('phone GPS has no turns to show', (WidgetTester tester) async {
+    testWidgets('phone GPS says what turns need', (WidgetTester tester) async {
       await openSummary(tester, everyS: 1);
       expect(find.text('Time lost'), findsOneWidget);
-      expect(find.text('Turns'), findsNothing);
+      expect(find.text('Turns'), findsOneWidget);
+      expect(find.textContaining('needs a GPS device'), findsOneWidget);
       expect(find.byType(TrackPartsMap), findsNothing);
     });
 

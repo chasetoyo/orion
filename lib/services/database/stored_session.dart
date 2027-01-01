@@ -120,8 +120,7 @@ class StoredSession {
   /// The one case where [SessionScoring.running] is a lie: a sweeper picks
   /// failures back up every few minutes, but only until the attempt cap, and
   /// past that "check back shortly" is telling a driver to wait for something
-  /// nothing is working on. There is still no action to offer them — the
-  /// recovery is entirely server-side — so this only softens the wording.
+  /// nothing is working on. The summary offers to ask for another run.
   bool get analysisStalled =>
       summaryStatus == SummaryStatus.failed &&
       (summaryAttempts ?? 0) >= SummaryStatus.maxAttempts;

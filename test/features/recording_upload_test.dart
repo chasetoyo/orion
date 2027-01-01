@@ -509,53 +509,35 @@ void main() {
       );
     });
 
-    test('a session with no completed lap is dropped, not uploaded', () async {
-      // Every number this app produces is a lap time, so a drive that never
-      // crossed the line has nothing to score and nothing a summary could
-      // show. Sending it would put a permanently empty row in the history.
-      await seedFinishedRecording(
-        samples: <RecordedSample>[
-          sample(lapNumber: 0, second: 1),
-          sample(lapNumber: 0, second: 2, elapsedS: 2),
-        ],
-      );
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[]);
-      final ProviderContainer container = containerWith(http);
+    test(
+      'a session that never reached the line goes up as a free drive',
+      () async {
+        // As a circuit session it would wait for a score it can never have.
+        await seedFinishedRecording(
+          samples: <RecordedSample>[
+            sample(lapNumber: 0, second: 1),
+            sample(lapNumber: 0, second: 2, elapsedS: 2),
+          ],
+        );
+        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+          sessionJson(),
+        ]);
+        final ProviderContainer container = containerWith(http);
 
-      final int uploaded = await container
-          .read(recordingUploadControllerProvider.notifier)
-          .uploadPending();
+        final int uploaded = await container
+            .read(recordingUploadControllerProvider.notifier)
+            .uploadPending();
 
-      // No request at all — the check is local, so this works with no signal,
-      // which is where a session ends.
-      expect(http.paths, isEmpty);
-      expect(await store.recordingById('rec-1'), isNull);
-      // Not counted: nothing reached the server, so there is no reason for the
-      // scheduler to follow this with a session sync.
-      expect(uploaded, 0);
-    });
-
-    test('a lapless recording does not block the ones behind it', () async {
-      await seedFinishedRecording(
-        samples: <RecordedSample>[sample(lapNumber: 0, second: 1)],
-      );
-      await seedFinishedRecording(id: 'rec-2');
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        sessionJson(),
-      ]);
-      final ProviderContainer container = containerWith(http);
-
-      final int uploaded = await container
-          .read(recordingUploadControllerProvider.notifier)
-          .uploadPending();
-
-      expect(uploaded, 1);
-      expect(await store.recordingById('rec-1'), isNull);
-      expect(
-        (await store.recordingById('rec-2'))!.uploadState,
-        RecordingUploadState.uploaded,
-      );
-    });
+        final Map<String, Object?> body =
+            http.writes.single.body! as Map<String, Object?>;
+        expect(body['session_type'], 'free_drive');
+        expect(
+          (await store.recordingById('rec-1'))!.sessionType,
+          SessionType.freeDrive,
+        );
+        expect(uploaded, 1);
+      },
+    );
 
     test('a free drive has no laps and still uploads', () async {
       await seedFinishedRecording(
@@ -573,24 +555,6 @@ void main() {
 
       expect(uploaded, 1);
       expect(http.paths, hasLength(1));
-    });
-
-    test('retrying a lapless recording drops it instead', () async {
-      // The retry path is reached from the pending sheet, so it has to reach
-      // the same answer as the automatic one rather than sending what the
-      // sweep refused.
-      await seedFinishedRecording(
-        samples: <RecordedSample>[sample(lapNumber: 0, second: 1)],
-      );
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[]);
-      final ProviderContainer container = containerWith(http);
-
-      await container
-          .read(recordingUploadControllerProvider.notifier)
-          .retry('rec-1');
-
-      expect(http.paths, isEmpty);
-      expect(await store.recordingById('rec-1'), isNull);
     });
 
     test('reaping clears recordings the server already has', () async {

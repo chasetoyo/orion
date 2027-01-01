@@ -19,6 +19,7 @@ import 'lap_analysis.dart';
 import 'saved_session_data.dart';
 import 'session_filters.dart';
 import 'session_listing.dart';
+import 'session_sync_controller.dart';
 
 /// A session id plus a lap number — the family key for everything scoped to
 /// one lap's playback.
@@ -320,6 +321,22 @@ class SessionSummaryFetchController
         // request every five seconds.
         return SessionSummaryFetch(failure: failure);
     }
+  }
+
+  /// Asks for another scoring run after the server gave up, and reports why it
+  /// couldn't.
+  ///
+  /// The sync is what tells this phone the session is being scored again, and
+  /// with it that the summary is worth asking for.
+  Future<AppFailure?> retryScoring() async {
+    final Result<void> asked = await ref
+        .read(sessionsApiProvider)
+        .retrySummary(arg);
+    if (asked case Err<void>(:final AppFailure failure)) return failure;
+    await ref.read(sessionSyncControllerProvider.notifier).syncFresh();
+    _attempts = 0;
+    ref.invalidateSelf();
+    return null;
   }
 
   /// Whether the server was still recording into this session last we heard.

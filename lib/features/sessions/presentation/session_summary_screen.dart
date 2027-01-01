@@ -517,26 +517,60 @@ class _RouteMap extends StatelessWidget {
   }
 }
 
-/// Why a circuit session has no score yet.
-class _Unscored extends StatelessWidget {
+/// Why a circuit session has no score yet, and a way to ask again once the
+/// server has stopped trying.
+class _Unscored extends ConsumerStatefulWidget {
   const _Unscored({required this.session});
 
   final StoredSession session;
 
   @override
+  ConsumerState<_Unscored> createState() => _UnscoredState();
+}
+
+class _UnscoredState extends ConsumerState<_Unscored> {
+  bool _asking = false;
+  AppFailure? _failure;
+
+  Future<void> _retry() async {
+    setState(() {
+      _asking = true;
+      _failure = null;
+    });
+    final AppFailure? failure = await ref
+        .read(sessionSummaryFetchProvider(widget.session.id).notifier)
+        .retryScoring();
+    if (!mounted) return;
+    setState(() {
+      _asking = false;
+      _failure = failure;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    // Stalled is told apart because "check back shortly" is wrong once the
-    // server has stopped retrying: nothing is working on it any more.
-    final bool stalled = session.analysisStalled;
-    return RlEmptyState(
-      glyph: RlGlyphs.stopwatch,
-      title: stalled
-          ? strings.sessionSummaryScoringStalledTitle
-          : strings.sessionSummaryScoringTitle,
-      message: stalled
-          ? strings.sessionSummaryScoringStalledBody
-          : strings.sessionSummaryScoringBody,
+    if (!widget.session.analysisStalled) {
+      return RlEmptyState(
+        glyph: RlGlyphs.stopwatch,
+        title: strings.sessionSummaryScoringTitle,
+        message: strings.sessionSummaryScoringBody,
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        RlEmptyState(
+          glyph: RlGlyphs.stopwatch,
+          title: strings.sessionSummaryScoringStalledTitle,
+          message: strings.sessionSummaryScoringStalledBody,
+          actionLabel: strings.actionTryAgain,
+          isActionBusy: _asking,
+          onAction: _retry,
+        ),
+        if (_failure case final AppFailure failure)
+          RlNotice(message: failure.describe(strings)),
+      ],
     );
   }
 }

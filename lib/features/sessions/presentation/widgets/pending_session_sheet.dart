@@ -46,10 +46,13 @@ class _PendingSessionSheet extends ConsumerWidget {
         recording.uploadState == RecordingUploadState.pending;
 
     return RlSheet(
-      title: strings.sessionsPendingSheetTitle,
+      title: hasFailed
+          ? strings.sessionsPendingFailed
+          : strings.sessionsPendingSheetTitle,
       message: switch (recording.uploadState) {
         RecordingUploadState.uploaded =>
           strings.sessionsPendingSheetProcessingBody,
+        RecordingUploadState.failed => strings.sessionsPendingSheetFailedBody,
         _ => strings.sessionsPendingSheetBody,
       },
       children: <Widget>[

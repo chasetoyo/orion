@@ -398,7 +398,11 @@ class _Status extends StatelessWidget {
             recording.uploadState == RecordingUploadState.uploaded;
         return RlChip.status(
           label: _pendingLabel(recording, strings),
-          tone: moving ? palette.accent : palette.inkMuted,
+          tone: recording.uploadState == RecordingUploadState.failed
+              ? palette.destructive
+              : moving
+              ? palette.accent
+              : palette.inkMuted,
         );
 
       case SyncedSessionListing(:final StoredSession session):
@@ -426,13 +430,14 @@ class _Status extends StatelessWidget {
     }
   }
 
-  /// Deliberately vague about failure. An upload that hasn't landed is the
-  /// app's problem to solve, not something to interrupt someone with — the
-  /// detail, and the way out, live in the sheet behind a tap.
+  /// Vague about an upload that hasn't landed yet: that is the app's problem to
+  /// solve. One the server refused is the driver's, and nothing happens to it
+  /// until they open it.
   static String _pendingLabel(RecordedSession recording, AppStrings strings) {
     return switch (recording.uploadState) {
       RecordingUploadState.uploading => strings.sessionsPendingUploading,
       RecordingUploadState.uploaded => strings.sessionsPendingProcessing,
+      RecordingUploadState.failed => strings.sessionsPendingFailed,
       _ => strings.sessionsPendingWaiting,
     };
   }

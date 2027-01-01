@@ -16,8 +16,8 @@ import 'summary_routes.dart';
 
 /// The three turns that usually cost the most, picked out on the track.
 ///
-/// Nothing at all without a driving line, or on phone GPS. Time lost has the
-/// sectors, which are long enough for a phone to time.
+/// Nothing at all without a driving line. On phone GPS it says what it needs
+/// instead, or the same track would have the card one day and not the next.
 class TurnsCard extends ConsumerWidget {
   const TurnsCard({required this.sessionId, this.cleanLaps, super.key});
 
@@ -48,7 +48,17 @@ class TurnsCard extends ConsumerWidget {
     }
 
     // A fix a second is too rough to say what one turn cost.
-    if (turns.isCoarse) return const SizedBox.shrink();
+    if (turns.isCoarse) {
+      return SummaryCard.next(
+        title: strings.turnsTitle,
+        child: Text(
+          strings.turnsNeedGpsDevice,
+          style: context.typography.bodyMedium?.copyWith(
+            color: context.palette.inkMuted,
+          ),
+        ),
+      );
+    }
 
     // A turn that costs nothing as shown is not a costly one.
     final List<TurnLoss> costly = <TurnLoss>[

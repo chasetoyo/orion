@@ -804,7 +804,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Waiting'));
+      await tester.tap(find.text('Not uploaded'));
       await tester.pumpAndSettle();
 
       expect(
@@ -823,7 +823,7 @@ void main() {
       );
       await tester.pumpWidget(_host(recordings: store));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Waiting'));
+      await tester.tap(find.text('Not uploaded'));
       await tester.pumpAndSettle();
 
       // The sheet's own Discard opens a confirm, which repeats the label, so

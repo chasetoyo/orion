@@ -1333,6 +1333,12 @@ abstract class AppStrings {
   /// **'Waiting'**
   String get sessionsPendingWaiting;
 
+  /// No description provided for @sessionsPendingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not uploaded'**
+  String get sessionsPendingFailed;
+
   /// No description provided for @sessionsPendingUploading.
   ///
   /// In en, this message translates to:
@@ -1362,6 +1368,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Saved on your phone. Orion keeps trying to upload it.'**
   String get sessionsPendingSheetBody;
+
+  /// No description provided for @sessionsPendingSheetFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on your phone.'**
+  String get sessionsPendingSheetFailedBody;
 
   /// No description provided for @sessionsPendingSheetProcessingBody.
   ///
@@ -1429,10 +1441,10 @@ abstract class AppStrings {
   /// **'Scoring didn\'t finish'**
   String get sessionSummaryScoringStalledTitle;
 
-  /// Shown instead of the scoring-in-progress state once the server has exhausted its retry attempts. There is no client-side retry, so this states the position rather than offering an action.
+  /// Shown instead of the scoring-in-progress state once the server has exhausted its retry attempts. Sits over a button that asks for another run.
   ///
   /// In en, this message translates to:
-  /// **'Scoring stopped after several attempts.'**
+  /// **'Your laps are saved.'**
   String get sessionSummaryScoringStalledBody;
 
   /// No description provided for @sessionSummaryLapNumber.
@@ -2232,6 +2244,30 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Your laps are saved and upload when you have a connection.'**
   String get stopwatchEndConfirmBody;
+
+  /// No description provided for @stopwatchEndNoLapsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t crossed the start line yet.'**
+  String get stopwatchEndNoLapsBody;
+
+  /// No description provided for @stopwatchEndDriveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your drive is saved and uploads when you have a connection.'**
+  String get stopwatchEndDriveBody;
+
+  /// No description provided for @stopwatchNothingSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was saved'**
+  String get stopwatchNothingSavedTitle;
+
+  /// No description provided for @stopwatchNothingSavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Orion never got a GPS signal.'**
+  String get stopwatchNothingSavedBody;
 
   /// No description provided for @stopwatchEndParkedBody.
   ///
@@ -4705,6 +4741,12 @@ abstract class AppStrings {
   /// **'Turns'**
   String get turnsTitle;
 
+  /// No description provided for @turnsNeedGpsDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Timing a single turn needs a GPS device.'**
+  String get turnsNeedGpsDevice;
+
   /// No description provided for @turnsVsQuickest.
   ///
   /// In en, this message translates to:
@@ -5100,6 +5142,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Ended when you left the track.'**
   String get sessionSavedAutoEnded;
+
+  /// No description provided for @sessionSavedNoLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'You didn\'t cross the start line. Saved as a free drive.'**
+  String get sessionSavedNoLaps;
 
   /// No description provided for @sessionSavedParked.
   ///

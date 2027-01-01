@@ -273,6 +273,7 @@
   "sessionsGroupUndated": "No date",
 
   "sessionsPendingWaiting": "Waiting",
+  "sessionsPendingFailed": "Not uploaded",
   "sessionsPendingUploading": "Uploading",
   "sessionsPendingProcessing": "Processing",
   "sessionsLapCount": "{count, plural, =1{1 lap} other{{count} laps}}",
@@ -281,6 +282,7 @@
   },
   "sessionsPendingSheetTitle": "Not uploaded yet",
   "sessionsPendingSheetBody": "Saved on your phone. Orion keeps trying to upload it.",
+  "sessionsPendingSheetFailedBody": "Saved on your phone.",
   "sessionsPendingSheetProcessingBody": "Uploaded. It appears here once scored.",
 
   "sessionSummaryLapCount": "Laps",
@@ -299,9 +301,9 @@
   "sessionSummaryScoringTitle": "Scoring in progress",
   "sessionSummaryScoringBody": "This can take a minute.",
   "sessionSummaryScoringStalledTitle": "Scoring didn't finish",
-  "sessionSummaryScoringStalledBody": "Scoring stopped after several attempts.",
+  "sessionSummaryScoringStalledBody": "Your laps are saved.",
   "@sessionSummaryScoringStalledBody": {
-    "description": "Shown instead of the scoring-in-progress state once the server has exhausted its retry attempts. There is no client-side retry, so this states the position rather than offering an action."
+    "description": "Shown instead of the scoring-in-progress state once the server has exhausted its retry attempts. Sits over a button that asks for another run."
   },
   "sessionSummaryLapNumber": "Lap {number}",
   "@sessionSummaryLapNumber": {
@@ -490,6 +492,10 @@
   "stopwatchCurrentLap": "Current lap",
   "stopwatchEndConfirmTitle": "End this session?",
   "stopwatchEndConfirmBody": "Your laps are saved and upload when you have a connection.",
+  "stopwatchEndNoLapsBody": "You haven't crossed the start line yet.",
+  "stopwatchEndDriveBody": "Your drive is saved and uploads when you have a connection.",
+  "stopwatchNothingSavedTitle": "Nothing was saved",
+  "stopwatchNothingSavedBody": "Orion never got a GPS signal.",
   "stopwatchEndParkedBody": "Drive off to keep going.",
   "stopwatchEndParkedTitle": "Ending in {time}",
   "@stopwatchEndParkedTitle": {
@@ -1220,6 +1226,7 @@
   "timeLostEmptyTitle": "No sectors to compare",
   "timeLostEmptyBody": "This needs a layout with sectors and a clean lap through each one.",
   "turnsTitle": "Turns",
+  "turnsNeedGpsDevice": "Timing a single turn needs a GPS device.",
   "turnsVsQuickest": "vs your quickest",
   "turnsUsual": "Usual",
   "turnsQuickest": "Quickest",
@@ -1307,6 +1314,7 @@
 
   "sessionSavedTitle": "Session saved",
   "sessionSavedAutoEnded": "Ended when you left the track.",
+  "sessionSavedNoLaps": "You didn't cross the start line. Saved as a free drive.",
   "sessionSavedParked": "Ended after you parked.",
   "sessionSavedBestLap": "best lap",
   "sessionSavedUploading": "Uploading…",
