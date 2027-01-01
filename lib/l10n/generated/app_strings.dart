@@ -3649,12 +3649,6 @@ abstract class AppStrings {
   /// **'Not enough data for this one'**
   String get scoreReasonUnknown;
 
-  /// No description provided for @freeDriveSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'Summary'**
-  String get freeDriveSummary;
-
   /// No description provided for @freeDriveDistance.
   ///
   /// In en, this message translates to:
@@ -4015,11 +4009,11 @@ abstract class AppStrings {
   /// **'{value} g'**
   String summaryGForce(String value);
 
-  /// No description provided for @summaryOverall.
+  /// No description provided for @summaryHeading.
   ///
   /// In en, this message translates to:
-  /// **'Overall'**
-  String get summaryOverall;
+  /// **'Summary'**
+  String get summaryHeading;
 
   /// No description provided for @summaryOnLap.
   ///

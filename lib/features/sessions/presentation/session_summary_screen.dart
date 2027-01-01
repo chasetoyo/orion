@@ -273,10 +273,14 @@ class _SummaryBodyState extends ConsumerState<_SummaryBody> {
     final LapTime? best = summary.bestLap;
     final bool awaiting = widget.awaitingDetail;
     return <Widget>[
-      if (best != null) ...<Widget>[
+      if (best != null)
         BestLapRow(session: session, best: best, awaitingSummary: awaiting),
-        const SizedBox(height: AppSpacing.xl + AppSpacing.xxs),
-      ],
+      SummaryTiles(
+        session: session,
+        summary: summary,
+        awaitingSummary: awaiting,
+      ),
+      const SizedBox(height: AppSpacing.xl + AppSpacing.xxs),
       SettledSize(
         child: DriverScoreCard(
           sessionId: session.id,
@@ -305,7 +309,6 @@ class _SummaryBodyState extends ConsumerState<_SummaryBody> {
             cleanLaps: summary.cleanLapCount,
           ),
         ),
-        OverallTiles(session: session, summary: summary),
       ],
     ];
   }

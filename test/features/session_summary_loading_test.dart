@@ -110,12 +110,12 @@ void main() {
     WidgetTester tester,
   ) async {
     const List<String> held = <String>[
+      'Summary',
+      'Total time',
+      'Top speed',
       'Driver score',
       'Laps',
       'Time lost',
-      'Overall',
-      'Total time',
-      'Top speed',
     ];
     await open(tester);
     final Map<String, double> before = tops(tester, held);
@@ -143,7 +143,13 @@ void main() {
         <Object?>[],
         routes: <String, Object?>{
           ...ScoredSession.routes,
-          '/summary': summaryJson(),
+          '/summary': summaryJson(
+            overrides: <String, Object?>{'top_speed_mph': 74.0},
+          ),
+          '/samples': <String, Object?>{
+            ...driveColumnsJson(),
+            'lap_number': <int>[9, 9, 9, 9],
+          },
         },
       )..gate = Completer<void>();
       await open(
@@ -163,7 +169,13 @@ void main() {
       expect(find.text('Pace'), findsOneWidget);
       // Not read yet, which a dash would say was "no score".
       expect(find.text('—'), findsNothing);
-      const List<String> held = <String>['1:28.41', 'Driver score', 'Laps'];
+      const List<String> held = <String>[
+        '1:28.41',
+        'Summary',
+        'Top speed',
+        'Driver score',
+        'Laps',
+      ];
       final Map<String, double> before = tops(tester, held);
 
       http.gate!.complete();
@@ -171,7 +183,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tops(tester, held), before);
       expect(find.text('64'), findsOneWidget);
-      expect(find.text('Overall'), findsOneWidget);
+      expect(find.text('Summary'), findsOneWidget);
     },
   );
 }
