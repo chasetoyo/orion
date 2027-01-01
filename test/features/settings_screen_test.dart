@@ -72,7 +72,7 @@ void main() {
 
     for (final String label in <String>[
       'Appearance',
-      'Circuit sessions',
+      'Driving',
       'Account',
       'Privacy',
       'Report a problem',
@@ -114,13 +114,13 @@ void main() {
     expect(find.byType(AppearanceSettingsScreen), findsOneWidget);
   });
 
-  testWidgets('circuit sessions turns ending when parked off', (
+  testWidgets('driving turns ending when parked off', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Circuit sessions'));
+    await tester.tap(find.text('Driving'));
     await tester.pumpAndSettle();
 
     final ProviderContainer container = ProviderScope.containerOf(

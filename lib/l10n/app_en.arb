@@ -150,7 +150,7 @@
   "trackEditorZoomOut": "Zoom out",
   "trackMapNotDriven": "Not driven",
   "trackMapLegendStart": "Start: solid line",
-  "trackMapLegendFinish": "Finish: chequered band",
+  "trackMapLegendFinish": "Finish: checkered band",
   "trackMapLegendSector": "Sector: dashed, numbered",
   "trackMapOutlinePending": "The outline appears after your first lap here.",
   "trackEditTrackTitle": "Edit track",
@@ -383,7 +383,7 @@
   "lapPlaybackEmptyBody": "This lap doesn't have recorded position data to play back.",
   "playbackDisplayTitle": "Display",
   "playbackTabMap": "Map",
-  "playbackMapColourBy": "Colour the map by",
+  "playbackMapColourBy": "Color the map by",
   "playbackTabGraph": "Graph",
   "playbackGraphsCustomHint": "Choose your own",
   "playbackGraphsClear": "Clear",
@@ -924,7 +924,7 @@
       "direction": { "type": "String", "example": "brakeLeft" }
     }
   },
-  "ggNoteUnaligned": "We couldn't tell which way your device was facing, so directions aren't labelled.",
+  "ggNoteUnaligned": "We couldn't tell which way your device was facing, so directions aren't labeled.",
 
   "sessionsEmptyAction": "Start timing",
   "actionTryAgain": "Try again",
@@ -1279,7 +1279,7 @@
   "settingsAccountSubtitle": "Email, password and sign-out",
   "settingsAboutSubtitle": "Version and legal",
 
-  "settingsCircuit": "Circuit sessions",
+  "settingsCircuit": "Driving",
   "settingsCircuitSubtitle": "Ending when you park",
   "settingsEndWhenParked": "End when parked",
   "settingsEndWhenParkedDetail": "Ends the session when you've stopped driving.",

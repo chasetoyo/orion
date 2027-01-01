@@ -5,9 +5,6 @@ import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
-import '../../../services/bluetooth/bluetooth_providers.dart';
-import '../../../services/obd/obd_channel.dart';
-import '../../../services/obd/obd_providers.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_nav_card.dart';
 import '../../../widgets/rl_page_width.dart';
@@ -88,8 +85,7 @@ class _GpsCard extends ConsumerWidget {
   }
 }
 
-/// The way into [ObdScreen], with the count that decides how often each of the
-/// channels behind it actually gets read.
+/// The way into [ObdScreen], with the adapter and its link.
 class _ObdCard extends ConsumerWidget {
   const _ObdCard();
 
@@ -98,25 +94,12 @@ class _ObdCard extends ConsumerWidget {
     final AppStrings strings = context.strings;
     final ReadySlot vehicle = ref.watch(sessionReadinessProvider).vehicle;
 
-    final List<ObdChannel> selected = ref.watch(obdChannelsProvider);
-    final List<ObdChannel> catalogue = ref
-        .watch(bluetoothServiceProvider)
-        .standardObdChannels;
-    final int total = offeredObdChannelCount(
-      selected: selected,
-      catalogue: catalogue,
-    );
-
     return RlNavCard(
       title: strings.obdTitle,
       icon: readySlotIcon(vehicle.kind),
       subtitle: vehicle.isPaired
           ? readySlotTitle(strings, vehicle)
           : strings.obdAdapterNotPaired,
-      // Beside "No adapter paired", a bare count reads as a count of devices.
-      value: vehicle.isPaired
-          ? strings.obdChannelsOnValue(selected.length, total)
-          : null,
       status: RlStatusDot(
         color: readySlotTone(context.palette, vehicle),
         pulsing: vehicle.isWorking,
