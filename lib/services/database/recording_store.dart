@@ -69,6 +69,9 @@ abstract interface class RecordingStore {
   /// quickest lap of the day.
   Future<void> finishRecording(String recordingId, DateTime endedAt);
 
+  /// Files a recording under a different discipline than it was started as.
+  Future<void> setSessionType(String recordingId, SessionType type);
+
   Future<void> setUploadState(
     String recordingId,
     RecordingUploadState state, {

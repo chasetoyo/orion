@@ -150,6 +150,15 @@ class DriftRecordingStore implements RecordingStore {
   }
 
   @override
+  Future<void> setSessionType(String recordingId, SessionType type) async {
+    await (_db.update(
+      _db.recordedSessionRows,
+    )..where(($RecordedSessionRowsTable t) => t.id.equals(recordingId))).write(
+      RecordedSessionRowsCompanion(sessionType: Value<String>(type.apiValue)),
+    );
+  }
+
+  @override
   Future<void> setUploadState(
     String recordingId,
     RecordingUploadState state, {

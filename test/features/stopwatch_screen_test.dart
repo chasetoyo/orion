@@ -807,17 +807,40 @@ void main() {
       );
     });
 
-    testWidgets('but not when the line was never crossed', (
+    testWidgets('as a free drive when the line was never crossed', (
       WidgetTester tester,
     ) async {
-      await open(tester, setup);
+      final ProviderContainer container = await open(tester, setup);
+      final String id = container.read(sessionRecorderProvider).recordingId!;
+      final DateTime origin = DateTime.now().toUtc();
+      // West of the line the whole way, for long and far enough to keep.
       await drive(tester, <PositionFix>[
-        _fixAt(DateTime.now().toUtc(), lng: 0.003, seconds: 1),
+        for (int i = 0; i < 8; i++)
+          _fixAt(
+            origin,
+            lng: -0.02,
+            lat: i * 0.0005,
+            seconds: 1 + i * 5,
+            speedMph: 25,
+          ),
       ]);
-      await confirmEnd(tester);
 
-      expect(find.byType(SessionSavedScreen), findsNothing);
-      expect(find.text('Open'), findsOneWidget);
+      await tester.tap(find.text('End session').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.textContaining("haven't crossed the start line"), findsOne);
+      await tester.tap(find.text('End session').last);
+      await _settle(tester);
+      await tester.pump(const Duration(milliseconds: 600));
+      await _settle(tester);
+
+      expect(find.byType(SessionSavedScreen), findsOneWidget);
+      expect(find.textContaining('Saved as a free drive'), findsOneWidget);
+      final RecordedSession? saved = await container
+          .read(recordingStoreProvider)
+          .recordingById(id);
+      expect(saved?.sessionType, SessionType.freeDrive);
+      expect(saved?.uploadState, RecordingUploadState.pending);
     });
 
     testWidgets('when the car leaves, even under the End sheet', (

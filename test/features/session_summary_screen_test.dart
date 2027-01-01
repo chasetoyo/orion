@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
@@ -371,6 +372,49 @@ void main() {
 
     expect(find.text('Scoring in progress'), findsNothing);
     expect(find.text('Scoring didn\'t finish'), findsOneWidget);
+  });
+
+  testWidgets('a session the server gave up on can be scored again', (
+    WidgetTester tester,
+  ) async {
+    store = FakeSessionStore(<StoredSession>[
+      storedSession(
+        id: sessionId,
+        summaryStatus: SummaryStatus.failed,
+        summaryAttempts: SummaryStatus.maxAttempts,
+      ),
+    ]);
+    Object? answer = const NetworkFailure();
+    final Map<String, Object?> routes = <String, Object?>{
+      '/summary': summaryComputingJson(),
+      '/summary/retry': answer,
+    };
+    final ScriptedHttpService http = ScriptedHttpService(
+      // For whatever the sync asks.
+      List<Object?>.filled(10, const NetworkFailure(), growable: true),
+      routes: routes,
+    );
+    await tester.pumpWidget(host(http: http));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No connection'), findsOneWidget);
+
+    answer = <String, Object?>{'summary_status': 'pending'};
+    routes['/summary/retry'] = answer;
+    final int asked = http.paths.length;
+    await tester.tap(find.text('Try again'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('No connection'), findsNothing);
+    expect(http.paths.skip(asked), contains(endsWith('/summary/retry')));
+    expect(
+      http.paths.skip(asked + 1),
+      isNotEmpty,
+      reason: 'a sync, which is how the phone hears it is being scored',
+    );
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a failure with attempts left is still worth waiting for', (

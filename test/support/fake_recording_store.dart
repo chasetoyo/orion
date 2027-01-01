@@ -132,6 +132,27 @@ class FakeRecordingStore implements RecordingStore {
   }
 
   @override
+  Future<void> setSessionType(String recordingId, SessionType type) async {
+    final RecordedSession? existing = _sessions[recordingId];
+    if (existing == null) return;
+    _sessions[recordingId] = _withCounts(
+      RecordedSession(
+        id: existing.id,
+        trackConfigId: existing.trackConfigId,
+        sessionType: type,
+        startedAt: existing.startedAt,
+        endedAt: existing.endedAt,
+        uploadState: existing.uploadState,
+        remoteSessionId: existing.remoteSessionId,
+        failureMessage: existing.failureMessage,
+        createdAt: existing.createdAt,
+      ),
+      recordingId,
+    );
+    _emit();
+  }
+
+  @override
   Future<void> setUploadState(
     String recordingId,
     RecordingUploadState state, {

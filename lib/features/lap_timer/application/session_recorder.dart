@@ -85,6 +85,11 @@ class LapTimerSetup {
 
   /// Whether this session has laps to time. The recorder's one branch.
   bool get timesLaps => startLine != null;
+
+  /// Whether [session] was meant to have laps, recorded something, and never
+  /// reached the start line.
+  bool endedWithoutLaps(LapTimerState session) =>
+      timesLaps && session.sampleCount > 0 && session.currentLapNumber == 0;
 }
 
 /// A crossing, as the two laps it touches: the one it ended and the one it
@@ -234,10 +239,12 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
   DriveTrail _trail = DriveTrail();
 
-  /// The way an untimed session has gone so far, for its map to draw. Empty
-  /// where there are laps.
+  /// The way a session with no laps has gone so far, for its map to draw.
+  /// Empty where there are laps.
   List<GeoPoint> get route =>
-      _setup?.timesLaps ?? false ? const <GeoPoint>[] : _trail.points;
+      (_setup?.timesLaps ?? false) && state.currentLapNumber > 0
+      ? const <GeoPoint>[]
+      : _trail.points;
 
   /// When the session that just stopped ended, if it was too short to keep.
   DateTime? _tooShortEndedAt;
@@ -611,6 +618,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     if (id == null) return;
 
     await _flush(force: true);
+    if (_setup?.endedWithoutLaps(state) ?? false) await _keepAsFreeDrive(id);
     // The last fix's time, not the wall clock: a session that ended because
     // the car left the track ended when it left, not when the grace period
     // happened to expire.
@@ -624,6 +632,17 @@ class SessionRecorder extends Notifier<LapTimerState> {
     await _close(id, endedAt);
   }
 
+  /// A circuit session that never reached the start line has nothing to time,
+  /// but it is still a drive. Kept as one rather than thrown away.
+  Future<void> _keepAsFreeDrive(String id) async {
+    try {
+      await _store.setSessionType(id, SessionType.freeDrive);
+    } catch (error) {
+      // The upload files it again before sending it.
+      debugPrint('Orion: could not keep $id as a free drive: $error');
+    }
+  }
+
   Future<void> _close(String id, DateTime endedAt) async {
     try {
       await _store.finishRecording(id, endedAt);
@@ -633,9 +652,8 @@ class SessionRecorder extends Notifier<LapTimerState> {
     }
   }
 
-  /// A recording the upload queue drops by itself is closed as usual: one with
-  /// no samples, or a circuit one that never crossed the line. Offering to save
-  /// it would be a promise the queue breaks.
+  /// A recording with no samples is closed as usual: the upload queue drops it
+  /// by itself, so offering to save it would be a promise the queue breaks.
   bool _endedTooShort(DateTime endedAt) {
     final LapTimerSetup? setup = _setup;
     final DateTime? from = state.sessionStartedAt;
@@ -643,7 +661,6 @@ class SessionRecorder extends Notifier<LapTimerState> {
       return false;
     }
     if (state.sampleCount == 0) return false;
-    if (setup.timesLaps && state.currentLapNumber == 0) return false;
     return isTooShortToKeep(
       type: setup.sessionType,
       completedLaps: state.completedLaps,

@@ -103,6 +103,7 @@ class RecordingUploadController extends Notifier<bool> {
       final DateTime endedAt = samples.isEmpty
           ? now ?? DateTime.now().toUtc()
           : samples.last.recordedAt;
+      if (_isLapless(recording)) await _keptAsFreeDrive(recording);
       await _store.finishRecording(recording.id, endedAt);
     }
 
@@ -129,13 +130,6 @@ class RecordingUploadController extends Notifier<bool> {
     try {
       RecordedSession? next = await _store.nextPendingUpload();
       while (next != null) {
-        if (_isLapless(next)) {
-          await _store.deleteRecording(next.id);
-          // Not counted: nothing reached the server, so there is no reason to
-          // follow this with a session sync.
-          next = await _store.nextPendingUpload();
-          continue;
-        }
         final bool succeeded = await _upload(next, strings: strings);
         if (!succeeded) break;
         uploaded++;
@@ -156,11 +150,6 @@ class RecordingUploadController extends Notifier<bool> {
   Future<void> retry(String recordingId, {AppStrings? strings}) async {
     final RecordedSession? recording = await _store.recordingById(recordingId);
     if (recording == null || state) return;
-    if (_isLapless(recording)) {
-      await _store.deleteRecording(recording.id);
-      return;
-    }
-
     state = true;
     try {
       await _upload(recording, strings: strings);
@@ -170,13 +159,11 @@ class RecordingUploadController extends Notifier<bool> {
     }
   }
 
-  /// Whether a recording has nothing worth uploading.
+  /// Whether a circuit recording never reached the start line.
   ///
-  /// The recorder already drops these as it closes them, so in practice this
-  /// only ever catches two things: a recording made before that rule existed,
-  /// and one the app died in the middle of, which `recoverInterrupted` closes
-  /// long after the recorder's own state has gone. Both would otherwise become
-  /// a session with no lap to score.
+  /// The recorder files these as free drives when it closes them, so this only
+  /// catches what it couldn't: mostly a session the app died in the middle of.
+  /// Sent as a circuit session it would have no lap to score, for good.
   ///
   /// `lapCount` excludes the out-lap, matching how the backend scores, so a
   /// drive that only ever left the pits counts as zero here — which is right.
@@ -212,7 +199,15 @@ class RecordingUploadController extends Notifier<bool> {
     }
   }
 
-  Future<bool> _upload(RecordedSession recording, {AppStrings? strings}) async {
+  Future<RecordedSession> _keptAsFreeDrive(RecordedSession recording) async {
+    await _store.setSessionType(recording.id, SessionType.freeDrive);
+    return await _store.recordingById(recording.id) ?? recording;
+  }
+
+  Future<bool> _upload(RecordedSession queued, {AppStrings? strings}) async {
+    final RecordedSession recording = _isLapless(queued)
+        ? await _keptAsFreeDrive(queued)
+        : queued;
     await _store.setUploadState(recording.id, RecordingUploadState.uploading);
 
     final List<RecordedSample> samples = await _store.samplesFor(recording.id);

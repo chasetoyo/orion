@@ -688,6 +688,9 @@ class AppStringsEn extends AppStrings {
   String get sessionsPendingWaiting => 'Waiting';
 
   @override
+  String get sessionsPendingFailed => 'Not uploaded';
+
+  @override
   String get sessionsPendingUploading => 'Uploading';
 
   @override
@@ -710,6 +713,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get sessionsPendingSheetBody =>
       'Saved on your phone. Orion keeps trying to upload it.';
+
+  @override
+  String get sessionsPendingSheetFailedBody => 'Saved on your phone.';
 
   @override
   String get sessionsPendingSheetProcessingBody =>
@@ -750,8 +756,7 @@ class AppStringsEn extends AppStrings {
   String get sessionSummaryScoringStalledTitle => 'Scoring didn\'t finish';
 
   @override
-  String get sessionSummaryScoringStalledBody =>
-      'Scoring stopped after several attempts.';
+  String get sessionSummaryScoringStalledBody => 'Your laps are saved.';
 
   @override
   String sessionSummaryLapNumber(int number) {
@@ -1201,6 +1206,20 @@ class AppStringsEn extends AppStrings {
   @override
   String get stopwatchEndConfirmBody =>
       'Your laps are saved and upload when you have a connection.';
+
+  @override
+  String get stopwatchEndNoLapsBody =>
+      'You haven\'t crossed the start line yet.';
+
+  @override
+  String get stopwatchEndDriveBody =>
+      'Your drive is saved and uploads when you have a connection.';
+
+  @override
+  String get stopwatchNothingSavedTitle => 'Nothing was saved';
+
+  @override
+  String get stopwatchNothingSavedBody => 'Orion never got a GPS signal.';
 
   @override
   String get stopwatchEndParkedBody => 'Drive off to keep going.';
@@ -2688,6 +2707,9 @@ class AppStringsEn extends AppStrings {
   String get turnsTitle => 'Turns';
 
   @override
+  String get turnsNeedGpsDevice => 'Timing a single turn needs a GPS device.';
+
+  @override
   String get turnsVsQuickest => 'vs your quickest';
 
   @override
@@ -2915,6 +2937,10 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get sessionSavedAutoEnded => 'Ended when you left the track.';
+
+  @override
+  String get sessionSavedNoLaps =>
+      'You didn\'t cross the start line. Saved as a free drive.';
 
   @override
   String get sessionSavedParked => 'Ended after you parked.';

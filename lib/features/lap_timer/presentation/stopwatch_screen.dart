@@ -20,6 +20,7 @@ import '../../../core/units/lap_time.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../services/api/models/api_session.dart';
 import '../../../services/database/stored_track.dart';
 import '../../../services/location/location_providers.dart';
 import '../../../services/screen/screen_providers.dart';
@@ -36,6 +37,7 @@ import '../application/lap_progress.dart';
 import '../application/lap_timer_state.dart';
 import '../application/personal_best.dart';
 import '../application/selected_track_controller.dart';
+import '../application/session_minimum.dart';
 import '../application/session_recorder.dart';
 import 'session_saved_screen.dart';
 import 'widgets/lap_outline.dart';
@@ -193,15 +195,26 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
     final String? recordingId = ended.recordingId;
     if (recordingId == null || discarded || !_wasKept(ended)) {
       unawaited(uploads.uploadNow());
+      if (!discarded) {
+        await _explainNothingKept(ended);
+        if (!mounted) return;
+      }
       navigator.pop();
       return;
     }
+    final bool noLaps = widget.setup.endedWithoutLaps(ended);
     // The saved screen starts the upload itself, because it reports on it.
     unawaited(
       navigator.pushReplacement(
         SessionSavedScreen.route(
           recordingId: recordingId,
-          setup: widget.setup,
+          setup: noLaps
+              ? LapTimerSetup.untimed(
+                  sessionType: SessionType.freeDrive,
+                  trackConfigId: widget.setup.trackConfigId,
+                )
+              : widget.setup,
+          noLaps: noLaps,
           bestLap: ended.bestLap,
           lapCount: ended.completedLaps,
           end: end,
@@ -212,11 +225,43 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
   }
 
   /// Whether there is a session to call saved. The upload queue deletes a
-  /// recording with no samples, and a circuit one that never crossed the line.
+  /// recording with no samples.
   bool _wasKept(LapTimerState ended) =>
-      ended.failure is! StorageFailure &&
-      ended.sampleCount > 0 &&
-      (!widget.setup.timesLaps || ended.currentLapNumber > 0);
+      ended.failure is! StorageFailure && ended.sampleCount > 0;
+
+  /// Says why a session the driver sat through isn't there afterwards.
+  ///
+  /// Silent for one ended within moments of starting: nothing was driven, and
+  /// nobody will go looking for it.
+  Future<void> _explainNothingKept(LapTimerState ended) async {
+    final DateTime? from = ended.sessionStartedAt;
+    final AppFailure? failure = ended.failure is StorageFailure
+        ? ended.failure
+        : null;
+    if (failure == null &&
+        (from == null ||
+            DateTime.now().toUtc().difference(from) < minimumSessionLength)) {
+      return;
+    }
+    final AppStrings strings = context.strings;
+    await showRlSheet<void>(
+      context: context,
+      builder: (BuildContext sheetContext) => Theme(
+        data: _screenTheme(),
+        child: RlSheet(
+          title: strings.stopwatchNothingSavedTitle,
+          message:
+              failure?.describe(strings) ?? strings.stopwatchNothingSavedBody,
+          children: <Widget>[
+            RlButton(
+              label: strings.actionDone,
+              onPressed: () => Navigator.of(sheetContext).pop(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   /// Whether the driver wants a session too short to keep by default.
   ///
@@ -262,7 +307,10 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
     final bool? confirmed = await showRlSheet<bool>(
       context: context,
       // The sheet is a page of its own and inherits nothing from this screen.
-      builder: (_) => Theme(data: _screenTheme(), child: const _EndSheet()),
+      builder: (_) => Theme(
+        data: _screenTheme(),
+        child: _EndSheet(setup: widget.setup),
+      ),
     );
     _endSheetOpen = false;
     if (!mounted || _ending) return;
@@ -408,7 +456,9 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
 /// While the car is parked it also counts down to ending by itself, and it goes
 /// away when the car drives off.
 class _EndSheet extends ConsumerStatefulWidget {
-  const _EndSheet();
+  const _EndSheet({required this.setup});
+
+  final LapTimerSetup setup;
 
   @override
   ConsumerState<_EndSheet> createState() => _EndSheetState();
@@ -457,7 +507,11 @@ class _EndSheetState extends ConsumerState<_EndSheet> {
           ? strings.stopwatchEndConfirmTitle
           : strings.stopwatchEndParkedTitle(_left(endsAt)),
       message: endsAt == null
-          ? strings.stopwatchEndConfirmBody
+          ? widget.setup.timesLaps
+                ? ref.read(sessionRecorderProvider).currentLapNumber > 0
+                      ? strings.stopwatchEndConfirmBody
+                      : strings.stopwatchEndNoLapsBody
+                : strings.stopwatchEndDriveBody
           : strings.stopwatchEndParkedBody,
       children: <Widget>[
         RlButton(

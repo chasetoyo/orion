@@ -165,7 +165,7 @@
                         }
                     },
                     "409": {
-                        "description": "\\\"device already paired\\\" when the hardware belongs to some account, \\\"device type already paired\\\" when it is this one's own",
+                        "description": "\\\"device type already paired\\\" when this account already holds a device of this type, or another GPS device",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
@@ -383,66 +383,6 @@
                     },
                     "401": {
                         "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/model.ErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/model.ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/v1/me/problem-reports": {
-            "post": {
-                "security": [
-                    {
-                        "OAuth2Password": []
-                    }
-                ],
-                "description": "Stores the driver's note with the app's log. The body may be gzipped\n(Content-Encoding: gzip) and is at most 4 MiB unpacked.\n\nSending the same id again changes nothing and answers 204. Reports are\nkept for 90 days, the newest 20 per driver, and no endpoint returns them.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Diagnostics"
-                ],
-                "summary": "Report a problem",
-                "parameters": [
-                    {
-                        "description": "The report",
-                        "name": "report",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/model.ProblemReportInput"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/model.ErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/model.ErrorResponse"
-                        }
-                    },
-                    "413": {
-                        "description": "Request Entity Too Large",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
@@ -976,7 +916,7 @@
                         "OAuth2Password": []
                     }
                 ],
-                "description": "Upload a completed session recorded while the device was offline.\n\nSend upload_id to make the request retryable: it identifies one\nrecording, so a repeat after a timeout returns the session already\ncreated rather than creating a second one. A large session may be\nsplit across requests sharing that upload_id, numbered with\nchunk_index and with final=true on the last; laps are closed and the\nsummary dispatched only once that arrives. Omitting all three keeps\nthe original single-request behaviour.\n\nThe summary is computed in the background, so the returned session\nusually has none yet — poll the session until it appears.",
+                "description": "Upload a completed session recorded while the device was offline.\n\nSend upload_id to make the request retryable: it identifies one\nrecording, so a repeat after a timeout returns the session already\ncreated rather than creating a second one. A large session may be\nsplit across requests sharing that upload_id, numbered with\nchunk_index and with final=true on the last; laps are closed and the\nsummary dispatched only once that arrives. Omitting all three keeps\nthe original single-request behaviour.\n\nThe body may be gzipped, with Content-Encoding: gzip. The size limit\napplies to what it unpacks to.\n\nThe summary is computed in the background, so the returned session\nusually has none yet — poll the session until it appears.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1019,6 +959,12 @@
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
                         "schema": {
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
@@ -1908,6 +1854,61 @@
                 }
             }
         },
+        "/api/v1/sessions/{sessionID}/summary/retry": {
+            "post": {
+                "security": [
+                    {
+                        "OAuth2Password": []
+                    }
+                ],
+                "description": "Asks for another run of a session whose summary_status is failed. A session in any other state is left alone, so a repeat is harmless. Read the summary to see how it went.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Telemetry"
+                ],
+                "summary": "Score a session again after scoring failed",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Session ID",
+                        "name": "sessionID",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/tracks": {
             "get": {
                 "security": [
@@ -1915,7 +1916,7 @@
                         "OAuth2Password": []
                     }
                 ],
-                "description": "Retrieves tracks with embedded configurations; supports filtering and pagination. Use updated_after for incremental sync.",
+                "description": "Retrieves tracks with embedded configurations; supports filtering and pagination. Use updated_after for incremental sync. It never reports a removed track: compare catalog_count with the number held, and ask /api/v1/tracks/ids when they differ.",
                 "produces": [
                     "application/json"
                 ],
@@ -2503,7 +2504,7 @@
                         "OAuth2Password": []
                     }
                 ],
-                "description": "Admin-only. Called by the Google Cloud Function on Firebase user creation.",
+                "description": "Admin-only. Accounts are normally created by GET /api/v1/users/me.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2572,7 +2573,7 @@
                         "OAuth2Password": []
                     }
                 ],
-                "description": "Returns the user record associated with the authenticated Firebase token.",
+                "description": "Returns the caller's user record, creating it on first request. 404 means the account was deleted and the caller has not signed in since.",
                 "produces": [
                     "application/json"
                 ],
@@ -2950,7 +2951,7 @@
         },
         "/health": {
             "get": {
-                "description": "Returns a simple status to indicate the service is up",
+                "description": "Checks that the database, Firebase Auth and Redis are usable, and says which one is not. The answer is reused for a few seconds.",
                 "produces": [
                     "application/json"
                 ],
@@ -2962,7 +2963,13 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/main.healthResponse"
+                            "$ref": "#/definitions/health.Report"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/health.Report"
                         }
                     }
                 }
@@ -2990,11 +2997,23 @@
         }
     },
     "definitions": {
-        "main.healthResponse": {
+        "health.Report": {
             "type": "object",
             "properties": {
+                "checks": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "example": {
+                        "auth": "ok",
+                        "database": "ok",
+                        "redis": "ok"
+                    }
+                },
                 "status": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "ok"
                 }
             }
         },
@@ -4007,31 +4026,6 @@
                     "items": {
                         "$ref": "#/definitions/model.PersonalBestDetail"
                     }
-                }
-            }
-        },
-        "model.ProblemReportInput": {
-            "type": "object",
-            "properties": {
-                "app_version": {
-                    "description": "AppVersion is the version and build, such as \"0.1.0+12\".",
-                    "type": "string"
-                },
-                "id": {
-                    "description": "ID is made by the app. Sending the same report again with it is harmless.",
-                    "type": "string"
-                },
-                "log": {
-                    "description": "Log is the app's log, oldest line first. May be empty.",
-                    "type": "string"
-                },
-                "message": {
-                    "description": "Message is the driver's own words, 1 to 2,000 characters.",
-                    "type": "string"
-                },
-                "platform": {
-                    "description": "Platform is the operating system and its version.",
-                    "type": "string"
                 }
             }
         },

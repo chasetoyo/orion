@@ -117,6 +117,15 @@ class SessionsApi {
     );
   }
 
+  /// `POST /api/v1/sessions/{id}/summary/retry`: scores a session again after
+  /// the server gave up on it. Harmless on any other session.
+  Future<Result<void>> retrySummary(String sessionId) {
+    return _http.post<void>(
+      ApiEndpoints.sessionSummaryRetry(sessionId),
+      decode: Decode.nothing,
+    );
+  }
+
   /// How long to allow a backfill upload.
   ///
   /// Generous because the request still carries every sample of a session — a
