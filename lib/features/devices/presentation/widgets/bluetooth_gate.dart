@@ -63,9 +63,11 @@ Future<void> _showBlockedSheet(
     _ => (strings.bluetoothAccessSheetTitle, strings.bluetoothAccessSheetBody),
   };
 
-  // Nothing in Settings can add a radio the phone doesn't have, so that one
-  // gets an acknowledgement instead of an errand.
-  final bool isFixable = availability != BluetoothAvailability.unsupported;
+  // The button opens Orion's own page in Settings. Only a permission is there:
+  // the Bluetooth switch is not, and a missing radio is nowhere.
+  final bool isFixable =
+      availability != BluetoothAvailability.unsupported &&
+      availability != BluetoothAvailability.adapterOff;
 
   return showRlSheet<void>(
     context: context,

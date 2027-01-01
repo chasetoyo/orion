@@ -379,26 +379,29 @@ class _LiveCard extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.xl),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: RlReadoutTile(
-                  icon: Icons.satellite_alt_rounded,
-                  value: readout.satellitesLine(strings),
-                  label: strings.gpsSatellitesLabel,
+          // A phone reports neither.
+          if (!gps.usesPhone) ...<Widget>[
+            const SizedBox(height: AppSpacing.xl),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: RlReadoutTile(
+                    icon: Icons.satellite_alt_rounded,
+                    value: readout.satellitesLine(strings),
+                    label: strings.gpsSatellitesLabel,
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: RlReadoutTile(
-                  icon: Icons.my_location_rounded,
-                  value: readout.fixLine(strings),
-                  label: strings.gpsFixLabel,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: RlReadoutTile(
+                    icon: Icons.my_location_rounded,
+                    value: readout.fixLine(strings),
+                    label: strings.gpsFixLabel,
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -438,21 +441,12 @@ class _GpsReadout {
   /// still decides the bars and the weak-fix warning.
   final int? satellites;
 
-  /// Below this the receiver is trilaterating off too little to be trusted at
-  /// track speeds — enough for a map, not enough for a start line.
-  static const int _weakFixSatellites = 8;
-
   bool get isWorking =>
       state == ReadySlotState.connecting ||
       state == ReadySlotState.acquiring ||
       isWeak;
 
-  /// A fix that exists but is being held up by too few satellites. Never true
-  /// on the phone, which does not report a count at all.
-  bool get isWeak {
-    final int? satellites = quality?.satellites;
-    return satellites != null && satellites < _weakFixSatellites;
-  }
+  bool get isWeak => quality?.isWeak ?? false;
 
   Color tone(AppPalette palette) {
     if (isWeak) return palette.linkPending;
@@ -477,13 +471,20 @@ class _GpsReadout {
 
   /// Satellites in view, mapped onto five bars.
   ///
-  /// The phone reports no count, so a ready handset is given the middle of the
-  /// meter — the honest position for a receiver that is working and will not
-  /// say how well.
+  /// The phone reports no count, so its bars come from how far out it says it
+  /// may be.
   int get bars {
     if (state != ReadySlotState.ready) return 0;
     final int? satellites = quality?.satellites;
-    if (satellites == null) return 3;
+    if (satellites == null) {
+      final int? accuracyM = quality?.accuracyM;
+      if (accuracyM == null) return 1;
+      if (accuracyM <= 3) return 5;
+      if (accuracyM <= 5) return 4;
+      if (accuracyM <= 10) return 3;
+      if (accuracyM <= 15) return 2;
+      return 1;
+    }
     if (satellites >= 20) return 5;
     if (satellites >= 14) return 4;
     if (satellites >= 10) return 3;

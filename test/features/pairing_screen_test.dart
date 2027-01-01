@@ -92,7 +92,7 @@ void main() {
     expect(find.text('Bluetooth is off'), findsOneWidget);
     expect(find.text('Scanning…'), findsNothing);
 
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
 
     expect(find.byType(PairingScreen), findsNothing);

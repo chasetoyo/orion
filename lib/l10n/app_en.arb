@@ -693,9 +693,9 @@
   "devicesValuePlaceholder": "--",
 
   "bluetoothOffSheetTitle": "Bluetooth is off",
-  "bluetoothOffSheetBody": "Orion needs Bluetooth to reach your timing hardware. Turn it on in Settings, then try again.",
+  "bluetoothOffSheetBody": "Turn on Bluetooth on your phone, then try again.",
   "bluetoothAccessSheetTitle": "Bluetooth access is off",
-  "bluetoothAccessSheetBody": "Orion needs Bluetooth access to find your hardware. You can turn it back on in Settings.",
+  "bluetoothAccessSheetBody": "Let Orion use Bluetooth in Settings.",
   "bluetoothUnsupportedSheetTitle": "No Bluetooth here",
   "bluetoothSettingsAction": "Open settings",
 
@@ -1433,6 +1433,7 @@
   "trackMenuEditTrack": "Track name",
   "trackMenuDeleteTrack": "Delete track",
   "trackLayoutPickerTitle": "Layouts",
+  "timerLayoutPickerTitle": "Which layout are you driving?",
 
   "trackEditTrackSubtitle": "Rename it, or change the vehicles it is for.",
 

@@ -1714,14 +1714,13 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get bluetoothOffSheetBody =>
-      'Orion needs Bluetooth to reach your timing hardware. Turn it on in Settings, then try again.';
+      'Turn on Bluetooth on your phone, then try again.';
 
   @override
   String get bluetoothAccessSheetTitle => 'Bluetooth access is off';
 
   @override
-  String get bluetoothAccessSheetBody =>
-      'Orion needs Bluetooth access to find your hardware. You can turn it back on in Settings.';
+  String get bluetoothAccessSheetBody => 'Let Orion use Bluetooth in Settings.';
 
   @override
   String get bluetoothUnsupportedSheetTitle => 'No Bluetooth here';
@@ -3284,6 +3283,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get trackLayoutPickerTitle => 'Layouts';
+
+  @override
+  String get timerLayoutPickerTitle => 'Which layout are you driving?';
 
   @override
   String get trackEditTrackSubtitle =>

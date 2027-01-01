@@ -15,6 +15,7 @@ import '../../../core/units/position_fix.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_session.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
+import '../../../services/database/stored_track.dart';
 import '../../../services/location/location_providers.dart';
 import '../../../services/telemetry/telemetry_source.dart';
 import '../../../widgets/rl_activity_dots.dart';
@@ -664,7 +665,7 @@ class _CircuitStart extends ConsumerWidget {
   }
 
   Future<void> _start(BuildContext context, WidgetRef ref) async {
-    final LapTimerSetup? setup = timerTrack.track.setup;
+    LapTimerSetup? setup = timerTrack.track.setup;
     if (setup == null) return;
 
     // Asked before anything else. Every other gate below is about hardware,
@@ -677,9 +678,21 @@ class _CircuitStart extends ConsumerWidget {
     // is never written, so a phone that merely passes a circuit does not
     // rewrite what the driver picked last weekend.
     if (timerTrack.isSuggestion) {
-      await ref
-          .read(selectedTrackConfigIdProvider.notifier)
-          .select(timerTrack.track.config.id);
+      final StoredTrack track = timerTrack.track.track;
+      final String? layout = await pickTimedLayout(
+        context,
+        track,
+        fallback: timerTrack.track.config,
+      );
+      if (layout == null || !context.mounted) return;
+      setup = SelectedTrack(
+        track: track,
+        config: track.configs.firstWhere(
+          (StoredTrackConfig c) => c.id == layout,
+        ),
+      ).setup;
+      if (setup == null) return;
+      await ref.read(selectedTrackConfigIdProvider.notifier).select(layout);
       if (!context.mounted) return;
     }
 

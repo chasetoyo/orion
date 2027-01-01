@@ -43,6 +43,15 @@ class FakeTrackStore implements TrackStore {
   @override
   Future<int> count() async => _tracks.length;
 
+  /// What a sync does when the server has a new copy of [track].
+  void put(StoredTrack track) {
+    _tracks
+      ..removeWhere((StoredTrack t) => t.id == track.id)
+      ..add(track);
+    // A new list, or a provider holding the last one sees no change.
+    _controller.add(List<StoredTrack>.of(_tracks));
+  }
+
   @override
   Future<Set<String>> trackIds() async => <String>{
     for (final StoredTrack track in _tracks) track.id,

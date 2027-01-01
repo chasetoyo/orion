@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/features/devices/application/device_cache.dart';
 import 'package:orion/features/devices/application/devices_controller.dart';
 import 'package:orion/features/devices/application/pending_device_op.dart';
 import 'package:orion/features/shell/application/upload_scheduler.dart';
+import 'package:orion/services/api/api_endpoints.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/auth/auth_providers.dart';
@@ -14,6 +18,7 @@ import 'package:orion/services/connectivity/connectivity_providers.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/services/obd/obd_providers.dart';
 
 import '../support/fake_auth_service.dart';
 import '../support/fake_connectivity_service.dart';
@@ -76,7 +81,17 @@ void main() {
     AuthUser? user = _user,
     Duration cooldown = Duration.zero,
     Duration? retryDelay,
+    bool knowsDevices = true,
   }) {
+    final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+    if (knowsDevices) {
+      unawaited(
+        DeviceCache(prefs).write(
+          devices: <ApiDevice>[ApiDevice.fromJson(deviceJson(type: 1))],
+          pending: const <PendingDeviceOp>[],
+        ),
+      );
+    }
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
         recordingStoreProvider.overrideWithValue(recordings),
@@ -91,7 +106,7 @@ void main() {
           FakeAuthService(initialUser: user),
         ),
         httpServiceProvider.overrideWithValue(http),
-        keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+        keyValueStoreProvider.overrideWithValue(prefs),
         uploadCooldownProvider.overrideWithValue(cooldown),
         if (retryDelay != null)
           uploadRetryDelayProvider.overrideWithValue(retryDelay),
@@ -120,6 +135,29 @@ void main() {
     await recordings.appendSamples(id, <RecordedSample>[sample(1)]);
     await recordings.finishRecording(id, at(600));
   }
+
+  test('devices a sign-out cleared come back by themselves', () async {
+    final ScriptedHttpService http = ScriptedHttpService(
+      <Object?>[],
+      routes: <String, Object?>{
+        ApiEndpoints.devices: <Object?>[deviceJson()],
+      },
+    );
+    final ProviderContainer container = containerWith(
+      http,
+      knowsDevices: false,
+    );
+    await pumpEventQueue();
+
+    expect(container.read(devicesControllerProvider).devices, hasLength(1));
+    expect(
+      container.read(pairedObdAdapterProvider),
+      deviceJson()['mac_address'],
+    );
+
+    await container.read(uploadSchedulerProvider.notifier).uploadNow();
+    expect(http.paths, hasLength(1), reason: 'once is enough');
+  });
 
   test(
     'a recording queued before start-up is uploaded on first build',

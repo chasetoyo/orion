@@ -3118,7 +3118,7 @@ abstract class AppStrings {
   /// No description provided for @bluetoothOffSheetBody.
   ///
   /// In en, this message translates to:
-  /// **'Orion needs Bluetooth to reach your timing hardware. Turn it on in Settings, then try again.'**
+  /// **'Turn on Bluetooth on your phone, then try again.'**
   String get bluetoothOffSheetBody;
 
   /// No description provided for @bluetoothAccessSheetTitle.
@@ -3130,7 +3130,7 @@ abstract class AppStrings {
   /// No description provided for @bluetoothAccessSheetBody.
   ///
   /// In en, this message translates to:
-  /// **'Orion needs Bluetooth access to find your hardware. You can turn it back on in Settings.'**
+  /// **'Let Orion use Bluetooth in Settings.'**
   String get bluetoothAccessSheetBody;
 
   /// No description provided for @bluetoothUnsupportedSheetTitle.
@@ -5754,6 +5754,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Layouts'**
   String get trackLayoutPickerTitle;
+
+  /// No description provided for @timerLayoutPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which layout are you driving?'**
+  String get timerLayoutPickerTitle;
 
   /// No description provided for @trackEditTrackSubtitle.
   ///

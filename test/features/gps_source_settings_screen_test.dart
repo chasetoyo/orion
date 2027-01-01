@@ -25,6 +25,7 @@ import 'package:orion/services/telemetry/paired_gps_device.dart';
 import 'package:orion/services/telemetry/telemetry_providers.dart';
 import 'package:orion/services/telemetry/telemetry_source.dart';
 import 'package:orion/widgets/rl_button.dart';
+import 'package:orion/widgets/rl_signal_bars.dart';
 
 import '../support/fake_bluetooth_service.dart';
 import '../support/fake_track_store.dart';
@@ -305,10 +306,28 @@ void main() {
       // Imperial by default, converted at the edge like every other
       // measurement the app shows.
       expect(find.text('±13 ft'), findsOneWidget);
-      // The handset reports no satellite count, and a receiver that is
-      // solving cleanly without saying how is still a 3D fix.
-      expect(find.text('—'), findsOneWidget);
-      expect(find.text('3D'), findsOneWidget);
+      // A handset reports neither satellites nor what kind of fix it has.
+      expect(find.text('3D'), findsNothing);
+      expect(find.text('SATELLITES'), findsNothing);
+    });
+
+    testWidgets('a phone that is far out reads as a weak fix', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          fix: PositionFix(
+            position: const GeoPoint(latitude: 39.1, longitude: -77.9),
+            timestamp: DateTime.utc(2026, 7, 20, 10),
+            accuracyM: 20,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Weak fix'), findsOneWidget);
+      expect(tester.widget<RlSignalBars>(find.byType(RlSignalBars)).lit, 1);
     });
 
     testWidgets('a RaceBox holding too few satellites reads as a weak fix', (

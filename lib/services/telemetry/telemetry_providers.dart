@@ -15,8 +15,9 @@ const String gpsSourcePreferenceKey = 'devices.gpsSourcePreference';
 /// The driver's persisted choice between the phone and the paired device.
 ///
 /// **The only say in which receiver is used.** "Use phone GPS" on the
-/// getting-ready screen writes this too. It used to set a separate override that outranked
-/// this one, so choosing the device again changed nothing.
+/// getting-ready screen goes through here too, for that session alone
+/// ([useForSession]): a receiver left at home today is not one given up. A
+/// choice made in settings ends it, so choosing the device again always works.
 ///
 /// With nothing ever chosen it follows the hardware: the logger if one is
 /// paired — every driver who already had one before this preference
@@ -28,8 +29,16 @@ const String gpsSourcePreferenceKey = 'devices.gpsSourcePreference';
 class GpsSourcePreferenceController extends Notifier<GpsSourcePreference> {
   KeyValueStore get _prefs => ref.read(keyValueStoreProvider);
 
+  /// What this session uses instead of the remembered choice.
+  GpsSourcePreference? _session;
+
   @override
   GpsSourcePreference build() {
+    final GpsSourcePreference remembered = _remembered();
+    return _session ?? remembered;
+  }
+
+  GpsSourcePreference _remembered() {
     final String? raw = ref
         .watch(keyValueStoreProvider)
         .getString(gpsSourcePreferenceKey);
@@ -44,8 +53,21 @@ class GpsSourcePreferenceController extends Notifier<GpsSourcePreference> {
     };
   }
 
+  /// Uses [value] until [endSession], without remembering it.
+  void useForSession(GpsSourcePreference value) {
+    _session = value;
+    state = value;
+  }
+
+  void endSession() {
+    if (_session == null) return;
+    _session = null;
+    ref.invalidateSelf();
+  }
+
   Future<void> set(GpsSourcePreference value) async {
-    if (value == state) return;
+    if (value == state && _session == null) return;
+    _session = null;
     state = value;
     await _prefs.setString(gpsSourcePreferenceKey, value.stored);
   }

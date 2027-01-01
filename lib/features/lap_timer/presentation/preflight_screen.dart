@@ -114,11 +114,11 @@ class _PreflightScreenState extends ConsumerState<PreflightScreen> {
     });
   }
 
-  Future<void> _usePhone() async {
-    await ref
+  Future<void> _usePhone() {
+    ref
         .read(gpsSourcePreferenceProvider.notifier)
-        .set(GpsSourcePreference.phone);
-    if (mounted) await _recorder.prepare();
+        .useForSession(GpsSourcePreference.phone);
+    return _recorder.prepare();
   }
 
   void _skip() {
@@ -149,13 +149,17 @@ class _PreflightScreenState extends ConsumerState<PreflightScreen> {
     final ReadyBlocker? location = !gpsLive && isLocationBlocker(gps.blocker)
         ? gps.blocker
         : null;
-    final bool needsBluetooth =
-        (!gpsLive && _isBluetooth(gps.blocker)) ||
-        (_hasObd && !_skipObd && !obdLive && _isBluetooth(vehicle.blocker));
+    final ReadyBlocker? bluetooth = !gpsLive && _isBluetooth(gps.blocker)
+        ? gps.blocker
+        : _hasObd && !_skipObd && !obdLive && _isBluetooth(vehicle.blocker)
+        ? vehicle.blocker
+        : null;
 
     return PopScope(
       onPopInvokedWithResult: (bool didPop, _) {
-        if (didPop) _recorder.cancelPreparation();
+        if (!didPop) return;
+        _recorder.cancelPreparation();
+        ref.read(gpsSourcePreferenceProvider.notifier).endSession();
       },
       child: RlScaffold(
         appBar: RlAppBar(title: strings.preflightTitle),
@@ -218,10 +222,12 @@ class _PreflightScreenState extends ConsumerState<PreflightScreen> {
                         onAction: () => _clearLocation(location),
                       ),
                     ],
-                    if (needsBluetooth) ...<Widget>[
+                    if (bluetooth != null) ...<Widget>[
                       const SizedBox(height: AppSpacing.md),
                       RlNotice(
-                        message: strings.bluetoothOffSheetBody,
+                        message: bluetooth == ReadyBlocker.bluetoothOff
+                            ? strings.bluetoothOffSheetBody
+                            : strings.bluetoothAccessSheetBody,
                         actionLabel: strings.preflightFixBluetooth,
                         onAction: () => ensureBluetoothReady(context, ref),
                       ),

@@ -946,6 +946,9 @@ class _Readouts extends StatelessWidget {
     final AppPalette palette = context.palette;
     final GpsLinkState link = state.gpsLink;
     final bool isTiming = state.phase == LapTimerPhase.running;
+    final ({_Readout number, String label})? timing = isTiming
+        ? _readout(strings)
+        : null;
 
     // The out-lap is what the driver is genuinely doing once fixes arrive;
     // before that the honest thing to say is that the receiver is not there.
@@ -979,9 +982,9 @@ class _Readouts extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         Flexible(
-          child: isTiming
+          child: timing != null
               ? _GiantNumber(
-                  readout: _readout(),
+                  readout: timing.number,
                   color: palette.ink,
                   maxSize: maxSize,
                 )
@@ -1003,12 +1006,30 @@ class _Readouts extends StatelessWidget {
                   ),
                 ),
         ),
+        // The whole area is the button, and already says so to a screen reader.
+        if (timing != null)
+          ExcludeSemantics(
+            child: _TapLabel(
+              text: timing.label,
+              // Without a lap to compare against, a tap changes nothing.
+              canSwitch: finishedLap == null && liveDelta != null,
+              style: context.typography.titleMedium,
+            ),
+          ),
       ],
     );
   }
 
-  _Readout _readout() {
-    if (finishedLap case final LapTime finished) return _lapReadout(finished);
+  /// The number, and what it is. The two are chosen together, because what is
+  /// shown is not always what was asked for.
+  ({_Readout number, String label}) _readout(AppStrings strings) {
+    if (finishedLap case final LapTime finished) {
+      return (number: _lapReadout(finished), label: strings.stopwatchLastLap);
+    }
+
+    final String gapLabel = showPersonalBest
+        ? strings.stopwatchGapToBest
+        : strings.stopwatchGapToSessionBest;
 
     final DateTime? lapStart = state.currentLapStartedAt;
     // A receiver that has gone quiet leaves a delta projected from a stale
@@ -1020,11 +1041,14 @@ class _Readouts extends StatelessWidget {
       // Rounded before the sign is chosen, so a hair ahead isn't "−0.00".
       final int hundredths = (delta.inMilliseconds / 10).round();
       final String sign = hundredths < 0 ? '−' : '+';
-      return _Readout(
-        value: '$sign${(hundredths.abs() / 100).toStringAsFixed(2)}',
-        // The widest delta of this magnitude, so the digits keep one size as
-        // the gap breathes either side of zero.
-        template: '+0.00',
+      return (
+        number: _Readout(
+          value: '$sign${(hundredths.abs() / 100).toStringAsFixed(2)}',
+          // The widest delta of this magnitude, so the digits keep one size as
+          // the gap breathes either side of zero.
+          template: '+0.00',
+        ),
+        label: gapLabel,
       );
     }
 
@@ -1032,12 +1056,18 @@ class _Readouts extends StatelessWidget {
     // time says more than a dash would.
     final bool hasNoGap = showDelta && lost && state.bestLap != null;
     if (lapStart == null || hasNoGap) {
-      return const _Readout(value: _dash, template: '+0.00');
+      return (
+        number: const _Readout(value: _dash, template: '+0.00'),
+        label: hasNoGap ? gapLabel : strings.stopwatchCurrentLap,
+      );
     }
-    return _lapReadout(
-      LapTime.fromMilliseconds(
-        math.max(0, now.difference(lapStart).inMilliseconds),
+    return (
+      number: _lapReadout(
+        LapTime.fromMilliseconds(
+          math.max(0, now.difference(lapStart).inMilliseconds),
+        ),
       ),
+      label: strings.stopwatchCurrentLap,
     );
   }
 
@@ -1400,14 +1430,7 @@ class _LapTimeTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
-          Text(
-            cell.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.typography.bodySmall?.copyWith(
-              color: palette.ink.withValues(alpha: 0.75),
-            ),
-          ),
+          _TapLabel(text: cell.label, canSwitch: cell.onTap != null),
         ],
       ),
     );
@@ -1420,6 +1443,39 @@ class _LapTimeTile extends StatelessWidget {
       darkenOnPress: false,
       // As wide as its neighbours, which are given their width.
       child: SizedBox(width: double.infinity, child: content),
+    );
+  }
+}
+
+/// What a number is, marked when tapping the number shows another one.
+class _TapLabel extends StatelessWidget {
+  const _TapLabel({required this.text, required this.canSwitch, this.style});
+
+  final String text;
+  final bool canSwitch;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = context.palette.ink.withValues(alpha: 0.75);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: (style ?? context.typography.bodySmall)?.copyWith(
+              color: color,
+            ),
+          ),
+        ),
+        if (canSwitch) ...<Widget>[
+          const SizedBox(width: AppSpacing.xxs),
+          Icon(Icons.swap_horiz_rounded, size: 16, color: color),
+        ],
+      ],
     );
   }
 }
