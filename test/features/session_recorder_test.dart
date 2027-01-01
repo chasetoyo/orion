@@ -12,6 +12,7 @@ import 'package:orion/core/units/measured_acceleration.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
+import 'package:orion/features/settings/application/end_when_parked_controller.dart';
 import 'package:orion/services/analytics/analytics_event.dart';
 import 'package:orion/services/analytics/analytics_providers.dart';
 import 'package:orion/services/api/models/api_device.dart';
@@ -143,6 +144,136 @@ void main() {
     startLine: gate,
     bounds: circuit,
   );
+
+  group('parking', () {
+    PositionFix still(double seconds, {double mph = 0.4}) =>
+        fixAt(lng: -0.003, lat: -0.005, seconds: seconds, speedMph: mph);
+
+    /// Standing from 14 s, a second after the lap's last corner.
+    List<PositionFix> parked(double to) => <PositionFix>[
+      for (double s = 14; s <= to; s++) still(s),
+    ];
+
+    Future<ProviderContainer> lapping({LapTimerSetup on = setup}) async {
+      final ProviderContainer container = containerWith();
+      await container
+          .read(sessionRecorderProvider.notifier)
+          .start(on, now: origin);
+      await drive(passAt(5));
+      return container;
+    }
+
+    LapTimerState stateOf(ProviderContainer container) =>
+        container.read(sessionRecorderProvider);
+
+    test('asks after thirty seconds, and ends two minutes later', () async {
+      final ProviderContainer container = await lapping();
+      await drive(parked(43));
+      expect(stateOf(container).isParked, isFalse);
+
+      await drive(<PositionFix>[still(44)]);
+      expect(stateOf(container).isParked, isTrue);
+      await drive(<PositionFix>[still(163)]);
+      expect(stateOf(container).phase, LapTimerPhase.running);
+
+      await drive(<PositionFix>[still(164)]);
+      expect(stateOf(container).phase, LapTimerPhase.finished);
+      expect(stateOf(container).isParked, isTrue);
+    });
+
+    test('driving off takes the question back', () async {
+      final ProviderContainer container = await lapping();
+      await drive(parked(60));
+      await drive(<PositionFix>[still(61, mph: 12)]);
+      expect(stateOf(container).isParked, isFalse);
+
+      // The next stop is timed from its own start.
+      await drive(<PositionFix>[still(170), still(199)]);
+      expect(stateOf(container).isParked, isFalse);
+      await drive(<PositionFix>[still(200)]);
+      expect(stateOf(container).isParked, isTrue);
+    });
+
+    test('carrying on is not asked about again until the next stop', () async {
+      final ProviderContainer container = await lapping();
+      await drive(parked(60));
+      container.read(sessionRecorderProvider.notifier).keepDriving();
+      await drive(<PositionFix>[still(400)]);
+      expect(stateOf(container).phase, LapTimerPhase.running);
+      expect(stateOf(container).isParked, isFalse);
+
+      await drive(<PositionFix>[still(401, mph: 30), still(402), still(440)]);
+      expect(stateOf(container).isParked, isTrue);
+    });
+
+    test('a car waiting on the grid is never asked', () async {
+      final ProviderContainer container = containerWith();
+      await container
+          .read(sessionRecorderProvider.notifier)
+          .start(setup, now: origin);
+      await drive(<PositionFix>[fixAt(lng: -0.004, seconds: 1), still(2)]);
+      await drive(<PositionFix>[still(600)]);
+      expect(stateOf(container).phase, LapTimerPhase.armed);
+      expect(stateOf(container).isParked, isFalse);
+    });
+
+    test('a phone that goes quiet when it stops is still noticed', () {
+      fakeAsync((FakeAsync async) {
+        store = FakeRecordingStore();
+        final ProviderContainer container = containerWith();
+        unawaited(
+          container
+              .read(sessionRecorderProvider.notifier)
+              .start(setup, now: origin),
+        );
+        async.flushMicrotasks();
+        for (final PositionFix fix in <PositionFix>[...passAt(5), still(14)]) {
+          fixes.add(fix);
+          async.flushMicrotasks();
+        }
+
+        async.elapse(const Duration(seconds: 29));
+        expect(stateOf(container).isParked, isFalse);
+        async.elapse(const Duration(seconds: 1));
+        expect(stateOf(container).isParked, isTrue);
+        async.elapse(const Duration(minutes: 2));
+        expect(stateOf(container).phase, LapTimerPhase.finished);
+      });
+    });
+
+    test(
+      'a car whose speed is missing is not taken for a parked one',
+      () async {
+        final ProviderContainer container = await lapping();
+        await drive(<PositionFix>[
+          for (int s = 14; s < 80; s++)
+            fixAt(
+              lng: -0.003 + s * 0.0001,
+              lat: -0.005,
+              seconds: s.toDouble(),
+              speedMph: 0,
+            ),
+        ]);
+        expect(stateOf(container).isParked, isFalse);
+      },
+    );
+
+    test('never with the setting off, and never on a free drive', () async {
+      final ProviderContainer off = containerWith();
+      await off.read(endWhenParkedProvider.notifier).set(enabled: false);
+      await off
+          .read(sessionRecorderProvider.notifier)
+          .start(setup, now: origin);
+      final ProviderContainer free = await lapping(
+        on: const LapTimerSetup.untimed(sessionType: SessionType.freeDrive),
+      );
+
+      await drive(parked(300));
+      expect(stateOf(off).isParked, isFalse);
+      expect(stateOf(off).phase, LapTimerPhase.running);
+      expect(stateOf(free).isParked, isFalse);
+    });
+  });
 
   group('arming', () {
     test('starts the out-lap and waits for a fix', () async {

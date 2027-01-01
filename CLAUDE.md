@@ -397,6 +397,10 @@ abandoned one. So `RecordedLapRows` records every boundary as it happens and
   never closes the lap that was running. That unclosed last lap is the in-lap,
   and marking it finished is how a half-lap becomes a personal best and then
   the benchmark for every later session at the track.
+* A circuit session ends itself after 90 seconds outside the track
+  (`boundsExitGrace`), or once the car is parked: after 30 seconds standing the
+  End sheet opens, and with no answer the session ends 2 minutes later. Parking
+  counts **only once a lap has begun**, so waiting on the grid ends nothing.
 * `duration_ms` is the interval the timer measured and the driver was shown,
   to the millisecond. Never `ended_at - started_at` recomputed.
 * Every lap goes, lap 0 included; any lap omitted falls back to sample bounds.

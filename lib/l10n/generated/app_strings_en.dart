@@ -1203,6 +1203,14 @@ class AppStringsEn extends AppStrings {
       'Your laps are saved and upload when you have a connection.';
 
   @override
+  String get stopwatchEndParkedBody => 'Drive off to keep going.';
+
+  @override
+  String stopwatchEndParkedTitle(String time) {
+    return 'Ending in $time';
+  }
+
+  @override
   String get stopwatchEndConfirmAction => 'End session';
 
   @override
@@ -2788,6 +2796,19 @@ class AppStringsEn extends AppStrings {
   String get settingsAboutSubtitle => 'Version and legal';
 
   @override
+  String get settingsCircuit => 'Circuit sessions';
+
+  @override
+  String get settingsCircuitSubtitle => 'Ending when you park';
+
+  @override
+  String get settingsEndWhenParked => 'End when parked';
+
+  @override
+  String get settingsEndWhenParkedDetail =>
+      'Ends the session when you\'ve stopped driving.';
+
+  @override
   String get settingsPrivacy => 'Privacy';
 
   @override
@@ -2894,6 +2915,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get sessionSavedAutoEnded => 'Ended when you left the track.';
+
+  @override
+  String get sessionSavedParked => 'Ended after you parked.';
 
   @override
   String get sessionSavedBestLap => 'best lap';

@@ -2233,6 +2233,18 @@ abstract class AppStrings {
   /// **'Your laps are saved and upload when you have a connection.'**
   String get stopwatchEndConfirmBody;
 
+  /// No description provided for @stopwatchEndParkedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive off to keep going.'**
+  String get stopwatchEndParkedBody;
+
+  /// No description provided for @stopwatchEndParkedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending in {time}'**
+  String stopwatchEndParkedTitle(String time);
+
   /// No description provided for @stopwatchEndConfirmAction.
   ///
   /// In en, this message translates to:
@@ -4855,6 +4867,30 @@ abstract class AppStrings {
   /// **'Version and legal'**
   String get settingsAboutSubtitle;
 
+  /// No description provided for @settingsCircuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Circuit sessions'**
+  String get settingsCircuit;
+
+  /// No description provided for @settingsCircuitSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending when you park'**
+  String get settingsCircuitSubtitle;
+
+  /// No description provided for @settingsEndWhenParked.
+  ///
+  /// In en, this message translates to:
+  /// **'End when parked'**
+  String get settingsEndWhenParked;
+
+  /// No description provided for @settingsEndWhenParkedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends the session when you\'ve stopped driving.'**
+  String get settingsEndWhenParkedDetail;
+
   /// No description provided for @settingsPrivacy.
   ///
   /// In en, this message translates to:
@@ -5064,6 +5100,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Ended when you left the track.'**
   String get sessionSavedAutoEnded;
+
+  /// No description provided for @sessionSavedParked.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended after you parked.'**
+  String get sessionSavedParked;
 
   /// No description provided for @sessionSavedBestLap.
   ///

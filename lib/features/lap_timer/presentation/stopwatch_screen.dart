@@ -145,7 +145,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
   /// leaves the track. In the second case `stop()` is already under way and
   /// this waits for it: before the recording is closed there is nothing to
   /// upload.
-  Future<void> _finish({required bool autoEnded}) async {
+  Future<void> _finish({required SessionEnd end}) async {
     if (_ending) return;
     _ending = true;
 
@@ -204,7 +204,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
           setup: widget.setup,
           bestLap: ended.bestLap,
           lapCount: ended.completedLaps,
-          autoEnded: autoEnded,
+          end: end,
           driven: driven,
         ),
       ),
@@ -256,36 +256,25 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
 
   Future<void> _confirmEnd() async {
     if (_ending) return;
-    final AppStrings strings = context.strings;
+    if (_endSheetOpen) return;
+    _endSheetOpen = true;
+    final SessionRecorder recorder = ref.read(sessionRecorderProvider.notifier);
     final bool? confirmed = await showRlSheet<bool>(
       context: context,
       // The sheet is a page of its own and inherits nothing from this screen.
-      builder: (BuildContext sheetContext) => Theme(
-        data: _screenTheme(),
-        child: RlSheet(
-          title: strings.stopwatchEndConfirmTitle,
-          message: strings.stopwatchEndConfirmBody,
-          children: <Widget>[
-            RlButton(
-              label: strings.stopwatchEndConfirmAction,
-              variant: RlButtonVariant.danger,
-              onPressed: () => Navigator.of(sheetContext).pop(true),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            RlButton(
-              // Not "Cancel": the driver is still driving, and the button that
-              // dismisses this should name what they are about to go on doing.
-              label: strings.stopwatchEndConfirmCancel,
-              variant: RlButtonVariant.secondary,
-              onPressed: () => Navigator.of(sheetContext).pop(),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => Theme(data: _screenTheme(), child: const _EndSheet()),
     );
-    if (confirmed != true || !mounted) return;
-    await _finish(autoEnded: false);
+    _endSheetOpen = false;
+    if (!mounted || _ending) return;
+    if (confirmed == true) {
+      await _finish(end: SessionEnd.driver);
+    } else {
+      recorder.keepDriving();
+    }
   }
+
+  /// One sheet for both ways in: the button, and the car being parked.
+  bool _endSheetOpen = false;
 
   ThemeData _verdictTheme() =>
       ref.read(colorSafeProvider) ? _carbonSafe : _carbon;
@@ -328,7 +317,13 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
         }
       }
       if (previous.phase.isRecording && next.phase == LapTimerPhase.finished) {
-        unawaited(_finish(autoEnded: true));
+        unawaited(
+          _finish(
+            end: next.isParked ? SessionEnd.parked : SessionEnd.leftTrack,
+          ),
+        );
+      } else if (next.isParked && !previous.isParked) {
+        unawaited(_confirmEnd());
       }
     });
 
@@ -405,6 +400,89 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
         ),
       ),
     );
+  }
+}
+
+/// Asks whether to end the session.
+///
+/// While the car is parked it also counts down to ending by itself, and it goes
+/// away when the car drives off.
+class _EndSheet extends ConsumerStatefulWidget {
+  const _EndSheet();
+
+  @override
+  ConsumerState<_EndSheet> createState() => _EndSheetState();
+}
+
+class _EndSheetState extends ConsumerState<_EndSheet> {
+  Timer? _tick;
+
+  /// By the phone's clock, which a receiver's can be seconds away from.
+  DateTime? _endsAt;
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(sessionRecorderProvider).isParked) _countDown();
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  void _countDown() {
+    _endsAt = DateTime.now().add(SessionRecorder.parkedAnswerTime);
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<bool>(
+      sessionRecorderProvider.select((LapTimerState s) => s.isParked),
+      (_, bool isParked) {
+        if (isParked) {
+          setState(_countDown);
+        } else if (ModalRoute.of(context)?.isCurrent ?? false) {
+          Navigator.of(context).pop();
+        }
+      },
+    );
+
+    final AppStrings strings = context.strings;
+    final DateTime? endsAt = _endsAt;
+    return RlSheet(
+      title: endsAt == null
+          ? strings.stopwatchEndConfirmTitle
+          : strings.stopwatchEndParkedTitle(_left(endsAt)),
+      message: endsAt == null
+          ? strings.stopwatchEndConfirmBody
+          : strings.stopwatchEndParkedBody,
+      children: <Widget>[
+        RlButton(
+          label: strings.stopwatchEndConfirmAction,
+          variant: RlButtonVariant.danger,
+          onPressed: () => Navigator.of(context).pop(true),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        RlButton(
+          // Not "Cancel": the driver is still driving, and the button that
+          // dismisses this should name what they are about to go on doing.
+          label: strings.stopwatchEndConfirmCancel,
+          variant: RlButtonVariant.secondary,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+    );
+  }
+
+  static String _left(DateTime endsAt) {
+    final int seconds = math.max(
+      0,
+      (endsAt.difference(DateTime.now()).inMilliseconds / 1000).ceil(),
+    );
+    return '${seconds ~/ 60}:${'${seconds % 60}'.padLeft(2, '0')}';
   }
 }
 

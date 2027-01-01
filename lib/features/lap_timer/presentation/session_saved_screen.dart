@@ -23,6 +23,7 @@ import '../../sessions/application/sessions_providers.dart';
 import '../../sessions/presentation/session_summary_screen.dart';
 import '../../shell/application/upload_scheduler.dart';
 import '../../tracks/application/track_config_names.dart';
+import '../application/lap_timer_state.dart';
 import '../application/recording_upload_controller.dart';
 import '../application/session_recorder.dart';
 import 'widgets/road_map.dart';
@@ -36,7 +37,7 @@ class SessionSavedScreen extends ConsumerStatefulWidget {
     required this.setup,
     required this.bestLap,
     required this.lapCount,
-    required this.autoEnded,
+    required this.end,
     this.driven = const <GeoPoint>[],
     super.key,
   });
@@ -46,7 +47,7 @@ class SessionSavedScreen extends ConsumerStatefulWidget {
     required LapTimerSetup setup,
     required LapTime? bestLap,
     required int lapCount,
-    required bool autoEnded,
+    required SessionEnd end,
     List<GeoPoint> driven = const <GeoPoint>[],
   }) {
     return MaterialPageRoute<void>(
@@ -57,7 +58,7 @@ class SessionSavedScreen extends ConsumerStatefulWidget {
         setup: setup,
         bestLap: bestLap,
         lapCount: lapCount,
-        autoEnded: autoEnded,
+        end: end,
         driven: driven,
       ),
     );
@@ -71,7 +72,7 @@ class SessionSavedScreen extends ConsumerStatefulWidget {
   final int lapCount;
 
   /// The recorder ended the session because the car left the track.
-  final bool autoEnded;
+  final SessionEnd end;
 
   /// The way a session without laps went. Empty where there are laps.
   final List<GeoPoint> driven;
@@ -167,7 +168,7 @@ class _SessionSavedScreenState extends ConsumerState<SessionSavedScreen> {
                   0,
                 ),
                 children: <Widget>[
-                  _Heading(setup: widget.setup, autoEnded: widget.autoEnded),
+                  _Heading(setup: widget.setup, end: widget.end),
                   if (widget.bestLap case final LapTime best) ...<Widget>[
                     const SizedBox(height: AppSpacing.xl),
                     _BestLap(best: best),
@@ -242,10 +243,10 @@ class _SessionSavedScreenState extends ConsumerState<SessionSavedScreen> {
 }
 
 class _Heading extends ConsumerWidget {
-  const _Heading({required this.setup, required this.autoEnded});
+  const _Heading({required this.setup, required this.end});
 
   final LapTimerSetup setup;
-  final bool autoEnded;
+  final SessionEnd end;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -274,9 +275,14 @@ class _Heading extends ConsumerWidget {
             style: context.typography.headlineMedium,
           ),
         ),
-        if (autoEnded) ...<Widget>[
+        if (end != SessionEnd.driver) ...<Widget>[
           const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
-          Text(strings.sessionSavedAutoEnded, style: muted),
+          Text(
+            end == SessionEnd.parked
+                ? strings.sessionSavedParked
+                : strings.sessionSavedAutoEnded,
+            style: muted,
+          ),
         ],
       ],
     );

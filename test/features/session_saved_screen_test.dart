@@ -8,6 +8,7 @@ import 'package:orion/core/units/geo_bounds.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/lap_time.dart';
 import 'package:orion/core/units/measurements.dart';
+import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
 import 'package:orion/features/lap_timer/application/recording_upload_controller.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/features/lap_timer/presentation/session_saved_screen.dart';
@@ -90,7 +91,7 @@ void main() {
     WidgetTester tester, {
     LapTimerSetup setup = _circuit,
     LapTime? bestLap = const LapTime.fromMilliseconds(101470),
-    bool autoEnded = false,
+    SessionEnd end = SessionEnd.driver,
     List<GeoPoint> driven = const <GeoPoint>[],
     List<StoredSession> synced = const <StoredSession>[],
   }) async {
@@ -131,7 +132,7 @@ void main() {
             setup: setup,
             bestLap: bestLap,
             lapCount: 14,
-            autoEnded: autoEnded,
+            end: end,
             driven: driven,
           ),
         ),
@@ -295,7 +296,7 @@ void main() {
   testWidgets('says why a session ended by itself', (
     WidgetTester tester,
   ) async {
-    await pump(tester, autoEnded: true);
+    await pump(tester, end: SessionEnd.leftTrack);
 
     expect(find.text('Ended when you left the track.'), findsOneWidget);
   });
