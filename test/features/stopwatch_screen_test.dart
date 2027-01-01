@@ -849,6 +849,72 @@ void main() {
           .recordingById(recordingId);
       expect(saved?.uploadState, RecordingUploadState.pending);
     });
+
+    Future<DateTime> park(WidgetTester tester) async {
+      final DateTime origin = DateTime.now().toUtc();
+      await drive(tester, _passAt(origin, 3));
+      await drive(tester, <PositionFix>[
+        for (final double seconds in <double>[20, 50])
+          _fixAt(
+            origin,
+            lng: -0.003,
+            lat: -0.005,
+            seconds: seconds,
+            speedMph: 0,
+          ),
+      ]);
+      await tester.pump(const Duration(milliseconds: 400));
+      return origin;
+    }
+
+    testWidgets('parking opens the End sheet, and driving off closes it', (
+      WidgetTester tester,
+    ) async {
+      await open(tester, setup);
+      final DateTime origin = await park(tester);
+      expect(find.byType(RlSheet), findsOneWidget);
+      expect(find.textContaining('ends and saves in 2:00'), findsOneWidget);
+
+      await drive(tester, <PositionFix>[
+        _fixAt(origin, lng: -0.002, lat: -0.005, seconds: 60),
+      ]);
+      await tester.pump(const Duration(milliseconds: 600));
+      await _settle(tester);
+      expect(find.byType(RlSheet), findsNothing);
+      expect(find.byType(StopwatchScreen), findsOneWidget);
+    });
+
+    testWidgets('Keep driving closes the parked sheet for good', (
+      WidgetTester tester,
+    ) async {
+      await open(tester, setup);
+      final DateTime origin = await park(tester);
+      await tester.tap(find.text('Keep driving'));
+      await tester.pump(const Duration(milliseconds: 600));
+      await _settle(tester);
+
+      await drive(tester, <PositionFix>[
+        _fixAt(origin, lng: -0.003, lat: -0.005, seconds: 400, speedMph: 0),
+      ]);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(RlSheet), findsNothing);
+      expect(find.byType(StopwatchScreen), findsOneWidget);
+    });
+
+    testWidgets('a parked car nobody answers for ends and saves', (
+      WidgetTester tester,
+    ) async {
+      await open(tester, setup);
+      final DateTime origin = await park(tester);
+      await drive(tester, <PositionFix>[
+        _fixAt(origin, lng: -0.003, lat: -0.005, seconds: 171, speedMph: 0),
+      ]);
+      await tester.pump(const Duration(milliseconds: 600));
+      await _settle(tester);
+      expect(find.byType(RlSheet), findsNothing);
+      expect(find.byType(StopwatchScreen), findsNothing);
+      expect(find.text('Ended after you parked.'), findsOneWidget);
+    });
   });
 
   testWidgets('holds the screen awake while the stopwatch is mounted', (

@@ -25,6 +25,7 @@ import '../../../services/obd/obd_collector.dart';
 import '../../../services/obd/obd_providers.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
 import '../../../services/telemetry/telemetry_source.dart';
+import '../../settings/application/end_when_parked_controller.dart';
 import 'derived_acceleration.dart';
 import 'drive_trail.dart';
 import 'lap_crossing_detector.dart';
@@ -33,6 +34,7 @@ import 'lap_timer_state.dart';
 import 'live_delta.dart';
 import 'personal_best.dart';
 import 'session_minimum.dart';
+import 'standstill_detector.dart';
 
 /// Everything the recorder needs to know about where it is, and what is being
 /// driven there.
@@ -114,6 +116,15 @@ class SessionRecorder extends Notifier<LapTimerState> {
   /// home doesn't record the journey.
   static const Duration boundsExitGrace = Duration(seconds: 90);
 
+  /// How long the car has to stand before the driver is asked whether they are
+  /// done. Long enough that a spin or a short stop passes without a question.
+  static const Duration parkedGrace = Duration(seconds: 30);
+
+  /// How long that question waits before the session ends itself. A session
+  /// ended too soon loses the laps after it, and one ended late only holds a
+  /// parked car.
+  static const Duration parkedAnswerTime = Duration(minutes: 2);
+
   /// How often the crossing detector's verdict is logged while it keeps
   /// saying the same thing. Debug builds only — see [_logCrossingReport].
   static const Duration crossingLogInterval = Duration(seconds: 1);
@@ -181,6 +192,17 @@ class SessionRecorder extends Notifier<LapTimerState> {
   PositionFix? _previousFix;
   DateTime? _lastInsideAt;
 
+  /// Null for a session that never asks: an untimed one, or any with the
+  /// setting off.
+  StandstillDetector? _standstill;
+
+  /// Keeps time for a parked car whose receiver has nothing more to say. A
+  /// phone can go quiet until it moves, and then no fix arrives to notice.
+  Timer? _parkedTimer;
+
+  /// Whether the driver has said, at this stop, that they are carrying on.
+  bool _isStaying = false;
+
   DateTime? _lastCrossingLogAt;
   LapCrossingOutcome? _lastLoggedOutcome;
 
@@ -241,6 +263,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     ref.onDispose(() {
       _disposed = true;
       _sourceRetry?.cancel();
+      _parkedTimer?.cancel();
       unawaited(_subscription?.cancel());
       unawaited(_obd?.stop());
     });
@@ -442,6 +465,10 @@ class SessionRecorder extends Notifier<LapTimerState> {
     _lastFlushAt = startedAt;
     _previousFix = null;
     _lastInsideAt = startedAt;
+    _standstill = setup.timesLaps && ref.read(endWhenParkedProvider)
+        ? StandstillDetector()
+        : null;
+    _isStaying = false;
     _lastCrossingLogAt = null;
     _lastLoggedOutcome = null;
     _bestLapTrace = null;
@@ -570,6 +597,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     final StreamSubscription<PositionFix>? fixes = _subscription;
     _subscription = null;
     _sourceRetry?.cancel();
+    _parkedTimer?.cancel();
     final String? id = state.recordingId;
     _set(state.copyWith(phase: LapTimerPhase.finished));
     unawaited(fixes?.cancel());
@@ -748,7 +776,79 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
     if (next.isOutsideBounds && _hasLeftForGood(fix.timestamp)) {
       await stop();
+      return;
     }
+    await _watchParking(fix);
+  }
+
+  /// Notices the car being parked, and driving off again.
+  ///
+  /// Only once a lap has begun. Before that the car may be waiting on the grid,
+  /// and ending the session there would lose the whole drive.
+  Future<void> _watchParking(PositionFix fix) async {
+    final StandstillDetector? standstill = _standstill;
+    if (standstill == null || !state.phase.isRecording) return;
+    standstill.add(fix);
+    _parkedTimer?.cancel();
+
+    if (standstill.isMoving) {
+      _isStaying = false;
+      _set(state.copyWith(clearParkedAt: true));
+      return;
+    }
+    if (state.phase != LapTimerPhase.running) return;
+    await _checkParked(fix.timestamp);
+  }
+
+  Future<void> _checkParked(DateTime now) async {
+    if (_isStaying) return;
+
+    DateTime? parkedAt = state.parkedAt;
+    if (parkedAt == null) {
+      final DateTime? since = _standstill?.standingSince;
+      if (since == null) return;
+      final DateTime due = since.add(parkedGrace);
+      if (now.isBefore(due)) {
+        // Without a receiver there is no telling what the car is doing.
+        _checkParkedAt(
+          due,
+          now,
+          onlyIf: () => state.gpsLink == GpsLinkState.live,
+        );
+        return;
+      }
+      debugPrint('Orion: the car is parked, asking whether to end');
+      parkedAt = now;
+      _set(state.copyWith(parkedAt: now));
+    }
+
+    final DateTime end = parkedAt.add(parkedAnswerTime);
+    if (now.isBefore(end)) {
+      // Whatever the receiver does: a parked driver switches it off.
+      _checkParkedAt(end, now, onlyIf: () => true);
+      return;
+    }
+    debugPrint('Orion: ending, the car stayed parked');
+    await stop();
+  }
+
+  void _checkParkedAt(
+    DateTime due,
+    DateTime now, {
+    required bool Function() onlyIf,
+  }) {
+    _parkedTimer?.cancel();
+    _parkedTimer = Timer(due.difference(now), () {
+      if (state.phase.isRecording && onlyIf()) unawaited(_checkParked(due));
+    });
+  }
+
+  /// The driver is carrying on, so this stop is not asked about again.
+  void keepDriving() {
+    if (!state.isParked) return;
+    _parkedTimer?.cancel();
+    _isStaying = true;
+    _set(state.copyWith(clearParkedAt: true));
   }
 
   static LapTimerState _placedAt(PositionFix fix, LapTimerState current) =>

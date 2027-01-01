@@ -58,6 +58,17 @@ enum GpsLinkState {
   lost,
 }
 
+/// What ended a session.
+enum SessionEnd {
+  driver,
+
+  /// The car was outside the track's bounds for long enough.
+  leftTrack,
+
+  /// The car was parked, and nobody said they were carrying on.
+  parked,
+}
+
 /// What the lap timer knows right now.
 ///
 /// **Deliberately holds instants, not durations.** `sessionStartedAt` and
@@ -83,6 +94,7 @@ class LapTimerState {
     this.sessionBestSetAt,
     this.sampleCount = 0,
     this.isOutsideBounds = false,
+    this.parkedAt,
     this.position,
     this.speed,
     this.distance = const Distance.fromMetres(0),
@@ -136,6 +148,10 @@ class LapTimerState {
   /// the session on its own.
   final bool isOutsideBounds;
 
+  /// When the car had stood long enough to ask whether the driver is done.
+  /// Null while it drives, and once they say they are carrying on.
+  final DateTime? parkedAt;
+
   /// Where the car is, and how fast it is going, as of the last fix.
   final GeoPoint? position;
   final Speed? speed;
@@ -175,6 +191,8 @@ class LapTimerState {
 
   final AppFailure? failure;
 
+  bool get isParked => parkedAt != null;
+
   bool get hasStartedTiming => phase == LapTimerPhase.running;
 
   /// Racing laps completed. The out-lap is not one.
@@ -194,6 +212,7 @@ class LapTimerState {
     DateTime? sessionBestSetAt,
     int? sampleCount,
     bool? isOutsideBounds,
+    DateTime? parkedAt,
     GeoPoint? position,
     Speed? speed,
     Distance? distance,
@@ -204,6 +223,7 @@ class LapTimerState {
     int? crossingCount,
     AppFailure? failure,
     bool clearFailure = false,
+    bool clearParkedAt = false,
     bool clearLiveDelta = false,
     bool clearLiveDeltaAllTime = false,
     bool clearPredictedLap = false,
@@ -226,6 +246,7 @@ class LapTimerState {
       sessionBestSetAt: sessionBestSetAt ?? this.sessionBestSetAt,
       sampleCount: sampleCount ?? this.sampleCount,
       isOutsideBounds: isOutsideBounds ?? this.isOutsideBounds,
+      parkedAt: clearParkedAt ? null : parkedAt ?? this.parkedAt,
       position: position ?? this.position,
       speed: speed ?? this.speed,
       distance: distance ?? this.distance,
@@ -257,6 +278,7 @@ class LapTimerState {
           other.sessionBestSetAt == sessionBestSetAt &&
           other.sampleCount == sampleCount &&
           other.isOutsideBounds == isOutsideBounds &&
+          other.parkedAt == parkedAt &&
           other.position == position &&
           other.speed == speed &&
           other.distance == distance &&
@@ -281,7 +303,7 @@ class LapTimerState {
     predictedLap,
     sessionBestSetAt,
     sampleCount,
-    Object.hash(isOutsideBounds, position, speed, distance),
+    Object.hash(isOutsideBounds, parkedAt, position, speed, distance),
     gpsLink,
     obdLink,
     Object.hash(crossingReport, lastAcceptedCrossing, crossingCount, failure),
