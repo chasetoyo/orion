@@ -25,7 +25,6 @@ import '../../../services/obd/obd_collector.dart';
 import '../../../services/obd/obd_providers.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
 import '../../../services/telemetry/telemetry_source.dart';
-import '../../settings/application/pause_when_stopped_controller.dart';
 import 'derived_acceleration.dart';
 import 'drive_trail.dart';
 import 'lap_crossing_detector.dart';
@@ -34,7 +33,6 @@ import 'lap_timer_state.dart';
 import 'live_delta.dart';
 import 'personal_best.dart';
 import 'session_minimum.dart';
-import 'standstill_detector.dart';
 
 /// Everything the recorder needs to know about where it is, and what is being
 /// driven there.
@@ -183,17 +181,6 @@ class SessionRecorder extends Notifier<LapTimerState> {
   PositionFix? _previousFix;
   DateTime? _lastInsideAt;
 
-  /// Null for a session that never pauses: an untimed one, or any with the
-  /// setting off.
-  StandstillDetector? _standstill;
-
-  /// Pauses a stopped car whose receiver has nothing more to say. A phone can
-  /// go quiet until it moves, and then no fix arrives to notice the time.
-  Timer? _standstillTimer;
-
-  /// Where the car was last seen during a pause.
-  PositionFix? _heldFix;
-
   DateTime? _lastCrossingLogAt;
   LapCrossingOutcome? _lastLoggedOutcome;
 
@@ -254,7 +241,6 @@ class SessionRecorder extends Notifier<LapTimerState> {
     ref.onDispose(() {
       _disposed = true;
       _sourceRetry?.cancel();
-      _standstillTimer?.cancel();
       unawaited(_subscription?.cancel());
       unawaited(_obd?.stop());
     });
@@ -456,10 +442,6 @@ class SessionRecorder extends Notifier<LapTimerState> {
     _lastFlushAt = startedAt;
     _previousFix = null;
     _lastInsideAt = startedAt;
-    _standstill = setup.timesLaps && ref.read(pauseWhenStoppedProvider)
-        ? StandstillDetector()
-        : null;
-    _heldFix = null;
     _lastCrossingLogAt = null;
     _lastLoggedOutcome = null;
     _bestLapTrace = null;
@@ -549,7 +531,6 @@ class SessionRecorder extends Notifier<LapTimerState> {
         debugPrint('Orion: position stream ended');
         _set(state.copyWith(gpsLink: GpsLinkState.lost));
         _detector?.breakTrace();
-        _heldFix = null;
         _sourceRetry = Timer(sourceRetryDelay, () => _listenTo(source));
       },
     );
@@ -589,7 +570,6 @@ class SessionRecorder extends Notifier<LapTimerState> {
     final StreamSubscription<PositionFix>? fixes = _subscription;
     _subscription = null;
     _sourceRetry?.cancel();
-    _standstillTimer?.cancel();
     final String? id = state.recordingId;
     _set(state.copyWith(phase: LapTimerPhase.finished));
     unawaited(fixes?.cancel());
@@ -723,7 +703,6 @@ class SessionRecorder extends Notifier<LapTimerState> {
       }
       return;
     }
-    if (_holdWhileStopped(fix)) return;
     _logGap(fix, sessionStart);
 
     LapTimerState next = _withLiveGps(state);
@@ -770,92 +749,6 @@ class SessionRecorder extends Notifier<LapTimerState> {
     if (next.isOutsideBounds && _hasLeftForGood(fix.timestamp)) {
       await stop();
     }
-  }
-
-  /// Pauses and resumes the session as the car stops and drives off. True when
-  /// [fix] belongs to a pause, and so not to the recording.
-  ///
-  /// **Only the recording and the session clock stop.** The lap goes on being
-  /// timed, because a lap is closed by a crossing and lasts as long as it
-  /// lasted: taking the stop out of it would turn a spin into a personal best.
-  bool _holdWhileStopped(PositionFix fix) {
-    final StandstillDetector? standstill = _standstill;
-    if (standstill == null) return false;
-    standstill.add(fix);
-
-    if (!state.isPaused) {
-      if (!standstill.hasStoodFor(
-        StandstillDetector.limit,
-        at: fix.timestamp,
-      )) {
-        _timeStandstill(standstill);
-        return false;
-      }
-      _pause(fix.timestamp);
-    } else if (standstill.isMoving) {
-      _resume(fix.timestamp);
-      return false;
-    }
-
-    _heldFix = fix;
-    // Dropped, or the first sample after the pause would carry a reading from
-    // somewhere in the middle of it.
-    _obd?.take();
-    _set(_placedAt(fix, _withLiveGps(state)));
-    return true;
-  }
-
-  void _timeStandstill(StandstillDetector standstill) {
-    final DateTime? since = standstill.standingSince;
-    if (since == null) {
-      _standstillTimer?.cancel();
-      _standstillTimer = null;
-      return;
-    }
-    _standstillTimer ??= Timer(StandstillDetector.limit, () {
-      _standstillTimer = null;
-      // Without a receiver there is no telling what the car is doing.
-      if (!state.phase.isRecording ||
-          state.isPaused ||
-          state.gpsLink != GpsLinkState.live) {
-        return;
-      }
-      _pause(since.add(StandstillDetector.limit));
-    });
-  }
-
-  void _pause(DateTime at) {
-    _standstillTimer?.cancel();
-    _standstillTimer = null;
-    debugPrint('Orion: paused, the car has stopped');
-    _set(
-      state.copyWith(
-        pausedAt: at,
-        clearLiveDelta: true,
-        clearLiveDeltaAllTime: true,
-        clearPredictedLap: true,
-      ),
-    );
-    unawaited(_flush(force: true));
-  }
-
-  void _resume(DateTime at) {
-    final Duration sincePause = at.difference(state.pausedAt!);
-    final Duration paused = sincePause.isNegative ? Duration.zero : sincePause;
-    debugPrint('Orion: resumed after ${paused.inSeconds} s');
-    // Time parked outside the track is not time spent driving away from it.
-    _lastInsideAt = _lastInsideAt?.add(paused);
-    // The next stride starts from where the car was parked, so pulling away
-    // over the line still counts.
-    if (_heldFix case final PositionFix held) {
-      _detector
-        ?..breakTrace()
-        ..offer(held);
-    }
-    _heldFix = null;
-    _set(
-      state.copyWith(clearPausedAt: true, pausedFor: state.pausedFor + paused),
-    );
   }
 
   static LapTimerState _placedAt(PositionFix fix, LapTimerState current) =>
@@ -1209,7 +1102,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     required DateTime now,
     required bool useAllTimeBest,
   }) {
-    if (state.phase != LapTimerPhase.running || state.isPaused) return null;
+    if (state.phase != LapTimerPhase.running) return null;
     if (!_currentLap.isUsable) return null;
 
     final LapTrace? reference = useAllTimeBest

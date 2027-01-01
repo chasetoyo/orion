@@ -525,7 +525,6 @@ class _TimerLayout extends StatelessWidget {
     final LapTime? best = showPersonalBest ? personalBest : state.bestLap;
     final LapTime? finished = finishedLap;
     final bool isTiming = state.phase == LapTimerPhase.running;
-    final bool canToggle = isTiming && !state.isPaused;
 
     // While a finished lap is on screen the colour judges that lap, not the
     // first metres of the next one.
@@ -622,8 +621,8 @@ class _TimerLayout extends StatelessWidget {
           ],
           Expanded(
             child: Semantics(
-              button: canToggle,
-              label: !canToggle
+              button: isTiming,
+              label: !isTiming
                   ? null
                   : !showDelta
                   ? strings.stopwatchCurrentLap
@@ -631,7 +630,7 @@ class _TimerLayout extends StatelessWidget {
                   ? strings.stopwatchGapToBest
                   : strings.stopwatchGapToSessionBest,
               child: GestureDetector(
-                onTap: canToggle ? onToggleView : null,
+                onTap: isTiming ? onToggleView : null,
                 behavior: HitTestBehavior.opaque,
                 child: outline == null
                     ? Center(child: readout)
@@ -737,10 +736,10 @@ const String _dash = '—';
 
 /// How long the session has been going.
 String _sessionClock(LapTimerState state, DateTime now) {
-  final Duration? length = state.sessionLength(now);
-  if (length == null) return _dash;
+  final DateTime? start = state.sessionStartedAt;
+  if (start == null) return _dash;
   return LapTime.fromMilliseconds(
-    math.max(0, length.inMilliseconds),
+    math.max(0, now.difference(start).inMilliseconds),
   ).clockLabel;
 }
 
@@ -815,7 +814,6 @@ class _Readouts extends StatelessWidget {
     final AppPalette palette = context.palette;
     final GpsLinkState link = state.gpsLink;
     final bool isTiming = state.phase == LapTimerPhase.running;
-    final bool showsNumber = isTiming && !state.isPaused;
 
     // The out-lap is what the driver is genuinely doing once fixes arrive;
     // before that the honest thing to say is that the receiver is not there.
@@ -834,13 +832,6 @@ class _Readouts extends StatelessWidget {
             // finished, or been the best.
             child: link == GpsLinkState.lost
                 ? _StatusLine(text: strings.stopwatchGpsSignalLost)
-                : state.isPaused
-                ? Text(
-                    strings.stopwatchPausedHint,
-                    style: context.typography.titleMedium?.copyWith(
-                      color: palette.ink,
-                    ),
-                  )
                 : isTiming && link == GpsLinkState.acquiring
                 ? _StatusLine(text: strings.stopwatchGpsAcquiringLong)
                 : tone == _TimerTone.best
@@ -856,7 +847,7 @@ class _Readouts extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         Flexible(
-          child: showsNumber
+          child: isTiming
               ? _GiantNumber(
                   readout: _readout(),
                   color: palette.ink,
@@ -868,9 +859,7 @@ class _Readouts extends StatelessWidget {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: _messageWidth),
                     child: Text(
-                      state.isPaused
-                          ? strings.stopwatchPaused
-                          : waiting
+                      waiting
                           ? strings.stopwatchWaitingForGps
                           : strings.stopwatchOutLapHint,
                       textAlign: TextAlign.center,

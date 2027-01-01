@@ -4,11 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
-import 'package:orion/features/settings/application/pause_when_stopped_controller.dart';
 import 'package:orion/features/settings/presentation/about_settings_screen.dart';
 import 'package:orion/features/settings/presentation/account_settings_screen.dart';
 import 'package:orion/features/settings/presentation/appearance_settings_screen.dart';
-import 'package:orion/features/settings/presentation/circuit_settings_screen.dart';
 import 'package:orion/features/settings/presentation/settings_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/app_info/app_info_providers.dart';
@@ -72,7 +70,6 @@ void main() {
 
     for (final String label in <String>[
       'Appearance',
-      'Circuit sessions',
       'Account',
       'Privacy',
       'Report a problem',
@@ -112,25 +109,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AppearanceSettingsScreen), findsOneWidget);
-  });
-
-  testWidgets('circuit sessions turns the pause off', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(_host());
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Circuit sessions'));
-    await tester.pumpAndSettle();
-
-    final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(CircuitSettingsScreen)),
-    );
-    expect(container.read(pauseWhenStoppedProvider), isTrue);
-
-    await tester.tap(find.text('Pause when stopped'));
-    await tester.pumpAndSettle();
-    expect(container.read(pauseWhenStoppedProvider), isFalse);
   });
 
   testWidgets('account opens its own page', (WidgetTester tester) async {
