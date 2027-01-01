@@ -20,6 +20,10 @@ const String pairedObdAdapterKey = 'devices.obdAdapterHardwareId';
 /// Where the chosen channel list is stored, as a JSON array.
 const String obdChannelsKey = 'obd.channels';
 
+/// Where every channel the driver entered by hand is kept, as a JSON array.
+/// One that is switched off is not in [obdChannelsKey], and would be lost.
+const String obdCustomChannelsKey = 'obd.customChannels';
+
 /// Present once the driver has saved a list in a version that offers the
 /// [ObdChannel.sharedOnly] channels, so one missing from it was turned off.
 const String obdExtrasOfferedKey = 'obd.extrasOffered';
@@ -70,6 +74,38 @@ Future<void> rememberPairedObdAdapter(
     return;
   }
   await store.setString(pairedObdAdapterKey, hardwareId);
+}
+
+Future<void> saveCustomObdChannels(
+  KeyValueStore store,
+  List<ObdChannel> channels,
+) => store.setString(
+  obdCustomChannelsKey,
+  jsonEncode(<Map<String, Object?>>[
+    for (final ObdChannel channel in channels) channel.toJson(),
+  ]),
+);
+
+/// Every hand-entered channel, on or off, in the order they were added.
+///
+/// [selected] fills in for a list saved before the ones switched off were
+/// kept.
+List<ObdChannel> readCustomObdChannels(
+  KeyValueStore store,
+  List<ObdChannel> selected,
+) {
+  final String? stored = store.getString(obdCustomChannelsKey);
+  final List<ObdChannel> kept = stored == null
+      ? const <ObdChannel>[]
+      : decodeObdChannels(stored) ?? const <ObdChannel>[];
+  final Set<String> names = <String>{
+    for (final ObdChannel channel in kept) channel.name,
+  };
+  return <ObdChannel>[
+    ...kept,
+    for (final ObdChannel channel in selected)
+      if (!channel.isStandard && !names.contains(channel.name)) channel,
+  ];
 }
 
 Future<void> saveObdChannels(

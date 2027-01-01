@@ -108,7 +108,15 @@ class AppStringsEn extends AppStrings {
   String get authSignOutSheetTitle => 'Sign out?';
 
   @override
-  String get authSignOutSheetBody => 'Recorded sessions stay on this device.';
+  String authSignOutSheetBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessions haven\'t uploaded yet. They stay on this phone.',
+      one: '1 session hasn\'t uploaded yet. It stays on this phone.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get authVerifyTitle => 'Verify your email';
@@ -146,8 +154,7 @@ class AppStringsEn extends AppStrings {
   String get authVerifiedTitle => 'Email verified';
 
   @override
-  String get authVerifiedBody =>
-      'Your email has been verified.\nTap below to sign in.';
+  String get authVerifiedBody => 'You\'re signed in.';
 
   @override
   String get authContinueAction => 'Continue';
@@ -407,6 +414,10 @@ class AppStringsEn extends AppStrings {
       'The track and all of its layouts will be deleted.';
 
   @override
+  String get trackDeleteTrackKeepsSessions =>
+      'The track and all of its layouts will be deleted. Your sessions here are kept, but lose the track\'s name.';
+
+  @override
   String get trackDeleteTrackConfirm => 'Delete';
 
   @override
@@ -612,7 +623,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String sessionsRemoveSheetBody(String name) {
-    return 'This can\'t be undone.';
+    return '$name\nThis can\'t be undone.';
   }
 
   @override
@@ -1885,6 +1896,17 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get obdChannelSave => 'Save channel';
+
+  @override
+  String get obdChannelDelete => 'Delete channel';
+
+  @override
+  String get obdChannelDeleteTitle => 'Delete this channel?';
+
+  @override
+  String obdChannelDeleteBody(String channel) {
+    return '$channel\nThis can\'t be undone.';
+  }
 
   @override
   String get obdChannelInvalidName => 'Give the channel a name.';

@@ -268,6 +268,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Delete this track?'), findsOneWidget);
+    expect(find.textContaining('Your sessions'), findsNothing);
+  });
+
+  testWidgets('deleting a track says what becomes of its sessions', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(_ownedTrack(), sessions: _sessions(1)));
+    await tester.pumpAndSettle();
+    await _openMenu(tester);
+    await tester.tap(find.text('Delete track'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Your sessions here are kept'), findsOneWidget);
   });
 
   testWidgets('renaming a layout keeps Save whole above the keyboard', (

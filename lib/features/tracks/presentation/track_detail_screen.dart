@@ -299,7 +299,9 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
     final bool? confirmed = await RlSheet.confirm(
       context: context,
       title: strings.trackDeleteTrackTitle,
-      message: strings.trackDeleteTrackBody,
+      message: ref.read(sessionsForTrackProvider(track.id)).isEmpty
+          ? strings.trackDeleteTrackBody
+          : strings.trackDeleteTrackKeepsSessions,
       confirmLabel: strings.trackDeleteTrackConfirm,
       cancelLabel: strings.actionCancel,
       isDestructive: true,

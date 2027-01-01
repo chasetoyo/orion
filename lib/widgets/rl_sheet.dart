@@ -167,7 +167,7 @@ class RlSheet extends StatelessWidget {
   static Future<bool?> confirm({
     required BuildContext context,
     required String title,
-    required String message,
+    required String? message,
     required String confirmLabel,
     required String cancelLabel,
     bool isDestructive = false,

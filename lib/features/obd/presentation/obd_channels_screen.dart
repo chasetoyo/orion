@@ -57,6 +57,9 @@ class ObdChannelsScreen extends ConsumerWidget {
     final ObdChannel? edited = await showObdChannelSheet(
       context: context,
       existing: existing,
+      onDelete: () => ref
+          .read(obdChannelsControllerProvider.notifier)
+          .removeCustom(existing),
     );
     if (edited == null) return;
     await ref
@@ -81,14 +84,16 @@ class ObdChannelsScreen extends ConsumerWidget {
 
     Widget row(ObdChannel channel, {required bool custom}) => _ChannelRow(
       channel: channel,
-      isSelected: custom || state.isSelected(channel),
+      isSelected: custom
+          ? state.isCustomSelected(channel)
+          : state.isSelected(channel),
       isRetired:
           state.isRetired(channel) ||
           (live?.retired.contains(channel.name) ?? false),
       isSkipped: live?.skipped.contains(channel.name) ?? false,
       reading: readings[channel.name],
       onToggle: () => custom
-          ? controller.removeCustom(channel)
+          ? controller.toggleCustom(channel)
           : controller.toggle(channel),
       onEdit: custom ? () => _editCustom(context, ref, channel) : null,
     );

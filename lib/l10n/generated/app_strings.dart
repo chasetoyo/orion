@@ -280,8 +280,8 @@ abstract class AppStrings {
   /// No description provided for @authSignOutSheetBody.
   ///
   /// In en, this message translates to:
-  /// **'Recorded sessions stay on this device.'**
-  String get authSignOutSheetBody;
+  /// **'{count, plural, =1{1 session hasn\'t uploaded yet. It stays on this phone.} other{{count} sessions haven\'t uploaded yet. They stay on this phone.}}'**
+  String authSignOutSheetBody(int count);
 
   /// No description provided for @authVerifyTitle.
   ///
@@ -346,7 +346,7 @@ abstract class AppStrings {
   /// No description provided for @authVerifiedBody.
   ///
   /// In en, this message translates to:
-  /// **'Your email has been verified.\nTap below to sign in.'**
+  /// **'You\'re signed in.'**
   String get authVerifiedBody;
 
   /// No description provided for @authContinueAction.
@@ -823,6 +823,12 @@ abstract class AppStrings {
   /// **'The track and all of its layouts will be deleted.'**
   String get trackDeleteTrackBody;
 
+  /// No description provided for @trackDeleteTrackKeepsSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'The track and all of its layouts will be deleted. Your sessions here are kept, but lose the track\'s name.'**
+  String get trackDeleteTrackKeepsSessions;
+
   /// No description provided for @trackDeleteTrackConfirm.
   ///
   /// In en, this message translates to:
@@ -1186,7 +1192,7 @@ abstract class AppStrings {
   /// No description provided for @sessionsRemoveSheetBody.
   ///
   /// In en, this message translates to:
-  /// **'This can\'t be undone.'**
+  /// **'{name}\nThis can\'t be undone.'**
   String sessionsRemoveSheetBody(String name);
 
   /// No description provided for @sessionsRemoveConfirm.
@@ -3414,6 +3420,24 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Save channel'**
   String get obdChannelSave;
+
+  /// No description provided for @obdChannelDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete channel'**
+  String get obdChannelDelete;
+
+  /// No description provided for @obdChannelDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this channel?'**
+  String get obdChannelDeleteTitle;
+
+  /// No description provided for @obdChannelDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{channel}\nThis can\'t be undone.'**
+  String obdChannelDeleteBody(String channel);
 
   /// No description provided for @obdChannelInvalidName.
   ///

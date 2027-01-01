@@ -195,6 +195,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(RlSheet), findsOneWidget);
+      // Nothing is waiting to upload, so there is nothing to reassure about.
+      expect(find.textContaining('uploaded yet'), findsNothing);
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.byType(Dialog), findsNothing);
     });

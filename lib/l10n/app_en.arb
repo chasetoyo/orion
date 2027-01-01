@@ -45,7 +45,10 @@
   },
 
   "authSignOutSheetTitle": "Sign out?",
-  "authSignOutSheetBody": "Recorded sessions stay on this device.",
+  "authSignOutSheetBody": "{count, plural, =1{1 session hasn't uploaded yet. It stays on this phone.} other{{count} sessions haven't uploaded yet. They stay on this phone.}}",
+  "@authSignOutSheetBody": {
+    "placeholders": { "count": { "type": "int" } }
+  },
 
   "authVerifyTitle": "Verify your email",
   "authVerifySubtitle": "We sent a link to {email}.",
@@ -63,7 +66,7 @@
   "authVerifyNotVerifiedYet": "Not verified yet. Open the link, then try again.",
   "authVerifyUseAnotherAccount": "Use a different account",
   "authVerifiedTitle": "Email verified",
-  "authVerifiedBody": "Your email has been verified.\nTap below to sign in.",
+  "authVerifiedBody": "You're signed in.",
   "authContinueAction": "Continue",
 
   "validationEmailRequired": "Enter your email address",
@@ -153,6 +156,7 @@
   "trackEditTrackTitle": "Edit track",
   "trackDeleteTrackTitle": "Delete this track?",
   "trackDeleteTrackBody": "The track and all of its layouts will be deleted.",
+  "trackDeleteTrackKeepsSessions": "The track and all of its layouts will be deleted. Your sessions here are kept, but lose the track's name.",
   "trackDeleteTrackConfirm": "Delete",
   "trackEditorDiscardTitle": "Discard this track?",
   "trackEditorDiscardBody": "Nothing you've drawn will be kept.",
@@ -242,7 +246,7 @@
   "sessionsNoMatchTitle": "No sessions match",
   "sessionsNoMatchBody": "Try a different search, or clear the filters you've set.",
   "sessionsRemoveSheetTitle": "Delete this session?",
-  "sessionsRemoveSheetBody": "This can't be undone.",
+  "sessionsRemoveSheetBody": "{name}\nThis can't be undone.",
   "@sessionsRemoveSheetBody": {
     "placeholders": { "name": { "type": "String" } }
   },
@@ -778,6 +782,12 @@
   "obdChannelHeaderHint": "7E0, optional",
   "obdChannelFormulaHelp": "Value = raw × scale + offset.",
   "obdChannelSave": "Save channel",
+  "obdChannelDelete": "Delete channel",
+  "obdChannelDeleteTitle": "Delete this channel?",
+  "obdChannelDeleteBody": "{channel}\nThis can't be undone.",
+  "@obdChannelDeleteBody": {
+    "placeholders": { "channel": { "type": "String" } }
+  },
   "obdChannelInvalidName": "Give the channel a name.",
   "obdChannelInvalidPid": "A PID is whole bytes of hex, like 0C or 1E1C.",
   "obdChannelInvalidNumber": "That is not a number.",

@@ -219,6 +219,37 @@ void main() {
       expect(container.read(obdChannelsControllerProvider).custom, isEmpty);
     });
 
+    test('switching a custom channel off keeps it', () async {
+      final ProviderContainer container = makeContainer();
+      final ObdChannelsController controller = container.read(
+        obdChannelsControllerProvider.notifier,
+      );
+      await controller.upsertCustom(boost);
+      await controller.toggleCustom(boost);
+
+      // A new container is a restart.
+      final ProviderContainer later = makeContainer();
+      final ObdChannelsState state = later.read(obdChannelsControllerProvider);
+      expect(state.custom.single, boost);
+      expect(state.isCustomSelected(boost), isFalse);
+      expect(later.read(obdChannelsProvider), isNot(contains(boost)));
+
+      await later
+          .read(obdChannelsControllerProvider.notifier)
+          .toggleCustom(boost);
+      expect(later.read(obdChannelsProvider), contains(boost));
+    });
+
+    test('a name kept by one that is off is still taken', () async {
+      final ObdChannelsController controller = makeContainer().read(
+        obdChannelsControllerProvider.notifier,
+      );
+      await controller.upsertCustom(boost);
+      await controller.toggleCustom(boost);
+
+      expect(await controller.upsertCustom(boost), isFalse);
+    });
+
     test('a saved list is what the next session polls', () async {
       final ProviderContainer container = makeContainer();
       await container
@@ -451,6 +482,34 @@ void main() {
         prefs.getString(obdChannelsKey)!,
       );
       expect(stored!.any((ObdChannel c) => c.name == 'Engine RPM'), isFalse);
+    });
+
+    testWidgets('a custom channel is only deleted from its own sheet', (
+      WidgetTester tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(800, 1600)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await saveObdChannels(prefs, <ObdChannel>[boost]);
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(boost.name));
+      await tester.pumpAndSettle();
+      expect(controllerOf(tester).state.selected, isEmpty);
+      expect(find.text(boost.name), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Edit ${boost.name}'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete channel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete this channel?'), findsOneWidget);
+      await tester.tap(find.text('Delete channel').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text(boost.name), findsNothing);
+      expect(find.text('Delete this channel?'), findsNothing);
     });
 
     testWidgets('an empty selection explains itself', (

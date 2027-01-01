@@ -13,9 +13,9 @@ import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_logo.dart';
 import '../../../../widgets/rl_pressable.dart';
-import '../../../../widgets/rl_sheet.dart';
 import '../../../../widgets/rl_skeleton.dart';
 import '../../../auth/application/sign_out_controller.dart';
+import '../../../auth/presentation/sign_out_sheet.dart';
 import '../../../profile/application/profile_providers.dart';
 import '../../../profile/presentation/profile_screen.dart';
 import '../../../settings/presentation/devices_settings_screen.dart';
@@ -38,19 +38,15 @@ class AppDrawer extends ConsumerWidget {
   static const double _leadingWidth = 24;
 
   Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
-    final AppStrings strings = context.strings;
     final NavigatorState navigator = Navigator.of(context);
 
     // A sheet, not an AlertDialog — see `widgets/rl_sheet.dart`.
-    final bool? confirmed = await RlSheet.confirm(
-      context: context,
-      title: strings.authSignOutSheetTitle,
-      message: strings.authSignOutSheetBody,
-      confirmLabel: strings.authSignOutAction,
-      cancelLabel: strings.actionCancel,
+    final bool confirmed = await confirmSignOut(
+      context,
+      ref,
       isDestructive: true,
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
 
     // Close the drawer first; AuthGate replaces the tree once the auth stream
     // reports the sign-out. The controller then clears what belonged to the

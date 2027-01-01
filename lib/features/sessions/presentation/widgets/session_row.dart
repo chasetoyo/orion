@@ -26,6 +26,7 @@ import '../../application/drive_trace.dart';
 import '../../application/session_filters.dart';
 import '../../application/session_listing.dart';
 import 'drive_route_mark.dart';
+import 'session_title.dart';
 
 /// One session in the list: track and layout, when it was, the best lap, and
 /// the score as a corner chip.
@@ -229,17 +230,7 @@ class SessionRow extends ConsumerWidget {
     if (grouping == SessionGrouping.track && listing.configName != null) {
       return listing.configName!;
     }
-    final String? trackName = listing.trackName;
-    if (trackName != null) return trackName;
-
-    // **"Unknown track" is a sync problem; a free drive is not.** An untimed
-    // session with no track attached is exactly what the driver asked for, and
-    // a row that reports it as a missing name sends them looking for a fault.
-    // Named by its discipline instead, which is the only true thing the row
-    // has to lead with.
-    final SessionType? type = listing.sessionType;
-    if (type != null && !type.timesLaps) return type.label(strings);
-    return strings.sessionsUnknownTrack;
+    return nameSession(listing.trackName, listing.sessionType, strings);
   }
 
   String _subtitle(AppStrings strings) {
