@@ -14,6 +14,7 @@ import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_analysis.dart';
 import '../../../../services/database/stored_session.dart';
+import '../../../../widgets/rl_glyph.dart';
 import '../../../settings/application/units_controller.dart';
 import '../../application/drive_trace.dart';
 import 'stat_tiles.dart';
@@ -45,7 +46,7 @@ class DriveSummary extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        SummaryHeading(strings.freeDriveSummary),
+        const SummaryHeading(),
         StatTileRow(
           first: _DistanceTile(metres: summary.totalDistanceM),
           second: _DurationTile(ms: summary.durationMs ?? _wallClockMs),
@@ -53,10 +54,12 @@ class DriveSummary extends ConsumerWidget {
         const SizedBox(height: StatTile.gap),
         StatTileRow(
           first: SpeedTile(
+            glyph: RlGlyphs.gauge,
             label: strings.summaryAvgSpeed,
             mph: summary.avgSpeedMph,
           ),
           second: SpeedTile(
+            glyph: RlGlyphs.peak,
             label: strings.sessionSummaryTopSpeed,
             mph: summary.topSpeedMph,
           ),
@@ -101,6 +104,7 @@ class _DurationTile extends StatelessWidget {
         : (ms / Duration.millisecondsPerMinute).round();
     final int hours = (minutes ?? 0) ~/ Duration.minutesPerHour;
     return StatTile(
+      glyph: RlGlyphs.stopwatch,
       label: strings.freeDriveDuration,
       leading: hours == 0
           ? null
@@ -128,6 +132,7 @@ class _DistanceTile extends ConsumerWidget {
       UnitSystem.metric => distance?.kilometres,
     };
     return StatTile(
+      glyph: RlGlyphs.route,
       label: strings.freeDriveDistance,
       value: value == null
           ? null

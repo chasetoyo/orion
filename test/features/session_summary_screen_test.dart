@@ -90,6 +90,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Room for the cards under the tiles too.
+  void useTallScreen(WidgetTester tester) {
+    tester.view
+      ..physicalSize = const Size(800, 1600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
+
   Future<void> showTiles(WidgetTester tester) async {
     await tester.scrollUntilVisible(
       find.text('Max G'),
@@ -102,6 +110,7 @@ void main() {
   testWidgets(
     'a scored session shows the overall and the four scores it is made of',
     (WidgetTester tester) async {
+      useTallScreen(tester);
       await store.upsertSummary(sessionId, summary());
 
       await tester.pumpWidget(host());
@@ -117,6 +126,18 @@ void main() {
       expect(find.text('Consistency'), findsOneWidget);
       expect(find.text('Control'), findsOneWidget);
       expect(find.text('Execution'), findsOneWidget);
+      // The figures come straight after the best lap, ahead of the score.
+      final List<double> down = <double>[
+        for (final String text in <String>[
+          '1:28.41',
+          'Summary',
+          'Total time',
+          'Top speed',
+          'Driver score',
+        ])
+          tester.getTopLeft(find.text(text)).dy,
+      ];
+      expect(down, List<double>.of(down)..sort());
       // Carries no weight, so it lives on the driver score page.
       expect(find.text('Improvement'), findsNothing);
     },
@@ -125,6 +146,7 @@ void main() {
   testWidgets('a low-confidence score is dimmed and says so', (
     WidgetTester tester,
   ) async {
+    useTallScreen(tester);
     Future<Color?> overallColor(double confidence) async {
       await store.upsertSummary(
         sessionId,
@@ -187,6 +209,7 @@ void main() {
   testWidgets('a withheld overall renders the sub-scores plus the reason', (
     WidgetTester tester,
   ) async {
+    useTallScreen(tester);
     await store.upsertSummary(
       sessionId,
       ApiSessionSummary.fromJson(lowConfidenceSummaryJson()),
@@ -503,11 +526,11 @@ void main() {
     final Finder more = find.bySemanticsLabel('More options');
     final Offset backAt = tester.getCenter(back);
     final Offset moreAt = tester.getCenter(more);
-    final double paceAt = tester.getTopLeft(find.text('Pace')).dy;
+    final double tileAt = tester.getTopLeft(find.text('Total time')).dy;
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.text('Pace')).dy, lessThan(paceAt));
+    expect(tester.getTopLeft(find.text('Total time')).dy, lessThan(tileAt));
     expect(tester.getCenter(back), backAt);
     expect(tester.getCenter(more), moreAt);
 
@@ -726,6 +749,7 @@ void main() {
     }
 
     testWidgets('a first visit says so', (WidgetTester tester) async {
+      useTallScreen(tester);
       await open(tester);
       expect(find.text('First time here'), findsOneWidget);
       expect(find.text('Now your time to beat'), findsOneWidget);
@@ -769,6 +793,7 @@ void main() {
   testWidgets('a layout with no sectors hides Time lost and Execution', (
     WidgetTester tester,
   ) async {
+    useTallScreen(tester);
     await seedLapTimes(<int>[90000, 88412]);
     await store.upsertSummary(
       sessionId,
@@ -790,7 +815,7 @@ void main() {
     expect(find.text('Control'), findsOneWidget);
     expect(find.text('Laps'), findsOneWidget);
     await showTiles(tester);
-    expect(find.text('Overall'), findsOneWidget);
+    expect(find.text('Summary'), findsOneWidget);
   });
 
   testWidgets('time lost is the best lap against the best sectors', (

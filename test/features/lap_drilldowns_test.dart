@@ -401,7 +401,7 @@ void main() {
       WidgetTester tester,
     ) async {
       await openSummary(tester, withCorners: false, withSegments: false);
-      expect(find.text('Overall'), findsOneWidget);
+      expect(find.text('Summary'), findsOneWidget);
       expect(find.text('Time lost'), findsNothing);
       expect(find.byType(TrackPartsMap), findsNothing);
     });

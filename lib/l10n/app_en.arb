@@ -862,7 +862,6 @@
   "scoreReasonNoSubscores": "Not enough data to score this session",
   "scoreReasonUnknown": "Not enough data for this one",
 
-  "freeDriveSummary": "Summary",
   "freeDriveDistance": "Distance",
   "freeDriveDuration": "Duration",
   "freeDriveRecentre": "Back to the car",
@@ -956,7 +955,7 @@
   "@summaryGForce": {
     "placeholders": { "value": { "type": "String" } }
   },
-  "summaryOverall": "Overall",
+  "summaryHeading": "Summary",
   "summaryOnLap": "On lap {number}",
   "@summaryOnLap": {
     "placeholders": { "number": { "type": "int" } }

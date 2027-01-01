@@ -2025,9 +2025,6 @@ class AppStringsEn extends AppStrings {
   String get scoreReasonUnknown => 'Not enough data for this one';
 
   @override
-  String get freeDriveSummary => 'Summary';
-
-  @override
   String get freeDriveDistance => 'Distance';
 
   @override
@@ -2246,7 +2243,7 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get summaryOverall => 'Overall';
+  String get summaryHeading => 'Summary';
 
   @override
   String summaryOnLap(int number) {

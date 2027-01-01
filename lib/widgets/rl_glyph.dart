@@ -81,6 +81,22 @@ enum RlGlyphs {
   arrowDown(<_Part>[_PathPart('M12 5v14'), _PathPart('M19 12l-7 7-7-7')]),
   laps(<_Part>[_PathPart('M21 12a9 9 0 11-3-6.7'), _PathPart('M21 4v5h-5')]),
   gauge(<_Part>[_PathPart('M4 15a8 8 0 1116 0'), _PathPart('M12 15l4-6')]),
+
+  /// An arrow up against a limit: the most there was.
+  peak(<_Part>[
+    _PathPart('M5 4h14'),
+    _PathPart('M12 20V9'),
+    _PathPart('M7 14l5-5 5 5'),
+  ]),
+  route(<_Part>[
+    _CirclePart(6, 19, 2.4),
+    _CirclePart(18, 5, 2.4),
+    _PathPart('M8.4 19H16a3.5 3.5 0 000-7H8a3.5 3.5 0 010-7h7.6'),
+  ]),
+  gMeter(<_Part>[
+    _CirclePart(12, 12, 9),
+    _CirclePart(15, 9, 2.2, filled: true),
+  ]),
   cloudOff(<_Part>[
     _PathPart('M7 18a5 5 0 01-.9-9.9'),
     _PathPart('M9.5 5.4A6 6 0 0117.6 9 4.5 4.5 0 0120 17'),
