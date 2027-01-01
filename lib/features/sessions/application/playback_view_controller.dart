@@ -7,7 +7,7 @@ import '../../../core/storage/storage_providers.dart';
 /// the car or framing the whole route.
 typedef PlaybackView = ({bool onMap, bool following});
 
-/// One choice for every replay, laps and free drives alike, kept on this phone.
+/// One choice for every lap replay, kept on this phone.
 ///
 /// Both default on: the car on real ground is the view a driver recognises.
 class PlaybackViewController extends Notifier<PlaybackView> {
@@ -43,30 +43,3 @@ playbackViewProvider = NotifierProvider<PlaybackViewController, PlaybackView>(
   PlaybackViewController.new,
   name: 'playbackView',
 );
-
-/// The ways to look at a lap being replayed.
-enum PlaybackTab { drive, line, graphs }
-
-/// The view a lap opens on: the one last used, kept on this phone.
-class PlaybackTabController extends Notifier<PlaybackTab> {
-  static const String storageKey = 'playback.tab';
-
-  @override
-  PlaybackTab build() {
-    final String? stored = ref
-        .watch(keyValueStoreProvider)
-        .getString(storageKey);
-    return PlaybackTab.values.asNameMap()[stored] ?? PlaybackTab.drive;
-  }
-
-  Future<void> show(PlaybackTab tab) async {
-    state = tab;
-    await ref.read(keyValueStoreProvider).setString(storageKey, tab.name);
-  }
-}
-
-final NotifierProvider<PlaybackTabController, PlaybackTab> playbackTabProvider =
-    NotifierProvider<PlaybackTabController, PlaybackTab>(
-      PlaybackTabController.new,
-      name: 'playbackTab',
-    );

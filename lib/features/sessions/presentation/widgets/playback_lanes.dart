@@ -17,7 +17,6 @@ import '../../../settings/application/units_controller.dart';
 import '../../application/ghost_lap.dart';
 import '../../application/lap_analysis.dart';
 import '../../application/playback_channel.dart';
-import '../../application/playback_channels_controller.dart';
 import '../../application/playback_lap.dart';
 import 'lane_guide.dart';
 import 'playback_channel_sheet.dart';
@@ -99,6 +98,7 @@ class PlaybackLanes extends ConsumerStatefulWidget {
     required this.index,
     required this.fraction,
     required this.onScrub,
+    required this.onReorder,
     required this.windowS,
     required this.zoom,
     this.comparison,
@@ -162,6 +162,9 @@ class PlaybackLanes extends ConsumerStatefulWidget {
   final int index;
   final double fraction;
   final ValueChanged<double> onScrub;
+
+  /// Given every channel's id in its new order, top first.
+  final ValueChanged<List<String>> onReorder;
 
   @override
   ConsumerState<PlaybackLanes> createState() => _PlaybackLanesState();
@@ -302,9 +305,7 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
                           for (final PlaybackChannel c in channels) c.id,
                         ];
                         order.insert(to, order.removeAt(from));
-                        ref
-                            .read(playbackChannelsControllerProvider.notifier)
-                            .reorder(order);
+                        widget.onReorder(order);
                       },
                       children: <Widget>[
                         for (int i = 0; i < channels.length; i++)

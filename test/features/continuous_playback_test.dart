@@ -9,8 +9,8 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/application/drive_line.dart';
 import 'package:orion/features/sessions/application/lap_analysis.dart';
 import 'package:orion/features/sessions/application/playback_channel.dart';
+import 'package:orion/features/sessions/application/playback_choices_controller.dart';
 import 'package:orion/features/sessions/application/playback_lap.dart';
-import 'package:orion/features/sessions/application/playback_view_controller.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_line_painter.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_shape_view.dart';
@@ -24,6 +24,7 @@ import 'package:orion/services/http/http_providers.dart';
 
 import '../support/fake_session_store.dart';
 import '../support/fake_track_store.dart';
+import '../support/playback_opened_on.dart';
 import '../support/saved_session_seeds.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
@@ -164,7 +165,6 @@ void main() {
       int playedMs = 30000,
     }) async {
       final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
-      await prefs.setString(PlaybackTabController.storageKey, tab.name);
       final FakeSessionStore store = await _store();
       await tester.pumpWidget(
         ProviderScope(
@@ -175,6 +175,7 @@ void main() {
               ScriptedHttpService(<Object?>[]),
             ),
             keyValueStoreProvider.overrideWithValue(prefs),
+            playbackOpenedOn(tab: tab, mapChannel: null),
           ],
           child: MaterialApp(
             theme: AppTheme.light(),

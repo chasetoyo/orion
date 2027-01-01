@@ -25,6 +25,7 @@ class PlaybackGraphsView extends StatelessWidget {
     required this.lanes,
     required this.laneCount,
     this.splits,
+    this.mapLeads = false,
     super.key,
   });
 
@@ -48,6 +49,10 @@ class PlaybackGraphsView extends StatelessWidget {
   /// Both laps segment by segment, under the graphs.
   final Widget? splits;
 
+  /// Gives the map about half the screen and holds it still over the graphs, so
+  /// that it can be dragged. Otherwise it is a strip that scrolls with them.
+  final bool mapLeads;
+
   static const double _leastMap = 130;
   static const double _mostMap = 230;
 
@@ -68,55 +73,79 @@ class PlaybackGraphsView extends StatelessWidget {
         final double room = panel.maxHeight - _PlaceRow.height;
         final double mapHeight = map == null
             ? 0
+            : mapLeads
+            ? math.max(
+                _leastMap,
+                math.min(MediaQuery.sizeOf(context).height / 2, room - least),
+              )
             : math.min(room * 0.33, room - least).clamp(_leastMap, _mostMap);
+        final List<Widget> top = <Widget>[
+          if (map != null)
+            SizedBox(
+              height: mapHeight,
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  map,
+                  Positioned(
+                    top: AppSpacing.sm,
+                    right: AppSpacing.md,
+                    child: PlaybackFollowToggle(
+                      following: following,
+                      onChanged: onFollowing,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          _PlaceRow(place: place, costMs: costMs, legend: legend),
+        ];
+        final List<Widget> graphs = <Widget>[
+          if (laneCount > 0)
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                // Never less than they need, so the lanes do not
+                // scroll inside a page that does.
+                maxHeight: math.max(least, room - mapHeight),
+              ),
+              child: lanes,
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.gutter),
+              child: Text(
+                strings.playbackGraphsPickEmpty,
+                style: context.typography.bodyMedium,
+              ),
+            ),
+          if (splits != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.gutter,
+              ),
+              child: splits,
+            ),
+        ];
+        if (mapLeads) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              ...top,
+              Expanded(
+                child: RlScrollCue(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: graphs,
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
         return RlScrollCue(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              if (map != null)
-                SizedBox(
-                  height: mapHeight,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: <Widget>[
-                      map,
-                      Positioned(
-                        top: AppSpacing.sm,
-                        right: AppSpacing.md,
-                        child: PlaybackFollowToggle(
-                          following: following,
-                          onChanged: onFollowing,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              _PlaceRow(place: place, costMs: costMs, legend: legend),
-              if (laneCount > 0)
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    // Never less than they need, so the lanes do not
-                    // scroll inside a page that does.
-                    maxHeight: math.max(least, room - mapHeight),
-                  ),
-                  child: lanes,
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.all(AppSpacing.gutter),
-                  child: Text(
-                    strings.playbackGraphsPickEmpty,
-                    style: context.typography.bodyMedium,
-                  ),
-                ),
-              if (splits != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.gutter,
-                  ),
-                  child: splits,
-                ),
-            ],
+            children: <Widget>[...top, ...graphs],
           ),
         );
       },

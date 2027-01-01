@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,10 +6,9 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/application/playback_channel.dart';
-import 'package:orion/features/sessions/application/playback_channels_controller.dart';
+import 'package:orion/features/sessions/application/playback_choices_controller.dart';
 import 'package:orion/features/sessions/application/playback_view_controller.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
-import 'package:orion/features/sessions/presentation/widgets/compare_pill.dart';
 import 'package:orion/features/sessions/presentation/widgets/ghost_lap_painter.dart';
 import 'package:orion/features/sessions/presentation/widgets/lane_guide.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_line_painter.dart';
@@ -38,6 +35,7 @@ import 'package:orion/widgets/rl_sheet.dart';
 import '../support/fake_map_tile_source.dart';
 import '../support/fake_session_store.dart';
 import '../support/fake_track_store.dart';
+import '../support/playback_opened_on.dart';
 import '../support/saved_session_seeds.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
@@ -54,12 +52,10 @@ void main() {
     InMemoryKeyValueStore? prefs,
     MapTileSource? tiles,
     int lapNumber = 1,
-    PlaybackTab? tab = PlaybackTab.line,
+    PlaybackTab tab = PlaybackTab.line,
+    List<String>? graphs,
+    String? mapChannel,
   }) {
-    final InMemoryKeyValueStore kept = prefs ?? InMemoryKeyValueStore();
-    if (tab != null) {
-      unawaited(kept.setString(PlaybackTabController.storageKey, tab.name));
-    }
     return ProviderScope(
       overrides: <Override>[
         sessionStoreProvider.overrideWithValue(store),
@@ -67,7 +63,10 @@ void main() {
         httpServiceProvider.overrideWithValue(
           http ?? ScriptedHttpService(<Object?>[]),
         ),
-        keyValueStoreProvider.overrideWithValue(kept),
+        keyValueStoreProvider.overrideWithValue(
+          prefs ?? InMemoryKeyValueStore(),
+        ),
+        playbackOpenedOn(tab: tab, graphs: graphs, mapChannel: mapChannel),
         if (tiles != null) replayTileSourceProvider.overrideWithValue(tiles),
       ],
       child: MaterialApp(
@@ -116,6 +115,8 @@ void main() {
   Future<void> pickGraphs(WidgetTester tester, String graphs) async {
     await tester.tap(find.bySemanticsLabel('Display'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Graph'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(graphs));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Done'));
@@ -125,6 +126,8 @@ void main() {
   /// Opens the Display sheet on the driver's own graphs.
   Future<void> openCustom(WidgetTester tester) async {
     await tester.tap(find.bySemanticsLabel('Display'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Graph'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Custom'));
     await tester.pumpAndSettle();
@@ -249,10 +252,8 @@ void main() {
         sampleJson(elapsedS: 2, lat: 39.24, lng: -77.96, lapNumber: 1),
       ),
     ]);
-    final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
-    await prefs.setString('playback.mapChannel', 'Engine RPM');
 
-    await tester.pumpWidget(host(prefs: prefs));
+    await tester.pumpWidget(host(mapChannel: 'Engine RPM'));
     await tester.pump();
     await tester.pump();
 
@@ -683,7 +684,7 @@ void main() {
       await chooseLap(tester, 'Lap 1', 'Lap 2');
       await tester.pumpAndSettle();
       expect(ghost(), findsNothing);
-      expect(find.text('Compare'), findsOneWidget);
+      expect(find.bySemanticsLabel('Compare'), findsOneWidget);
     });
 
     testWidgets('that is slower still finishes, while the car waits', (
@@ -1238,12 +1239,11 @@ void main() {
       ]);
     }
 
-    testWidgets('opens on Drive, and then on the tab last used', (
+    testWidgets('opens on Drive, with the engine on the dash', (
       WidgetTester tester,
     ) async {
       await seedWithObd(tester);
-      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
-      await tester.pumpWidget(host(prefs: prefs, tab: null));
+      await tester.pumpWidget(host(tab: PlaybackTab.drive));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.byType(PlaybackDriveView), findsOneWidget);
@@ -1257,14 +1257,147 @@ void main() {
       // One lap has one figure for each, and no mark on the bars.
       expect(revs.reading.other, isNull);
       expect(revs.bars.other, isNull);
+    });
 
-      await showGraphs(tester);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(host(prefs: prefs, tab: null));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(PlaybackDriveView), findsNothing);
-      expect(find.byType(PlaybackLanes), findsOneWidget);
+    testWidgets('a change is kept for its session until the app restarts', (
+      WidgetTester tester,
+    ) async {
+      const String other = 'another-session';
+      store = FakeSessionStore(<StoredSession>[
+        storedSession(id: sessionId),
+        storedSession(id: other),
+      ]);
+      for (final String id in <String>[sessionId, other]) {
+        await store.seedLaps(id, <ApiLap>[
+          ApiLap.fromJson(lapJson(lapNumber: 1, id: id, durationMs: 2000)),
+        ]);
+        await store.seedSamples(id, 1, <ApiTelemetrySample>[
+          ApiTelemetrySample.fromJson(
+            sampleJson(
+              elapsedS: 0,
+              lat: 39.23,
+              lng: -77.97,
+              lapNumber: 1,
+              accelX: 0.5,
+            ),
+          ),
+          ApiTelemetrySample.fromJson(
+            sampleJson(
+              elapsedS: 2,
+              lat: 39.24,
+              lng: -77.96,
+              lapNumber: 1,
+              accelX: -0.5,
+            ),
+          ),
+        ]);
+      }
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+      // What an earlier version kept between launches.
+      await prefs.setString('playback.tab', 'graphs');
+      await prefs.setString('playback.channels', '["altitude"]');
+      await prefs.setString('playback.mapChannel', 'pace');
+
+      Future<void> open(String id) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: <Override>[
+              sessionStoreProvider.overrideWithValue(store),
+              trackStoreProvider.overrideWithValue(FakeTrackStore()),
+              httpServiceProvider.overrideWithValue(
+                ScriptedHttpService(<Object?>[]),
+              ),
+              keyValueStoreProvider.overrideWithValue(prefs),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              localizationsDelegates: AppStrings.localizationsDelegates,
+              supportedLocales: AppStrings.supportedLocales,
+              home: LapPlaybackScreen(
+                key: ValueKey<String>(id),
+                sessionId: id,
+                lapNumber: 1,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      List<String> plotted() => <String>[
+        for (final PlaybackChannel c
+            in tester
+                .widget<PlaybackLanes>(find.byType(PlaybackLanes))
+                .channels)
+          c.id,
+      ];
+      const List<String> handling = <String>[
+        PlaybackChannel.speedId,
+        PlaybackChannel.lateralGId,
+        PlaybackChannel.longitudinalGId,
+      ];
+      final Finder braking = find.text('Braking');
+
+      Future<void> expectDefaults(String id) async {
+        await open(id);
+        expect(find.byType(PlaybackDriveView), findsOneWidget);
+        await showGraphs(tester);
+        await tester.pumpAndSettle();
+        expect(plotted(), handling);
+        expect(braking, findsNothing);
+        // The lane, and the key to the map's colours.
+        expect(find.text('Speed'), findsNWidgets(2));
+      }
+
+      await expectDefaults(sessionId);
+      await tester.tap(find.bySemanticsLabel('Display'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Braking and acceleration'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Graph'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Elevation'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      final List<String> chosen = plotted();
+      expect(chosen, isNot(handling));
+      expect(braking, findsOneWidget);
+
+      await expectDefaults(other);
+
+      await open(sessionId);
+      expect(plotted(), chosen);
+      expect(braking, findsOneWidget);
+
+      // A new scope over the same storage is the app started again.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await expectDefaults(sessionId);
+    });
+
+    testWidgets('Display opens on Map, with Speed first', (
+      WidgetTester tester,
+    ) async {
+      await seedWithObd(tester);
+      await tester.pumpWidget(host(tab: PlaybackTab.graphs));
+      await tester.pumpAndSettle();
+      Finder inSheet(String text) => find.descendant(
+        of: find.byType(PlaybackDisplaySheet),
+        matching: find.text(text),
+      );
+      for (int i = 0; i < 2; i++) {
+        await tester.tap(find.bySemanticsLabel('Display'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getTopLeft(inSheet('Speed')).dy,
+          lessThan(tester.getTopLeft(inSheet('Braking and acceleration')).dy),
+        );
+        await tester.tap(inSheet('Graph'));
+        await tester.pumpAndSettle();
+        expect(inSheet('Handling'), findsOneWidget);
+        await tester.tap(inSheet('Done'));
+        await tester.pumpAndSettle();
+      }
     });
 
     testWidgets('Drive makes do with speed when that is all a lap has', (
@@ -1310,9 +1443,9 @@ void main() {
       WidgetTester tester,
     ) async {
       await seedWithObd(tester);
-      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
-      await prefs.setString(playbackMapChannelKey, PlaybackChannel.speedId);
-      await tester.pumpWidget(host(tab: PlaybackTab.drive, prefs: prefs));
+      await tester.pumpWidget(
+        host(tab: PlaybackTab.drive, mapChannel: PlaybackChannel.speedId),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       final AppPalette palette = tester
@@ -1340,9 +1473,9 @@ void main() {
 
     testWidgets('every graph is the same height', (WidgetTester tester) async {
       await seedWithObd(tester);
-      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
-      await prefs.setString(playbackChannelsKey, '["speed","accelX","accelY"]');
-      await tester.pumpWidget(host(prefs: prefs));
+      await tester.pumpWidget(
+        host(graphs: <String>['speed', 'accelX', 'accelY']),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       await showGraphs(tester);
@@ -1410,7 +1543,7 @@ void main() {
         );
       }
       // Compare sits in line with the lap's name, clear of it.
-      final Rect compare = tester.getRect(find.byType(ComparePill));
+      final Rect compare = tester.getRect(find.bySemanticsLabel('Compare'));
       expect(
         compare.left,
         greaterThanOrEqualTo(tester.getRect(find.text('Lap 1')).right),
@@ -1424,9 +1557,9 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(375, 667));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await seedWithObd(tester);
-      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
-      await prefs.setString(playbackChannelsKey, '["speed","accelX","accelY"]');
-      await tester.pumpWidget(host(prefs: prefs));
+      await tester.pumpWidget(
+        host(graphs: <String>['speed', 'accelX', 'accelY']),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       await showGraphs(tester);
@@ -1452,9 +1585,9 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(375, 540));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await seedWithObd(tester);
-      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
-      await prefs.setString(playbackChannelsKey, '["speed","accelX","accelY"]');
-      await tester.pumpWidget(host(prefs: prefs));
+      await tester.pumpWidget(
+        host(graphs: <String>['speed', 'accelX', 'accelY']),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       await showGraphs(tester);
@@ -1486,9 +1619,9 @@ void main() {
         final ProviderContainer container = ProviderScope.containerOf(
           tester.element(find.byType(LapPlaybackScreen)),
         );
-        final List<String> before = container.read(
-          playbackChannelsControllerProvider,
-        );
+        final List<String>? before = container
+            .read(playbackChoicesProvider(sessionId))
+            .graphs;
         final Rect lanes = tester.getRect(find.byType(PlaybackLanes));
         final double plot = lanes.width - LaneGuide.left - LaneGuide.right;
         final Offset middle = Offset(
@@ -1512,7 +1645,10 @@ void main() {
         await tester.tapAt(middle + Offset(plot / 4, 0));
         await tester.pumpAndSettle();
         expect(progress(), closeTo(0.75, 0.01));
-        expect(container.read(playbackChannelsControllerProvider), before);
+        expect(
+          container.read(playbackChoicesProvider(sessionId)).graphs,
+          before,
+        );
       },
     );
 
@@ -1567,6 +1703,8 @@ void main() {
       ]);
 
       await tester.tap(find.bySemanticsLabel('Display'));
+      await tester.pumpAndSettle();
+      await tester.tap(inSheet('Graph'));
       await tester.pumpAndSettle();
       // Nothing from the engine, so none of its presets either.
       expect(inSheet('Shifting'), findsNothing);
@@ -1708,9 +1846,9 @@ void main() {
       await drag.up();
       await tester.pumpAndSettle();
 
-      final List<String> after = container.read(
-        playbackChannelsControllerProvider,
-      );
+      final List<String> after = container
+          .read(playbackChoicesProvider(sessionId))
+          .graphs!;
       expect(after.first, isNot(PlaybackChannel.speedId));
       expect(after.toSet(), before.toSet());
       // A hold is a reorder, never a scrub.

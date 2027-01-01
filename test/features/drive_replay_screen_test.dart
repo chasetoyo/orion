@@ -10,14 +10,13 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/features/sessions/application/drive_trace.dart';
 import 'package:orion/features/sessions/application/playback_channel.dart';
-import 'package:orion/features/sessions/application/playback_view_controller.dart';
+import 'package:orion/features/sessions/application/playback_choices_controller.dart';
 import 'package:orion/features/sessions/presentation/drive_replay_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/drive_route_mark.dart';
 import 'package:orion/features/sessions/presentation/widgets/lane_guide.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_controls.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_drive_view.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_lanes.dart';
-import 'package:orion/features/sessions/presentation/widgets/playback_line_view.dart';
 import 'package:orion/features/sessions/presentation/widgets/race_dash.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
@@ -31,6 +30,7 @@ import 'package:orion/widgets/rl_scrubber.dart';
 
 import '../support/fake_map_tile_source.dart';
 import '../support/fake_session_store.dart';
+import '../support/playback_opened_on.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
 
@@ -315,7 +315,7 @@ void main() {
       ]);
     });
 
-    Widget host(Object? trace, {KeyValueStore? prefs}) {
+    Widget host(Object? trace, {PlaybackTab? tab}) {
       return ProviderScope(
         overrides: <Override>[
           sessionStoreProvider.overrideWithValue(store),
@@ -328,9 +328,8 @@ void main() {
           roadMapTileSourceProvider.overrideWith(
             (Ref ref, Brightness brightness) => roads,
           ),
-          keyValueStoreProvider.overrideWithValue(
-            prefs ?? InMemoryKeyValueStore(),
-          ),
+          keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+          if (tab != null) playbackOpenedOn(tab: tab),
         ],
         child: MaterialApp(
           theme: AppTheme.light(),
@@ -341,20 +340,12 @@ void main() {
       );
     }
 
-    Future<InMemoryKeyValueStore> open(
-      WidgetTester tester, {
-      PlaybackTab tab = PlaybackTab.drive,
-      Map<String, Object?>? trace,
-      InMemoryKeyValueStore? prefs,
-    }) async {
-      final InMemoryKeyValueStore kept = prefs ?? InMemoryKeyValueStore();
-      await kept.setString(PlaybackTabController.storageKey, tab.name);
-      await tester.pumpWidget(host(trace ?? driveColumnsJson(), prefs: kept));
+    Future<void> open(WidgetTester tester, {PlaybackTab? tab}) async {
+      await tester.pumpWidget(host(driveColumnsJson(), tab: tab));
       // It plays as soon as it is in, so it never settles until paused.
       for (int i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 20));
       }
-      return kept;
     }
 
     Future<void> pause(WidgetTester tester) async {
@@ -374,11 +365,11 @@ void main() {
       expect(find.text('Free drive'), findsOneWidget);
       expect(find.byType(PlaybackDriveView), findsOneWidget);
       expect(find.byType(RaceDash), findsOneWidget);
-      for (final String tab in <String>['Drive', 'Map', 'Graphs']) {
-        expect(find.text(tab), findsOneWidget);
-      }
+      expect(find.text('Drive'), findsOneWidget);
+      expect(find.text('Graphs'), findsOneWidget);
+      expect(find.text('Map'), findsNothing);
       // Nothing that needs a lap.
-      expect(find.text('Compare'), findsNothing);
+      expect(find.bySemanticsLabel('Compare'), findsNothing);
       expect(find.text('Line'), findsNothing);
 
       final double before = seconds(tester);
@@ -408,26 +399,14 @@ void main() {
       expect(find.text(later.detail), findsOneWidget);
     });
 
-    testWidgets('the tab is the one last used, on a lap or a drive', (
-      WidgetTester tester,
-    ) async {
-      final InMemoryKeyValueStore prefs = await open(tester);
-      await tester.tap(find.text('Map'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-
-      expect(find.byType(PlaybackLineView), findsOneWidget);
-      expect(prefs.getString(PlaybackTabController.storageKey), 'line');
-      await pause(tester);
-    });
-
     testWidgets('the route follows the car, and a drag lets go', (
       WidgetTester tester,
     ) async {
-      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
-      await prefs.setBool(PlaybackViewController.followingKey, value: false);
-      await open(tester, tab: PlaybackTab.line, prefs: prefs);
+      await open(tester, tab: PlaybackTab.graphs);
       await pause(tester);
+      // Out to the whole drive first.
+      await tester.tap(find.byType(PlaybackFollowToggle));
+      await tester.pumpAndSettle();
 
       DriveRoutePainter painter() => tester
           .widgetList<CustomPaint>(find.byType(CustomPaint))
@@ -476,14 +455,20 @@ void main() {
         isFalse,
       );
       expect(span(), closeTo(zoomed, 0.5));
+      // The graphs stay close in on it, and one tap brings the map back.
+      double windowS() =>
+          tester.widget<PlaybackLanes>(find.byType(PlaybackLanes)).windowS;
+      expect(windowS(), closeTo(60, 0.001));
+      await tester.tap(find.byType(PlaybackFollowToggle));
+      await tester.pumpAndSettle();
+      expect((car() - centre).distance, lessThan(1));
+      expect(windowS(), closeTo(60, 0.001));
     });
 
-    testWidgets('is on the roads, even where laps are replayed without a map', (
+    testWidgets('is on the roads, with every credit', (
       WidgetTester tester,
     ) async {
-      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
-      await prefs.setBool(PlaybackViewController.onMapKey, value: false);
-      await open(tester, tab: PlaybackTab.line, prefs: prefs);
+      await open(tester, tab: PlaybackTab.graphs);
       await pause(tester);
 
       expect(find.byType(PlaybackMapToggle), findsNothing);
@@ -559,14 +544,35 @@ void main() {
       },
     );
 
-    testWidgets('the map over the graphs leaves drags to the page', (
+    testWidgets('the map is about half the screen, over every graph', (
       WidgetTester tester,
     ) async {
+      tester.view
+        ..physicalSize = const Size(402, 874)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await open(tester, tab: PlaybackTab.graphs);
       await pause(tester);
-      final RlMap map = tester.widget<RlMap>(find.byType(RlMap));
-      expect(map.interactive, isFalse);
-      expect(map.tiles, roads);
+
+      final Finder map = find.byType(RlMap);
+      expect(tester.getSize(map).height, greaterThan(874 * 0.4));
+      // A scroll around the map would steal its pans.
+      expect(
+        find.ancestor(of: map, matching: find.byType(Scrollable)),
+        findsNothing,
+      );
+      final Rect lanes = tester.getRect(find.byType(PlaybackLanes));
+      expect(lanes.top, greaterThan(tester.getRect(map).bottom));
+      for (final String graph in <String>['Speed', 'Lat G', 'Long G']) {
+        final Finder name = find.descendant(
+          of: find.byType(PlaybackLanes),
+          matching: find.text(graph),
+        );
+        expect(
+          tester.getRect(name).bottom,
+          lessThan(tester.getRect(find.byType(RlScrubber)).top),
+        );
+      }
     });
 
     testWidgets('graphs are picked under Display, by preset or one by one', (
@@ -591,6 +597,8 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('Display'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Graph'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Shifting'));
       await tester.pumpAndSettle();
       expect(plotted(), <String>[PlaybackChannel.speedId, 'Engine RPM']);
@@ -606,24 +614,25 @@ void main() {
       expect(plotted(), <String>['Engine RPM', PlaybackChannel.altitudeId]);
     });
 
-    testWidgets('the map is coloured by braking, or by a channel', (
+    testWidgets('the map is coloured by speed until braking is chosen', (
       WidgetTester tester,
     ) async {
-      await open(tester, tab: PlaybackTab.line);
+      await open(tester, tab: PlaybackTab.graphs);
       await pause(tester);
-      expect(find.text('Braking'), findsOneWidget);
+      expect(find.text('Braking'), findsNothing);
+      expect(find.text('74 mph'), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('Display'));
       await tester.pumpAndSettle();
       // A drive has no lap timing to colour by.
       expect(find.text('Lap time'), findsNothing);
-      await tester.tap(find.text('Speed'));
+      await tester.tap(find.text('Braking and acceleration'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Braking'), findsNothing);
-      expect(find.text('74 mph'), findsOneWidget);
+      expect(find.text('Braking'), findsOneWidget);
+      expect(find.text('74 mph'), findsNothing);
     });
 
     testWidgets('a drive with no positions says there is nothing to replay', (

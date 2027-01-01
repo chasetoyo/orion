@@ -240,8 +240,17 @@ void main() {
     expect(map.breaks, <int>{3});
     expect(find.text('© OpenStreetMap'), findsOneWidget);
     // No scorecard: a free drive is never scored.
-    expect(find.text('Distance'), findsOneWidget);
-    expect(find.text('Avg speed'), findsOneWidget);
+    expect(find.text('Overall'), findsNothing);
+    final List<double> down = <double>[
+      for (final String text in <String>[
+        'Summary',
+        'Distance',
+        'Avg speed',
+        'Speed, mph',
+      ])
+        tester.getTopLeft(find.text(text)).dy,
+    ];
+    expect(down, List<double>.of(down)..sort());
     expect(find.byType(DriverScoreCard), findsNothing);
     // The server's first-to-last-sample duration, not end minus start.
     expect(find.text('29 min', findRichText: true), findsOneWidget);

@@ -1513,12 +1513,6 @@ abstract class AppStrings {
   /// **'Compare'**
   String get compareAction;
 
-  /// No description provided for @compareVs.
-  ///
-  /// In en, this message translates to:
-  /// **'vs {lap}'**
-  String compareVs(String lap);
-
   /// No description provided for @compareTitle.
   ///
   /// In en, this message translates to:
@@ -3654,6 +3648,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Not enough data for this one'**
   String get scoreReasonUnknown;
+
+  /// No description provided for @freeDriveSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get freeDriveSummary;
 
   /// No description provided for @freeDriveDistance.
   ///

@@ -11,7 +11,7 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_analysis.dart';
 import '../../application/session_insights_providers.dart';
 import '../../application/sessions_providers.dart';
-import 'compare_pill.dart';
+import 'compared_lap.dart';
 
 /// Both laps' time through each segment, and who won it. Nothing on a layout
 /// with nothing to divide it.

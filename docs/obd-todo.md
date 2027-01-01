@@ -232,7 +232,7 @@ Orion (`this commit`):
   clear of green/red/purple: those already mean faster/slower/session-best on
   this exact screen, and a throttle trace in that green would read as a lap
   time.
-* **Selection** persists under `playback.channels` and `playback.mapChannel`,
+* **Selection** is kept per session in memory (`PlaybackChoicesController`),
   separate from `obd.channels` — that one is the *recording* list, and turning
   a trace off should not stop it being captured.
 * **Presets, capped at three traces.** `PlaybackPreset` names four combinations

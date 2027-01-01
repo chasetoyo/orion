@@ -10,11 +10,12 @@ import '../../../../core/units/measurement_labels.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_glyph.dart';
+import '../../../../widgets/rl_icon_button.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_sheet.dart';
 import '../../application/lap_analysis.dart';
 import '../../application/sessions_providers.dart';
-import 'compare_pill.dart';
+import 'compared_lap.dart';
 import 'lap_picker_sheet.dart';
 
 /// Which lap is playing, and which it is compared with. Each opens the list
@@ -91,7 +92,11 @@ class PlaybackHeader extends StatelessWidget {
                 ),
               ),
             ),
-            ComparePill.header(against: null, onTap: onCompare),
+            RlIconButton(
+              icon: const Icon(Icons.compare_arrows_rounded),
+              semanticLabel: strings.compareAction,
+              onPressed: onCompare,
+            ),
           ],
         ),
       );

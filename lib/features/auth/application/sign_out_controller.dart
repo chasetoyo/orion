@@ -22,7 +22,7 @@ import '../../devices/application/devices_controller.dart';
 import '../../devices/application/manual_disconnects.dart';
 import '../../lap_timer/application/selected_track_controller.dart';
 import '../../lap_timer/application/session_recorder.dart';
-import '../../sessions/application/playback_channels_controller.dart';
+import '../../sessions/application/playback_choices_controller.dart';
 import '../../sessions/application/playback_view_controller.dart';
 import '../../sessions/application/session_sync_controller.dart';
 import '../../sessions/application/sessions_providers.dart';
@@ -65,7 +65,6 @@ class SignOutController extends Notifier<bool> {
     UsageSharingController.storageKey,
     PlaybackViewController.onMapKey,
     PlaybackViewController.followingKey,
-    PlaybackTabController.storageKey,
   };
 
   /// Whether a sign-out is running. Every entry point reads it to refuse a
@@ -219,8 +218,7 @@ class SignOutController extends Notifier<bool> {
       ..invalidate(pairedGpsDeviceProvider)
       ..invalidate(pairedObdAdapterProvider)
       ..invalidate(obdChannelsProvider)
-      ..invalidate(playbackChannelIdsProvider)
-      ..invalidate(playbackMapChannelProvider)
+      ..invalidate(playbackChoicesProvider)
       ..invalidate(sessionRecorderProvider);
   }
 }

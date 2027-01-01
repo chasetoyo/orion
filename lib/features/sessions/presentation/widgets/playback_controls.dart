@@ -16,7 +16,7 @@ import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_scrubber.dart';
 import '../../../../widgets/rl_segmented.dart';
 import '../../../lap_timer/presentation/widgets/road_map.dart';
-import '../../application/playback_view_controller.dart';
+import '../../application/playback_choices_controller.dart';
 
 /// Playback rates a driver can cycle through. Real time comes first because
 /// replay is read against the clock. Half speed is one tap away, since
@@ -72,18 +72,17 @@ class PlaybackSpeedChip extends StatelessWidget {
       : speed.toString();
 }
 
-/// The three ways to watch a replay. [routeLabel] names the one in the middle:
-/// a lap's line, or the map a drive was on.
+/// The ways to watch a replay.
 class PlaybackTabs extends StatelessWidget {
   const PlaybackTabs({
     required this.selected,
-    required this.routeLabel,
     required this.onSelected,
+    this.tabs = PlaybackTab.values,
     super.key,
   });
 
+  final List<PlaybackTab> tabs;
   final PlaybackTab selected;
-  final String routeLabel;
   final ValueChanged<PlaybackTab> onSelected;
 
   @override
@@ -97,12 +96,17 @@ class PlaybackTabs extends StatelessWidget {
       child: RlSegmented(
         semanticLabel: strings.playbackViewLabel,
         segments: <RlSegment>[
-          RlSegment(label: strings.playbackViewDrive),
-          RlSegment(label: routeLabel),
-          RlSegment(label: strings.playbackViewGraphs),
+          for (final PlaybackTab tab in tabs)
+            RlSegment(
+              label: switch (tab) {
+                PlaybackTab.drive => strings.playbackViewDrive,
+                PlaybackTab.line => strings.playbackViewLine,
+                PlaybackTab.graphs => strings.playbackViewGraphs,
+              },
+            ),
         ],
-        selectedIndex: selected.index,
-        onSelected: (int i) => onSelected(PlaybackTab.values[i]),
+        selectedIndex: tabs.indexOf(selected),
+        onSelected: (int i) => onSelected(tabs[i]),
       ),
     );
   }
@@ -334,14 +338,10 @@ class PlaybackGroundMap extends ConsumerWidget {
     this.bounds,
     this.onTap,
     this.roads = false,
-    this.interactive = true,
     super.key,
   });
 
   final bool showTiles;
-
-  /// False on a page that scrolls, which a drag on the map would fight.
-  final bool interactive;
 
   /// The free drive map's roads, instead of what a lap is replayed over.
   final bool roads;
@@ -413,7 +413,6 @@ class PlaybackGroundMap extends ConsumerWidget {
             )
           : null,
       stackCredits: roads,
-      interactive: interactive,
       extraCredits: <RlMapCredit>[
         ...?roadCredits?.others,
         if (tiles.isImagery)

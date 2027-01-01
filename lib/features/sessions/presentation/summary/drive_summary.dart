@@ -20,8 +20,8 @@ import 'stat_tiles.dart';
 import 'summary_card.dart';
 import 'summary_loading.dart';
 
-/// A free drive under its route: how fast along the way, and the same figure
-/// tiles a track session ends with.
+/// A free drive under its route: the same figure tiles a track session ends
+/// with, then how fast it went along the way.
 ///
 /// No score. With no laps there is nothing to grade.
 class DriveSummary extends ConsumerWidget {
@@ -45,12 +45,7 @@ class DriveSummary extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        if (drawable || answer.isFirstLoad)
-          _SpeedCard(
-            points: drawable ? trace.points : null,
-            startedAt: session.startedAt,
-          ),
-        const OverallHeading(),
+        SummaryHeading(strings.freeDriveSummary),
         StatTileRow(
           first: _DistanceTile(metres: summary.totalDistanceM),
           second: _DurationTile(ms: summary.durationMs ?? _wallClockMs),
@@ -69,6 +64,13 @@ class DriveSummary extends ConsumerWidget {
         if (summary.maxLatG != null || summary.maxLongG != null) ...<Widget>[
           const SizedBox(height: StatTile.gap),
           MaxGTile(sessionId: session.id, summary: summary),
+        ],
+        if (drawable || answer.isFirstLoad) ...<Widget>[
+          const SizedBox(height: StatTile.gap),
+          _SpeedCard(
+            points: drawable ? trace.points : null,
+            startedAt: session.startedAt,
+          ),
         ],
       ],
     );

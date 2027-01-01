@@ -455,7 +455,6 @@ void main() {
       }
       await store.seedSamples(older, 4, _drive(1, as: 4));
       final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
-      await prefs.setString('playback.channels', '["speed","accelY","accelX"]');
 
       final Map<String, Object?> segments = <String, Object?>{
         'session_id': sessionId,
@@ -591,7 +590,7 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       await shoot('03b_replay_line');
 
-      await tester.tap(find.text('Compare'));
+      await tester.tap(find.bySemanticsLabel('Compare'));
       await shoot('04_pick_a_lap');
       await tester.tap(find.text('3 Oct 2026'));
       await shoot('05_another_session');

@@ -331,8 +331,6 @@
   },
   "playbackSpeedLabel": "Playback speed",
   "compareAction": "Compare",
-  "compareVs": "vs {lap}",
-  "@compareVs": {"placeholders": {"lap": {"type": "String"}}},
   "compareTitle": "Compare with",
   "compareOff": "Stop comparing",
   "compareThisSession": "This session",
@@ -864,6 +862,7 @@
   "scoreReasonNoSubscores": "Not enough data to score this session",
   "scoreReasonUnknown": "Not enough data for this one",
 
+  "freeDriveSummary": "Summary",
   "freeDriveDistance": "Distance",
   "freeDriveDuration": "Duration",
   "freeDriveRecentre": "Back to the car",
