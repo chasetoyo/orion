@@ -37,14 +37,14 @@ import '../application/lap_trace.dart';
 import '../application/lap_trace_providers.dart';
 import '../application/lap_turns.dart';
 import '../application/playback_channel.dart';
-import '../application/playback_channels_controller.dart';
+import '../application/playback_choices_controller.dart';
 import '../application/playback_lap.dart';
 import '../application/playback_view_controller.dart';
 import '../application/retry_saved_session.dart';
 import '../application/session_delta_controller.dart';
 import '../application/session_insights_providers.dart';
 import '../application/sessions_providers.dart';
-import 'widgets/compare_pill.dart';
+import 'widgets/compared_lap.dart';
 import 'widgets/comparison_splits.dart';
 import 'widgets/ghost_lap_painter.dart';
 import 'widgets/lane_guide.dart';
@@ -105,7 +105,7 @@ class LapPlaybackScreen extends ConsumerStatefulWidget {
   final LapKey? compareWith;
 
   /// The turn it opens at: paused just before it, on the Line tab. Null plays
-  /// from the start line on the tab last used.
+  /// from the start line on the session's own tab.
   final int? turn;
 
   @override
@@ -228,7 +228,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   /// The turn still to be gone to, once the lap and its turns are in.
   late int? _opensAt = widget.turn;
 
-  /// Stands in for the tab last used, which opening at a turn leaves alone.
+  /// Stands in for the session's own tab, which opening at a turn leaves alone.
   late PlaybackTab? _tab = widget.turn == null ? null : PlaybackTab.line;
 
   /// The first lap's, kept for the rest: every lap covers the same ground, and
@@ -781,15 +781,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                 ? null
                 : () => showPlaybackChannelSheet(
                     context: context,
+                    sessionId: widget.sessionId,
                     available: _offered(
                       comparing:
                           ghostKey != null &&
                           ref.read(ghostLapProvider(ghostKey)).valueOrNull !=
                               null,
                     ),
-                    graphsFirst:
-                        (_tab ?? ref.read(playbackTabProvider)) !=
-                        PlaybackTab.line,
                   ),
           ),
         ],
@@ -857,7 +855,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final AnimationController? controller = _controller;
     if (controller == null) return const SizedBox.shrink();
     final PlaybackView view = ref.watch(playbackViewProvider);
-    final PlaybackTab tab = _tab ?? ref.watch(playbackTabProvider);
+    final PlaybackChoices choices = ref.watch(
+      playbackChoicesProvider(widget.sessionId),
+    );
+    final PlaybackChoicesController choose = ref.read(
+      playbackChoicesProvider(widget.sessionId).notifier,
+    );
+    final PlaybackTab tab = _tab ?? choices.tab;
     final bool following = view.following && !_letGo;
     final LapKey? ghostKey = _ghost;
     final AsyncValue<GhostLap?>? ghostAsync = ghostKey == null
@@ -934,7 +938,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         (_) => _openAtTurn(turns, drivingLine, trace),
       );
     }
-    final String? mapChannelId = ref.watch(playbackMapChannelProvider);
+    final String? mapChannelId = choices.mapChannel;
     List<Color>? lineColorsOf(PlaybackLap lap) => _lineColors(
       lap,
       context.palette,
@@ -1007,10 +1011,9 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         mapChannelId != playbackMapPace &&
         !_values.containsKey(mapChannelId);
     // In the driver's order, which they set by dragging the lanes.
-    ref.watch(playbackChannelsControllerProvider);
-    final List<PlaybackChannel> selected = ref
-        .read(playbackChannelsControllerProvider.notifier)
-        .shown(_offered(comparing: ghost != null));
+    final List<PlaybackChannel> selected = choose.shown(
+      _offered(comparing: ghost != null),
+    );
     final LapShape? shape = _shape;
     final List<LapInk> inks = shape == null
         ? const <LapInk>[]
@@ -1215,10 +1218,9 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
             children: <Widget>[
               PlaybackTabs(
                 selected: tab,
-                routeLabel: strings.playbackViewLine,
                 onSelected: (PlaybackTab next) {
                   setState(() => _tab = null);
-                  ref.read(playbackTabProvider.notifier).show(next);
+                  choose.showTab(next);
                 },
               ),
               if (ghostMissing)
@@ -1441,6 +1443,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                           _scales?.ranges ?? const <String, (double, double)>{},
                       before: laneBefore,
                       after: laneAfter,
+                      onReorder: choose.reorder,
                       onScrub: (double value) =>
                           _seek(value.clamp(0.0, 1.0) * lapSeconds, stop: true),
                     ),
@@ -1489,7 +1492,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   }) {
     final Color lap = onTiles ? palette.mapLap : palette.accent;
     if (comparing) return List<Color>.filled(of.positions.length, lap);
-    // A saved channel this lap never recorded falls back to the default.
+    // A channel this lap never recorded falls back to braking.
     if (of.values.containsKey(channelId)) {
       return _mapLineColors(of, palette, channelId);
     }

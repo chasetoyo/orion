@@ -17,7 +17,7 @@ import '../../../../widgets/rl_segmented.dart';
 import '../../../../widgets/rl_sheet.dart';
 import '../../../settings/application/units_controller.dart';
 import '../../application/playback_channel.dart';
-import '../../application/playback_channels_controller.dart';
+import '../../application/playback_choices_controller.dart';
 
 /// The Display sheet: what colours the map, and which graphs are up.
 ///
@@ -27,35 +27,36 @@ import '../../application/playback_channels_controller.dart';
 /// comparing two traces does not mean reopening it between each one.
 ///
 /// A lap [hasPace] to colour by; a drive with no line to time it at has not.
-/// [graphsFirst] opens it on the graphs.
+/// What is picked is kept for the session [sessionId].
 Future<void> showPlaybackChannelSheet({
   required BuildContext context,
+  required String sessionId,
   required List<PlaybackChannel> available,
-  required bool graphsFirst,
   bool hasPace = true,
 }) {
   return showRlSheet<void>(
     context: context,
     builder: (_) => PlaybackDisplaySheet(
+      sessionId: sessionId,
       available: available,
       hasPace: hasPace,
-      graphsFirst: graphsFirst,
     ),
   );
 }
 
 class PlaybackDisplaySheet extends ConsumerStatefulWidget {
   const PlaybackDisplaySheet({
+    required this.sessionId,
     required this.available,
     required this.hasPace,
-    required this.graphsFirst,
     super.key,
   });
+
+  final String sessionId;
 
   /// What this replay can graph, with [PlaybackChannel.gap] while comparing.
   final List<PlaybackChannel> available;
   final bool hasPace;
-  final bool graphsFirst;
 
   @override
   ConsumerState<PlaybackDisplaySheet> createState() =>
@@ -63,7 +64,7 @@ class PlaybackDisplaySheet extends ConsumerStatefulWidget {
 }
 
 class _PlaybackDisplaySheetState extends ConsumerState<PlaybackDisplaySheet> {
-  late int _tab = widget.graphsFirst ? 1 : 0;
+  int _tab = 0;
 
   /// The custom menu's picks, or null while the main list is up. Nothing is
   /// plotted until Done, so going back leaves the graphs as they were.
@@ -82,12 +83,11 @@ class _PlaybackDisplaySheetState extends ConsumerState<PlaybackDisplaySheet> {
 
   /// Applies and closes the whole sheet, not just the menu: the driver is
   /// done choosing, and the graphs are behind it.
-  Future<void> _applyCustom(List<String> picks) async {
-    final NavigatorState navigator = Navigator.of(context);
-    await ref
-        .read(playbackChannelsControllerProvider.notifier)
+  void _applyCustom(List<String> picks) {
+    ref
+        .read(playbackChoicesProvider(widget.sessionId).notifier)
         .show(picks, widget.available);
-    if (mounted) navigator.pop();
+    Navigator.of(context).pop();
   }
 
   @override
@@ -167,6 +167,7 @@ class _PlaybackDisplaySheetState extends ConsumerState<PlaybackDisplaySheet> {
                         )
                       : _tab == 0
                       ? _MapTab(
+                          sessionId: widget.sessionId,
                           available: <PlaybackChannel>[
                             // Two laps' line is coloured by lap, not by gap.
                             for (final PlaybackChannel c in widget.available)
@@ -175,6 +176,7 @@ class _PlaybackDisplaySheetState extends ConsumerState<PlaybackDisplaySheet> {
                           hasPace: widget.hasPace,
                         )
                       : _GraphTab(
+                          sessionId: widget.sessionId,
                           available: widget.available,
                           onCustom: _openCustom,
                         ),
@@ -241,30 +243,40 @@ class _SheetTitle extends StatelessWidget {
 }
 
 class _MapTab extends ConsumerWidget {
-  const _MapTab({required this.available, required this.hasPace});
+  const _MapTab({
+    required this.sessionId,
+    required this.available,
+    required this.hasPace,
+  });
 
+  final String sessionId;
   final List<PlaybackChannel> available;
   final bool hasPace;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final String? stored = ref.watch(playbackMapChannelProvider);
-    // Chosen on a lap, it leaves a drive on the default.
-    final String? mapChannel = !hasPace && stored == playbackMapPace
-        ? null
-        : stored;
-    final PlaybackChannelsController controller = ref.read(
-      playbackChannelsControllerProvider.notifier,
+    final String? chosen = ref
+        .watch(playbackChoicesProvider(sessionId))
+        .mapChannel;
+    final PlaybackChoicesController controller = ref.read(
+      playbackChoicesProvider(sessionId).notifier,
     );
+    final List<PlaybackChannel> channels = _overlayOrder(available);
 
-    // Where it braked leads: that is what the map shows when nothing else does.
     final List<_MapOption> options = <_MapOption>[
+      // What a replay opens on.
+      for (final PlaybackChannel c in channels)
+        if (c.id == PlaybackChannel.speedId) (id: c.id, label: c.name),
       (id: null, label: strings.playbackMapPhases),
       if (hasPace) (id: playbackMapPace, label: strings.lapPlaybackMapNone),
-      for (final PlaybackChannel channel in _overlayOrder(available))
-        (id: channel.id, label: channel.name),
+      for (final PlaybackChannel c in channels)
+        if (c.id != PlaybackChannel.speedId) (id: c.id, label: c.name),
     ];
+    // A channel this lap never recorded leaves the map on braking.
+    final String? mapChannel = options.any((_MapOption o) => o.id == chosen)
+        ? chosen
+        : null;
 
     return ListView(
       padding: EdgeInsets.zero,
@@ -304,7 +316,6 @@ class _MapTab extends ConsumerWidget {
 
   static List<PlaybackChannel> _overlayOrder(List<PlaybackChannel> available) {
     const List<String> first = <String>[
-      PlaybackChannel.speedId,
       PlaybackChannel.lateralGId,
       PlaybackChannel.longitudinalGId,
     ];
@@ -316,7 +327,7 @@ class _MapTab extends ConsumerWidget {
   }
 }
 
-/// One radio row: the channel it selects, null for the screen's default.
+/// One radio row: the channel it selects, null for braking and acceleration.
 typedef _MapOption = ({String? id, String label});
 
 /// One row per preset, and one that opens the full channel list.
@@ -324,8 +335,13 @@ typedef _MapOption = ({String? id, String label});
 /// One row is selected at a time, like the map tab beside it. Which channels
 /// a preset plots is said on its own row and nowhere else.
 class _GraphTab extends ConsumerWidget {
-  const _GraphTab({required this.available, required this.onCustom});
+  const _GraphTab({
+    required this.sessionId,
+    required this.available,
+    required this.onCustom,
+  });
 
+  final String sessionId;
   final List<PlaybackChannel> available;
 
   /// Opens the custom menu, given the custom graphs already up. Empty when a
@@ -335,9 +351,9 @@ class _GraphTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    ref.watch(playbackChannelsControllerProvider);
-    final PlaybackChannelsController controller = ref.read(
-      playbackChannelsControllerProvider.notifier,
+    ref.watch(playbackChoicesProvider(sessionId));
+    final PlaybackChoicesController controller = ref.read(
+      playbackChoicesProvider(sessionId).notifier,
     );
     final List<PlaybackChannel> shown = controller.shown(available);
     final List<PlaybackPreset> presets = <PlaybackPreset>[

@@ -7,9 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/date_formatting.dart';
 import '../../../core/localization/strings_context.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/app_typography.dart';
 import '../../../core/units/geo_point.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
@@ -26,8 +24,7 @@ import '../application/drive_trace.dart';
 import '../application/lap_analysis.dart';
 import '../application/lap_turns.dart';
 import '../application/playback_channel.dart';
-import '../application/playback_channels_controller.dart';
-import '../application/playback_view_controller.dart';
+import '../application/playback_choices_controller.dart';
 import '../application/retry_saved_session.dart';
 import '../application/sessions_providers.dart';
 import 'widgets/drive_route_mark.dart';
@@ -41,8 +38,8 @@ import 'widgets/playback_lanes.dart';
 import 'widgets/playback_line_view.dart';
 import 'widgets/session_title.dart';
 
-/// A whole lap-less drive played back, in the lap playback's three views: the
-/// road from behind the car, the map, and the graphs.
+/// A whole lap-less drive played back, in two of the lap playback's views:
+/// the road from behind the car, and the graphs under a large map.
 ///
 /// A drive never crossed a line, so there is no lap to switch, no turn numbers
 /// and nothing to compare with. The time of day and the distance driven stand
@@ -83,10 +80,9 @@ class DriveReplayScreen extends ConsumerWidget {
                 ? null
                 : () => showPlaybackChannelSheet(
                     context: context,
+                    sessionId: sessionId,
                     available: shown.available,
                     hasPace: false,
-                    graphsFirst:
-                        ref.read(playbackTabProvider) != PlaybackTab.line,
                   ),
           ),
         ],
@@ -95,6 +91,7 @@ class DriveReplayScreen extends ConsumerWidget {
         _ when shown != null => _Replay(
           // The playhead belongs to the recording it runs over.
           key: ObjectKey(shown),
+          sessionId: sessionId,
           replay: shown,
           startedAt: session?.startedAt?.toLocal(),
         ),
@@ -114,6 +111,11 @@ class DriveReplayScreen extends ConsumerWidget {
   }
 }
 
+const List<PlaybackTab> _tabs = <PlaybackTab>[
+  PlaybackTab.drive,
+  PlaybackTab.graphs,
+];
+
 /// How much of the drive the graphs show zoomed in on the car.
 const double _closeS = 60;
 
@@ -121,8 +123,14 @@ const double _closeS = 60;
 const double _followZoom = 16;
 
 class _Replay extends ConsumerStatefulWidget {
-  const _Replay({required this.replay, required this.startedAt, super.key});
+  const _Replay({
+    required this.sessionId,
+    required this.replay,
+    required this.startedAt,
+    super.key,
+  });
 
+  final String sessionId;
   final DriveReplay replay;
 
   /// When the drive began, so the playhead reads as a time of day. Null puts
@@ -137,8 +145,7 @@ class _ReplayState extends ConsumerState<_Replay>
     with TickerProviderStateMixin {
   double _speed = playbackSpeeds.first;
 
-  /// The driver dragged the map off the car. Lasts for this replay only: a
-  /// look around is not a change of the saved preference.
+  /// The driver dragged the map off the car, which the graphs go on following.
   bool _letGo = false;
 
   late final AnimationController _controller = AnimationController(
@@ -187,14 +194,9 @@ class _ReplayState extends ConsumerState<_Replay>
     setState(() {});
   }
 
-  void _setFollowing(bool following) {
-    setState(() => _letGo = false);
-    ref.read(playbackViewProvider.notifier).setFollowing(following: following);
-  }
-
   void _zoomIn(bool close) {
     unawaited(close ? _zoom.forward() : _zoom.reverse());
-    setState(() {});
+    setState(() => _letGo = false);
   }
 
   void _scrubGraphs(double fraction) {
@@ -269,18 +271,17 @@ class _ReplayState extends ConsumerState<_Replay>
     final DriveReplay replay = _replay;
     final List<PlaybackChannel> available = replay.available;
     final UnitSystem units = ref.watch(unitsProvider);
-    final PlaybackTab tab = ref.watch(playbackTabProvider);
-    final bool following = ref.watch(playbackViewProvider).following && !_letGo;
-
-    ref.watch(playbackChannelsControllerProvider);
-    final List<PlaybackChannel> selected = ref
-        .read(playbackChannelsControllerProvider.notifier)
-        .shown(available);
+    final PlaybackChoices choices = ref.watch(
+      playbackChoicesProvider(widget.sessionId),
+    );
+    final PlaybackChoicesController choose = ref.read(
+      playbackChoicesProvider(widget.sessionId).notifier,
+    );
+    final List<PlaybackChannel> selected = choose.shown(available);
     replay.show(selected);
 
-    final String? mapChannelId = ref.watch(playbackMapChannelProvider);
     final PlaybackChannel? mapChannel = available
-        .where((PlaybackChannel c) => c.id == mapChannelId)
+        .where((PlaybackChannel c) => c.id == choices.mapChannel)
         .firstOrNull;
     // Held open as the graphs are, so that a parked car's noise is not drawn
     // as if it ran from one end of the scale to the other.
@@ -315,27 +316,22 @@ class _ReplayState extends ConsumerState<_Replay>
         final double atM = replay.motion.metresAt(liveS);
         final String clock = _clock(liveS);
         final String driven = _distance(atM, units);
-
-        Widget map({required bool follow, required bool interactive}) => _Map(
-          replay: replay,
-          colors: colors,
-          atM: atM,
-          follow: follow,
-          interactive: interactive,
-          onFollowReleased: () => setState(() => _letGo = true),
-        );
+        final bool following = _zoom.isForwardOrCompleted && !_letGo;
 
         return PlaybackViewport(
           builder: (BuildContext context, double height) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               PlaybackTabs(
-                selected: tab,
-                routeLabel: strings.playbackTabMap,
-                onSelected: ref.read(playbackTabProvider.notifier).show,
+                tabs: _tabs,
+                selected: choices.tab,
+                onSelected: (PlaybackTab next) {
+                  setState(() => _letGo = false);
+                  choose.showTab(next);
+                },
               ),
               Expanded(
-                child: switch (tab) {
+                child: switch (choices.tab) {
                   PlaybackTab.drive when drive == null =>
                     const SizedBox.shrink(),
                   PlaybackTab.drive => PlaybackDriveView(
@@ -356,23 +352,20 @@ class _ReplayState extends ConsumerState<_Replay>
                     graphs: selected,
                     inks: inks,
                   ),
-                  PlaybackTab.line => PlaybackLineView(
-                    map: map(follow: following, interactive: true),
-                    legend: legend,
-                    clock: _Clock(time: clock, driven: driven),
-                    turn: null,
-                    following: following,
-                    onFollowing: _setFollowing,
-                  ),
-                  PlaybackTab.graphs => PlaybackGraphsView(
-                    map: map(
-                      follow: _zoom.isForwardOrCompleted,
-                      interactive: false,
+                  // The map is over the graphs: a drive has no line of its own.
+                  PlaybackTab.line || PlaybackTab.graphs => PlaybackGraphsView(
+                    mapLeads: true,
+                    map: _Map(
+                      replay: replay,
+                      colors: colors,
+                      atM: atM,
+                      follow: following,
+                      onFollowReleased: () => setState(() => _letGo = true),
                     ),
                     legend: legend,
                     place: clock,
                     costMs: null,
-                    following: _zoom.isForwardOrCompleted,
+                    following: following,
                     onFollowing: _zoomIn,
                     laneCount: selected.length,
                     lanes: _lanes(selected, ranges, liveS),
@@ -436,6 +429,9 @@ class _ReplayState extends ConsumerState<_Replay>
       guide: const LaneGuide(turns: <LaneTurn>[]),
       ranges: ranges,
       onScrub: _scrubGraphs,
+      onReorder: ref
+          .read(playbackChoicesProvider(widget.sessionId).notifier)
+          .reorder,
     );
   }
 }
@@ -463,7 +459,6 @@ class _Map extends StatelessWidget {
     required this.colors,
     required this.atM,
     required this.follow,
-    required this.interactive,
     required this.onFollowReleased,
   });
 
@@ -473,7 +468,6 @@ class _Map extends StatelessWidget {
   /// How far the car has come.
   final double atM;
   final bool follow;
-  final bool interactive;
   final VoidCallback onFollowReleased;
 
   @override
@@ -488,7 +482,6 @@ class _Map extends StatelessWidget {
     return PlaybackGroundMap(
       positions: route.positions,
       roads: true,
-      interactive: interactive,
       followZoom: _followZoom,
       follow: follow
           ? GeoPoint.lerp(
@@ -518,28 +511,4 @@ class _Map extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The time of day, and how far the drive has come.
-class _Clock extends StatelessWidget {
-  const _Clock({required this.time, required this.driven});
-
-  final String time;
-  final String driven;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: <Widget>[
-      Text(
-        time,
-        style: AppTypography.numeric(size: 17, color: context.palette.ink),
-      ),
-      const SizedBox(width: AppSpacing.md),
-      Text(
-        driven,
-        style: AppTypography.numeric(size: 17, color: context.palette.inkMuted),
-      ),
-    ],
-  );
 }

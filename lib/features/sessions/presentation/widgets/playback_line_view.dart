@@ -10,7 +10,7 @@ import '../../../../widgets/rl_map.dart';
 import '../../application/ghost_lap.dart';
 import '../../application/lap_turns.dart';
 import '../../application/playback_channel.dart';
-import 'compare_pill.dart';
+import 'compared_lap.dart';
 import 'playback_controls.dart';
 import 'playback_lanes.dart';
 import 'turn_labels_painter.dart';

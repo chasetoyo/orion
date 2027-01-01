@@ -120,7 +120,6 @@ void main() {
 
   test('keeps the settings that describe the phone, not the account', () async {
     await seedAnAccountsData();
-    await prefs.setString(PlaybackTabController.storageKey, 'graphs');
     await prefs.setBool(UsageSharingController.storageKey, value: false);
 
     await signOut();
@@ -128,7 +127,6 @@ void main() {
     expect(prefs.getString(ThemeModeController.storageKey), 'dark');
     expect(prefs.getString(UnitsController.storageKey), 'metric');
     expect(prefs.getBool(PlaybackViewController.onMapKey), isFalse);
-    expect(prefs.getString(PlaybackTabController.storageKey), 'graphs');
     expect(prefs.getBool(UsageSharingController.storageKey), isFalse);
   });
 

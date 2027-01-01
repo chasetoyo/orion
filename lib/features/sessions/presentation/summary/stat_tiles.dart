@@ -34,7 +34,7 @@ class OverallTiles extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const OverallHeading(),
+        SummaryHeading(strings.summaryOverall),
         StatTileRow(
           first: StatTile(
             label: strings.sessionSummaryTotalTime,
@@ -55,8 +55,11 @@ class OverallTiles extends ConsumerWidget {
   }
 }
 
-class OverallHeading extends StatelessWidget {
-  const OverallHeading({super.key});
+/// The name over a group of tiles.
+class SummaryHeading extends StatelessWidget {
+  const SummaryHeading(this.title, {super.key});
+
+  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +73,7 @@ class OverallHeading extends StatelessWidget {
       child: Semantics(
         header: true,
         child: Text(
-          context.strings.summaryOverall,
+          title,
           style: context.typography.titleLarge?.copyWith(
             fontSize: 20,
             fontWeight: FontWeight.w700,

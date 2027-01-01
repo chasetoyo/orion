@@ -806,11 +806,6 @@ class AppStringsEn extends AppStrings {
   String get compareAction => 'Compare';
 
   @override
-  String compareVs(String lap) {
-    return 'vs $lap';
-  }
-
-  @override
   String get compareTitle => 'Compare with';
 
   @override
@@ -2028,6 +2023,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoreReasonUnknown => 'Not enough data for this one';
+
+  @override
+  String get freeDriveSummary => 'Summary';
 
   @override
   String get freeDriveDistance => 'Distance';

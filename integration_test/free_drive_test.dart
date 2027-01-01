@@ -13,7 +13,6 @@ import 'package:orion/features/sessions/presentation/drive_replay_screen.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_drive_view.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_lanes.dart';
-import 'package:orion/features/sessions/presentation/widgets/playback_line_view.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -26,9 +25,8 @@ import '../test/support/fake_session_store.dart';
 import '../test/support/scripted_http_service.dart';
 import '../test/support/session_fixtures.dart';
 
-/// A free drive on a real simulator: the summary, then its replay on the road,
-/// on the map and as graphs. Screenshots
-/// land in `build/screenshots/free_drive_*` when run through `flutter drive`.
+/// A free drive on a real simulator: the summary, then its replay on the road
+/// and as graphs under the map. Screenshots land in `build/screenshots/free_drive_*` when run through `flutter drive`.
 void main() {
   final IntegrationTestWidgetsFlutterBinding binding =
       IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -64,8 +62,6 @@ void main() {
         }),
       );
       final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
-      await prefs.setString('playback.channels', '["speed","accelY","accelX"]');
-      await prefs.setString('playback.mapChannel', 'speed');
 
       await tester.pumpWidget(
         ProviderScope(
@@ -113,26 +109,25 @@ void main() {
       expect(find.byType(PlaybackDriveView), findsOneWidget);
       await binding.takeScreenshot('free_drive_${theme}_2_drive');
 
-      await tester.tap(find.text('Map'));
+      await tester.tap(find.text('Graphs'));
       await tester.pumpAndSettle();
-      expect(find.byType(PlaybackLineView), findsOneWidget);
-      await binding.takeScreenshot('free_drive_${theme}_3_map');
+      await binding.takeScreenshot('free_drive_${theme}_3_graphs');
 
       await tester.tap(find.bySemanticsLabel('Display'));
       await tester.pumpAndSettle();
-      expect(find.text('COLOUR THE MAP BY'), findsOneWidget);
+      expect(find.text('Braking and acceleration'), findsOneWidget);
       await binding.takeScreenshot('free_drive_${theme}_4_display');
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Graphs'));
-      await tester.pumpAndSettle();
       Finder lane(String label) => find.descendant(
         of: find.byType(PlaybackLanes),
         matching: find.text(label),
       );
       expect(lane('Long G'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Display'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Graph'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Shifting'));
       await tester.pumpAndSettle();
