@@ -12,7 +12,6 @@ import '../../../widgets/rl_scaffold.dart';
 import 'about_settings_screen.dart';
 import 'account_settings_screen.dart';
 import 'appearance_settings_screen.dart';
-import 'circuit_settings_screen.dart';
 import 'privacy_settings_screen.dart';
 import 'report_problem_screen.dart';
 
@@ -39,12 +38,6 @@ class SettingsScreen extends ConsumerWidget {
         glyph: RlGlyphs.appearance,
         subtitle: strings.settingsAppearanceSubtitle,
         onTap: () => navigator.push(AppearanceSettingsScreen.route()),
-      ),
-      RlNavCard(
-        title: strings.settingsCircuit,
-        icon: Icons.timer_outlined,
-        subtitle: strings.settingsCircuitSubtitle,
-        onTap: () => navigator.push(CircuitSettingsScreen.route()),
       ),
       RlNavCard(
         title: strings.settingsAccount,

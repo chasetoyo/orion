@@ -1258,11 +1258,6 @@
   "settingsAccountSubtitle": "Email, password and sign-out",
   "settingsAboutSubtitle": "Version and legal",
 
-  "settingsCircuit": "Circuit sessions",
-  "settingsCircuitSubtitle": "Pausing when you stop",
-  "settingsPauseWhenStopped": "Pause when stopped",
-  "settingsPauseWhenStoppedDetail": "Pauses after 10 seconds standing still, and resumes when you drive off. Lap times keep running.",
-
   "settingsPrivacy": "Privacy",
   "settingsPrivacySubtitle": "Usage and crash reports",
   "settingsShareUsage": "Share usage and crash reports",
@@ -1298,8 +1293,6 @@
   "stopwatchOutLapTitle": "Out lap",
   "stopwatchOutLapHint": "Cross the line to start timing",
   "stopwatchWaitingForGps": "Waiting for GPS…",
-  "stopwatchPaused": "Paused",
-  "stopwatchPausedHint": "Resumes when you drive off",
   "stopwatchGpsSignalLost": "GPS signal lost",
   "stopwatchGpsAcquiringLong": "Acquiring GPS…",
 

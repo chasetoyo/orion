@@ -25,7 +25,6 @@ import '../../sessions/application/playback_channels_controller.dart';
 import '../../sessions/application/playback_view_controller.dart';
 import '../../sessions/application/session_sync_controller.dart';
 import '../../sessions/application/sessions_providers.dart';
-import '../../settings/application/pause_when_stopped_controller.dart';
 import '../../settings/application/units_controller.dart';
 import '../../shell/shell_tab.dart';
 import '../../tracks/application/track_sync_controller.dart';
@@ -50,7 +49,7 @@ import '../../tracks/application/tracks_providers.dart';
 ///   Deleting a drive to close that hole is the worse trade; stamping the
 ///   recording with the account that made it is the right fix when it comes.
 /// * **The official tracks**, which are the same for every account.
-/// * **Theme, colors, units, pausing, usage sharing and the replay's map view.** They
+/// * **Theme, colors, units, usage sharing and the replay's map view.** They
 ///   describe the phone in the cradle, not the account that was signed into it. Everything else in [KeyValueStore] goes.
 class SignOutController extends Notifier<bool> {
   /// The preferences a sign-out leaves behind. Everything else is account
@@ -60,7 +59,6 @@ class SignOutController extends Notifier<bool> {
     ThemeModeController.storageKey,
     UnitsController.storageKey,
     ColorSafeController.storageKey,
-    PauseWhenStoppedController.storageKey,
     UsageSharingController.storageKey,
     PlaybackViewController.onMapKey,
     PlaybackViewController.followingKey,
