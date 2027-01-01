@@ -2785,6 +2785,19 @@ class AppStringsEn extends AppStrings {
   String get settingsAboutSubtitle => 'Version and legal';
 
   @override
+  String get settingsCircuit => 'Circuit sessions';
+
+  @override
+  String get settingsCircuitSubtitle => 'Pausing when you stop';
+
+  @override
+  String get settingsPauseWhenStopped => 'Pause when stopped';
+
+  @override
+  String get settingsPauseWhenStoppedDetail =>
+      'Pauses after 10 seconds standing still, and resumes when you drive off. Lap times keep running.';
+
+  @override
   String get settingsPrivacy => 'Privacy';
 
   @override
@@ -2879,6 +2892,12 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get stopwatchWaitingForGps => 'Waiting for GPS…';
+
+  @override
+  String get stopwatchPaused => 'Paused';
+
+  @override
+  String get stopwatchPausedHint => 'Resumes when you drive off';
 
   @override
   String get stopwatchGpsSignalLost => 'GPS signal lost';

@@ -83,6 +83,8 @@ class LapTimerState {
     this.sessionBestSetAt,
     this.sampleCount = 0,
     this.isOutsideBounds = false,
+    this.pausedAt,
+    this.pausedFor = Duration.zero,
     this.position,
     this.speed,
     this.distance = const Distance.fromMetres(0),
@@ -136,6 +138,15 @@ class LapTimerState {
   /// the session on its own.
   final bool isOutsideBounds;
 
+  /// When the session paused because the car stopped. Null while it records.
+  ///
+  /// Not a [LapTimerPhase]: a paused session is still armed or running, and
+  /// goes back to being exactly that.
+  final DateTime? pausedAt;
+
+  /// How long the pauses already over lasted, which [sessionLength] leaves out.
+  final Duration pausedFor;
+
   /// Where the car is, and how fast it is going, as of the last fix.
   final GeoPoint? position;
   final Speed? speed;
@@ -175,6 +186,16 @@ class LapTimerState {
 
   final AppFailure? failure;
 
+  bool get isPaused => pausedAt != null;
+
+  /// How long the session has been going, without its pauses. Null before one
+  /// has started.
+  Duration? sessionLength(DateTime now) {
+    final DateTime? start = sessionStartedAt;
+    if (start == null) return null;
+    return (pausedAt ?? now).difference(start) - pausedFor;
+  }
+
   bool get hasStartedTiming => phase == LapTimerPhase.running;
 
   /// Racing laps completed. The out-lap is not one.
@@ -194,6 +215,8 @@ class LapTimerState {
     DateTime? sessionBestSetAt,
     int? sampleCount,
     bool? isOutsideBounds,
+    DateTime? pausedAt,
+    Duration? pausedFor,
     GeoPoint? position,
     Speed? speed,
     Distance? distance,
@@ -204,6 +227,7 @@ class LapTimerState {
     int? crossingCount,
     AppFailure? failure,
     bool clearFailure = false,
+    bool clearPausedAt = false,
     bool clearLiveDelta = false,
     bool clearLiveDeltaAllTime = false,
     bool clearPredictedLap = false,
@@ -226,6 +250,8 @@ class LapTimerState {
       sessionBestSetAt: sessionBestSetAt ?? this.sessionBestSetAt,
       sampleCount: sampleCount ?? this.sampleCount,
       isOutsideBounds: isOutsideBounds ?? this.isOutsideBounds,
+      pausedAt: clearPausedAt ? null : pausedAt ?? this.pausedAt,
+      pausedFor: pausedFor ?? this.pausedFor,
       position: position ?? this.position,
       speed: speed ?? this.speed,
       distance: distance ?? this.distance,
@@ -257,6 +283,8 @@ class LapTimerState {
           other.sessionBestSetAt == sessionBestSetAt &&
           other.sampleCount == sampleCount &&
           other.isOutsideBounds == isOutsideBounds &&
+          other.pausedAt == pausedAt &&
+          other.pausedFor == pausedFor &&
           other.position == position &&
           other.speed == speed &&
           other.distance == distance &&
@@ -281,7 +309,14 @@ class LapTimerState {
     predictedLap,
     sessionBestSetAt,
     sampleCount,
-    Object.hash(isOutsideBounds, position, speed, distance),
+    Object.hash(
+      isOutsideBounds,
+      pausedAt,
+      pausedFor,
+      position,
+      speed,
+      distance,
+    ),
     gpsLink,
     obdLink,
     Object.hash(crossingReport, lastAcceptedCrossing, crossingCount, failure),
