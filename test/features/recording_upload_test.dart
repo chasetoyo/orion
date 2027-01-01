@@ -27,11 +27,12 @@ RecordedSample sample({
   required int lapNumber,
   required int second,
   double elapsedS = 1,
+  double lat = 39.235,
 }) {
   return RecordedSample(
     lapNumber: lapNumber,
     elapsedS: elapsedS,
-    lat: 39.235,
+    lat: lat,
     lng: -77.968,
     speedMph: 80,
     recordedAt: at(second),
@@ -946,6 +947,7 @@ void main() {
         );
         await store.appendSamples('crashed', <RecordedSample>[
           sample(lapNumber: 1, second: 5),
+          sample(lapNumber: 1, second: 45, lat: 39.24),
         ]);
         final ProviderContainer container = containerWith(
           ScriptedHttpService(<Object?>[]),
@@ -963,10 +965,32 @@ void main() {
           'crashed',
         ))!;
         expect(recording.uploadState, RecordingUploadState.pending);
-        expect(recording.endedAt, at(5));
+        expect(recording.endedAt, at(45));
         expect(await store.nextPendingUpload(), isNotNull);
       },
     );
+
+    test('a recording left open and too short to keep is deleted', () async {
+      await store.startRecording(
+        id: 'short',
+        trackConfigId: null,
+        sessionType: SessionType.freeDrive,
+        startedAt: at(0),
+      );
+      await store.appendSamples('short', <RecordedSample>[
+        sample(lapNumber: 0, second: 1),
+        sample(lapNumber: 0, second: 6, lat: 39.24),
+      ]);
+      final ProviderContainer container = containerWith(
+        ScriptedHttpService(<Object?>[]),
+      );
+
+      await container
+          .read(recordingUploadControllerProvider.notifier)
+          .recoverInterrupted(now: at(600));
+
+      expect(await store.recordingById('short'), isNull);
+    });
 
     test(
       'a recording left open with no samples at all falls back to now',

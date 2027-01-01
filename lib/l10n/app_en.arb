@@ -491,6 +491,10 @@
   "stopwatchEndConfirmBody": "Your laps are saved and upload when you have a connection.",
   "stopwatchEndConfirmAction": "End session",
   "stopwatchEndConfirmCancel": "Keep driving",
+  "stopwatchTooShortTitle": "Too short to save",
+  "stopwatchTooShortBody": "There's very little driving in this session. Discarding it can't be undone.",
+  "stopwatchTooShortDiscard": "Discard",
+  "stopwatchTooShortKeep": "Save anyway",
 
   "profileTitle": "Profile",
   "profileEmptyTitle": "Set up your profile",

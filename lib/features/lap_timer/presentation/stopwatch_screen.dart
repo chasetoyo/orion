@@ -161,8 +161,26 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
       unawaited(uploads.uploadNow());
       return;
     }
+    // The car can leave the track with the End sheet open, and it is the
+    // stopwatch that has to go, not the sheet.
+    if (route != null) {
+      navigator.popUntil((Route<Object?> r) => r == route);
+    }
+
+    bool discarded = false;
+    if (recorder.isTooShort) {
+      discarded = !await _askToKeepShort();
+      if (!mounted) return;
+      await (discarded
+          ? recorder.discardShortSession()
+          : recorder.keepShortSession());
+      if (!mounted) return;
+    }
+
     final LapTimerState ended = ref.read(sessionRecorderProvider);
     final List<GeoPoint> driven = List<GeoPoint>.unmodifiable(recorder.route);
+    // Not before the question: what was shared to Orion waits for the timer to
+    // be idle, and would open over it.
     recorder.reset();
 
     // `canPop` as well as `mounted`: the stopwatch is normally a pushed route,
@@ -171,14 +189,9 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
       unawaited(uploads.uploadNow());
       return;
     }
-    // The car can leave the track with the End sheet open, and it is the
-    // stopwatch that has to go, not the sheet.
-    if (route != null) {
-      navigator.popUntil((Route<Object?> r) => r == route);
-    }
 
     final String? recordingId = ended.recordingId;
-    if (recordingId == null || !_wasKept(ended)) {
+    if (recordingId == null || discarded || !_wasKept(ended)) {
       unawaited(uploads.uploadNow());
       navigator.pop();
       return;
@@ -204,6 +217,42 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
       ended.failure is! StorageFailure &&
       ended.sampleCount > 0 &&
       (!widget.setup.timesLaps || ended.currentLapNumber > 0);
+
+  /// Whether the driver wants a session too short to keep by default.
+  ///
+  /// It has to be answered: either way of dismissing it would be a guess about
+  /// the only copy of a drive.
+  Future<bool> _askToKeepShort() async {
+    final AppStrings strings = context.strings;
+    final bool? keep = await showRlSheet<bool>(
+      context: context,
+      isDismissible: false,
+      builder: (BuildContext sheetContext) => PopScope(
+        canPop: false,
+        child: Theme(
+          data: _screenTheme(),
+          child: RlSheet(
+            title: strings.stopwatchTooShortTitle,
+            message: strings.stopwatchTooShortBody,
+            children: <Widget>[
+              RlButton(
+                label: strings.stopwatchTooShortDiscard,
+                variant: RlButtonVariant.danger,
+                onPressed: () => Navigator.of(sheetContext).pop(false),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              RlButton(
+                label: strings.stopwatchTooShortKeep,
+                variant: RlButtonVariant.secondary,
+                onPressed: () => Navigator.of(sheetContext).pop(true),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return keep ?? false;
+  }
 
   Future<void> _confirmEnd() async {
     if (_ending) return;

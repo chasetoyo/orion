@@ -739,6 +739,7 @@ void main() {
         );
         await recorder.start(setup, now: origin);
         await drive(passAt(10));
+        await drive(passAt(50));
 
         final String id = container.read(sessionRecorderProvider).recordingId!;
         await recorder.stop();

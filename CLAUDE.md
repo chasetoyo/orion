@@ -382,6 +382,11 @@ false`), so `updated_after` can only add or change rows. Each page also carries
 fetches `/tracks/ids` and drops what is not in it. Both must send the same
 filters. There is no periodic full sync, and adding one back needs a reason.
 
+**A session too short to keep is never uploaded by default.** Under 30 seconds
+or 200 metres with no completed lap (`session_minimum.dart`), `stop()` leaves
+the recording open and the stopwatch asks: Discard, or Save anyway. If the app
+dies before the answer, the next launch deletes it.
+
 **Lap timing is the client's to report, not the server's to infer.** Perseus
 can only rebuild a lap from `MIN`/`MAX` of the samples carrying its number,
 which loses the gap between laps and cannot tell a finished lap from an

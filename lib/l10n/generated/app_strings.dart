@@ -2239,6 +2239,30 @@ abstract class AppStrings {
   /// **'Keep driving'**
   String get stopwatchEndConfirmCancel;
 
+  /// No description provided for @stopwatchTooShortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Too short to save'**
+  String get stopwatchTooShortTitle;
+
+  /// No description provided for @stopwatchTooShortBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s very little driving in this session. Discarding it can\'t be undone.'**
+  String get stopwatchTooShortBody;
+
+  /// No description provided for @stopwatchTooShortDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get stopwatchTooShortDiscard;
+
+  /// No description provided for @stopwatchTooShortKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Save anyway'**
+  String get stopwatchTooShortKeep;
+
   /// No description provided for @profileTitle.
   ///
   /// In en, this message translates to:
