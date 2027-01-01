@@ -184,10 +184,11 @@ void main() {
       expect(find.text('Bluetooth is off'), findsOneWidget);
       expect(bluetooth.connectRequests, isEmpty);
 
-      await tester.tap(_button('Open settings'));
+      // Orion's page in Settings has no Bluetooth switch on it.
+      expect(_button('Open settings'), findsNothing);
+      await tester.tap(_button('Close'));
       await tester.pumpAndSettle();
-
-      expect(bluetooth.openSettingsCount, 1);
+      expect(find.text('Bluetooth is off'), findsNothing);
     });
 
     testWidgets('the sheet never mentions forgetting the device', (

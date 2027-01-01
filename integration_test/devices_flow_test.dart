@@ -339,8 +339,7 @@ void main() {
     expect(find.byType(PairingScreen), findsNothing);
     expect(radio.scanCount, 0);
 
-    await tap(tester, find.text('Open settings'));
-    expect(radio.openSettingsCount, 1);
+    await tap(tester, find.text('Close'));
     expect(find.byType(ObdScreen), findsOneWidget);
   });
 }
