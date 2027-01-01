@@ -394,7 +394,7 @@ class AppStringsEn extends AppStrings {
   String get trackMapLegendStart => 'Start: solid line';
 
   @override
-  String get trackMapLegendFinish => 'Finish: chequered band';
+  String get trackMapLegendFinish => 'Finish: checkered band';
 
   @override
   String get trackMapLegendSector => 'Sector: dashed, numbered';
@@ -955,7 +955,7 @@ class AppStringsEn extends AppStrings {
   String get playbackTabMap => 'Map';
 
   @override
-  String get playbackMapColourBy => 'Colour the map by';
+  String get playbackMapColourBy => 'Color the map by';
 
   @override
   String get playbackTabGraph => 'Graph';
@@ -2183,7 +2183,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get ggNoteUnaligned =>
-      'We couldn\'t tell which way your device was facing, so directions aren\'t labelled.';
+      'We couldn\'t tell which way your device was facing, so directions aren\'t labeled.';
 
   @override
   String get sessionsEmptyAction => 'Start timing';
@@ -2839,7 +2839,7 @@ class AppStringsEn extends AppStrings {
   String get settingsAboutSubtitle => 'Version and legal';
 
   @override
-  String get settingsCircuit => 'Circuit sessions';
+  String get settingsCircuit => 'Driving';
 
   @override
   String get settingsCircuitSubtitle => 'Ending when you park';

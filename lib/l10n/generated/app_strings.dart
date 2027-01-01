@@ -790,7 +790,7 @@ abstract class AppStrings {
   /// No description provided for @trackMapLegendFinish.
   ///
   /// In en, this message translates to:
-  /// **'Finish: chequered band'**
+  /// **'Finish: checkered band'**
   String get trackMapLegendFinish;
 
   /// No description provided for @trackMapLegendSector.
@@ -1780,7 +1780,7 @@ abstract class AppStrings {
   /// No description provided for @playbackMapColourBy.
   ///
   /// In en, this message translates to:
-  /// **'Colour the map by'**
+  /// **'Color the map by'**
   String get playbackMapColourBy;
 
   /// No description provided for @playbackTabGraph.
@@ -3904,7 +3904,7 @@ abstract class AppStrings {
   /// No description provided for @ggNoteUnaligned.
   ///
   /// In en, this message translates to:
-  /// **'We couldn\'t tell which way your device was facing, so directions aren\'t labelled.'**
+  /// **'We couldn\'t tell which way your device was facing, so directions aren\'t labeled.'**
   String get ggNoteUnaligned;
 
   /// No description provided for @sessionsEmptyAction.
@@ -4936,7 +4936,7 @@ abstract class AppStrings {
   /// No description provided for @settingsCircuit.
   ///
   /// In en, this message translates to:
-  /// **'Circuit sessions'**
+  /// **'Driving'**
   String get settingsCircuit;
 
   /// No description provided for @settingsCircuitSubtitle.

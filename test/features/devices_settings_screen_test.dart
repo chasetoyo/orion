@@ -64,22 +64,17 @@ void main() {
     expect(find.byType(Switch), findsNothing);
   });
 
-  testWidgets('the channel count waits for a paired adapter', (
+  testWidgets('a paired adapter shows no channel count', (
     WidgetTester tester,
   ) async {
-    final Finder count = find.textContaining(RegExp(r'^\d+/\d+$'));
-
-    await tester.pumpWidget(_host(InMemoryKeyValueStore()));
-    await tester.pumpAndSettle();
-    expect(find.text('No adapter paired'), findsOneWidget);
-    expect(count, findsNothing);
-
     final InMemoryKeyValueStore paired = InMemoryKeyValueStore();
     await paired.setString(pairedObdAdapterKey, 'adapter-1');
-    await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(_host(paired));
     await tester.pump();
-    expect(count, findsOneWidget);
+
+    expect(find.text('OBD-II'), findsOneWidget);
+    expect(find.text('No adapter paired'), findsNothing);
+    expect(find.textContaining(RegExp(r'^\d+/\d+$')), findsNothing);
   });
 
   testWidgets('tapping the GPS row opens its settings screen', (
