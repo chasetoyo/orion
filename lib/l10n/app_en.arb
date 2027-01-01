@@ -430,7 +430,6 @@
   "timerReadyNoFix": "No GPS fix yet",
   "timerReadyNoCarData": "Turn on the ignition",
   "timerReadyTapToConnect": "Tap to connect",
-  "timerReadyConnectsOnStart": "Connects when you start",
   "timerReadyBluetoothOff": "Turn on Bluetooth",
   "timerReadyLocationOff": "Location off",
   "timerReadyNoPermission": "Permission needed",

@@ -101,10 +101,10 @@ void main() {
       );
     });
 
-    test('a paired RaceBox with no link is resting, not a fault', () {
+    test('a paired RaceBox we cannot reach is blocked, and says which', () {
       final ReadySlot gps = _resolve(raceBoxId: 'rb-1').gps;
-      expect(gps.state, ReadySlotState.resting);
-      expect(gps.blocker, isNull);
+      expect(gps.state, ReadySlotState.blocked);
+      expect(gps.blocker, ReadyBlocker.deviceUnreachable);
     });
 
     test('a radio that is off outranks the link state', () {
@@ -358,7 +358,7 @@ void main() {
       await pumpEventQueue();
       expect(
         container.read(sessionReadinessProvider).gps.state,
-        ReadySlotState.resting,
+        ReadySlotState.blocked,
       );
 
       // It reconnects, but has not produced a fresh fix yet.
@@ -430,7 +430,7 @@ void main() {
       );
       expect(
         container.read(sessionReadinessProvider).gps.state,
-        ReadySlotState.resting,
+        ReadySlotState.blocked,
       );
 
       // Letting go of the hold is not the same act as connecting, and no
@@ -510,7 +510,7 @@ void main() {
         );
         expect(
           container.read(sessionReadinessProvider).gps.state,
-          ReadySlotState.resting,
+          ReadySlotState.blocked,
         );
       },
     );

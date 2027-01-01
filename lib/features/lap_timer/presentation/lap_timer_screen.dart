@@ -181,15 +181,16 @@ class _FreeDriveMap extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // The live fix once there is one. Before that, where the phone last was. A
-    // GPS device at rest sends none, so the phone stands in for it here.
-    final bool isResting = ref.watch(
+    // GPS device that isn't linked sends none, so the phone stands in for it.
+    final bool isUnlinked = ref.watch(
       sessionReadinessProvider.select(
-        (SessionReadiness ready) => ready.gps.state == ReadySlotState.resting,
+        (SessionReadiness ready) =>
+            ready.gps.blocker == ReadyBlocker.deviceUnreachable,
       ),
     );
     final GeoPoint? here =
         ref.watch(
-          (isResting
+          (isUnlinked
                   ? gpsPreviewOfProvider(GpsSourcePreference.phone)
                   : gpsPreviewProvider)
               .select(
