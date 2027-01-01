@@ -4849,6 +4849,30 @@ abstract class AppStrings {
   /// **'Version and legal'**
   String get settingsAboutSubtitle;
 
+  /// No description provided for @settingsCircuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Circuit sessions'**
+  String get settingsCircuit;
+
+  /// No description provided for @settingsCircuitSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pausing when you stop'**
+  String get settingsCircuitSubtitle;
+
+  /// No description provided for @settingsPauseWhenStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause when stopped'**
+  String get settingsPauseWhenStopped;
+
+  /// No description provided for @settingsPauseWhenStoppedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Pauses after 10 seconds standing still, and resumes when you drive off. Lap times keep running.'**
+  String get settingsPauseWhenStoppedDetail;
+
   /// No description provided for @settingsPrivacy.
   ///
   /// In en, this message translates to:
@@ -5034,6 +5058,18 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Waiting for GPS…'**
   String get stopwatchWaitingForGps;
+
+  /// No description provided for @stopwatchPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get stopwatchPaused;
+
+  /// No description provided for @stopwatchPausedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Resumes when you drive off'**
+  String get stopwatchPausedHint;
 
   /// No description provided for @stopwatchGpsSignalLost.
   ///

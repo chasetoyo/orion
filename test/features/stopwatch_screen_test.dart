@@ -265,6 +265,43 @@ void main() {
     await _stopRecorder(tester, container);
   });
 
+  for (final Size size in const <Size>[Size(390, 844), Size(844, 390)]) {
+    testWidgets('says it is paused while the car is stopped, at $size', (
+      WidgetTester tester,
+    ) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_host(fixes, tracks: <StoredTrack>[_loop]));
+      await _settle(tester);
+      await _startLap(tester, fixes);
+
+      final DateTime parked = DateTime.now().toUtc();
+      Future<void> send(double seconds, double speedMph) async {
+        fixes.add(
+          _fixAt(
+            parked,
+            lng: -0.003,
+            lat: -0.005,
+            seconds: seconds,
+            speedMph: speedMph,
+          ),
+        );
+        await _settle(tester);
+      }
+
+      await send(20, 0);
+      await send(31, 0);
+      expect(find.text('Paused'), findsOneWidget);
+      expect(find.text('Resumes when you drive off'), findsOneWidget);
+      expect(_lapClock, findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await send(40, 30);
+      expect(find.text('Paused'), findsNothing);
+      expect(_gap, findsOneWidget);
+    });
+  }
+
   testWidgets('tapping the readout toggles between delta and lap time', (
     WidgetTester tester,
   ) async {
