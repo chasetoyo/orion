@@ -37,6 +37,10 @@ enum ReadySlotState {
   /// [ReadySlot.blocker] saying which.
   blocked,
 
+  /// Paired and left unlinked to save its battery. Starting a session connects
+  /// it, so there is nothing for the driver to do. GPS device only.
+  resting,
+
   /// Nothing paired, and nothing required. The vehicle slot on a phone that
   /// has never seen an adapter — not a fault, and not worth a red tile.
   absent,
@@ -310,10 +314,7 @@ ReadySlot _gpsSlot({
     DeviceLinkState.connected => slot(
       quality == null ? ReadySlotState.acquiring : ReadySlotState.ready,
     ),
-    DeviceLinkState.disconnected => slot(
-      ReadySlotState.blocked,
-      blocker: ReadyBlocker.deviceUnreachable,
-    ),
+    DeviceLinkState.disconnected => slot(ReadySlotState.resting),
   };
 }
 

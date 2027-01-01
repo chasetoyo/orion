@@ -16,9 +16,11 @@ import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
 import 'package:orion/features/lap_timer/application/selected_track_controller.dart';
 import 'package:orion/features/lap_timer/application/session_readiness.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
+import 'package:orion/features/lap_timer/application/session_type_controller.dart';
 import 'package:orion/features/lap_timer/presentation/lap_timer_screen.dart';
 import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
 import 'package:orion/features/lap_timer/presentation/widgets/ready_tile.dart';
+import 'package:orion/features/lap_timer/presentation/widgets/road_map.dart';
 import 'package:orion/features/lap_timer/presentation/widgets/timer_track_hero.dart';
 import 'package:orion/features/obd/presentation/obd_screen.dart';
 import 'package:orion/features/settings/presentation/gps_source_settings_screen.dart';
@@ -134,6 +136,7 @@ Widget _host({
   List<StoredTrack> catalogue = const <StoredTrack>[],
   GeoPoint? here,
   List<StoredSession> history = const <StoredSession>[],
+  bool fakePreview = true,
 }) {
   final StoredTrack? track = withTrack ? (overrideTrack ?? _summit) : null;
   final InMemoryKeyValueStore keyValueStore = InMemoryKeyValueStore();
@@ -202,13 +205,14 @@ Widget _host({
       // Without this the link-state stream reaches a platform channel and
       // the readiness tiles never resolve.
       bluetoothServiceProvider.overrideWithValue(bluetooth),
-      gpsPreviewProvider.overrideWith(
-        (Ref ref) =>
-            fixes ??
-            (hasFix
-                ? Stream<PositionFix>.value(_fix)
-                : const Stream<PositionFix>.empty()),
-      ),
+      if (fakePreview)
+        gpsPreviewProvider.overrideWith(
+          (Ref ref) =>
+              fixes ??
+              (hasFix
+                  ? Stream<PositionFix>.value(_fix)
+                  : const Stream<PositionFix>.empty()),
+        ),
       keyValueStoreProvider.overrideWithValue(keyValueStore),
     ],
     child: MaterialApp(
@@ -651,7 +655,7 @@ void main() {
       final FakeBluetoothService bluetooth = bluetoothOf(tester);
       final int attempts = bluetooth.connectRequests.length;
 
-      await tester.tap(find.text('Tap to connect'));
+      await tester.tap(find.text('Connects when you start'));
       await tester.pumpAndSettle();
       expect(find.byType(GpsSourceSettingsScreen), findsOneWidget);
       expect(find.text('25 Hz · In use'), findsOneWidget);
@@ -680,6 +684,49 @@ void main() {
       expect(find.byType(PairingScreen), findsNothing);
       expect(find.byType(RlEmptyState), findsOneWidget);
     });
+  });
+
+  testWidgets('a GPS device that stays silent after Start may be off', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(pairedRaceBox: 'RACEBOX-123'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start session'));
+    await _wait(tester);
+    expect(find.textContaining('Is it switched on?'), findsNothing);
+
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.textContaining('Is it switched on?'), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await _wait(tester);
+  });
+
+  testWidgets('the free drive map follows the phone while the RaceBox rests', (
+    WidgetTester tester,
+  ) async {
+    final StreamController<PositionFix> fixes =
+        StreamController<PositionFix>.broadcast();
+    addTearDown(fixes.close);
+    await tester.pumpWidget(
+      _host(
+        pairedRaceBox: 'RACEBOX-123',
+        fixes: fixes.stream,
+        fakePreview: false,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen)),
+    ).read(sessionTypeProvider.notifier).select(SessionType.freeDrive);
+    await tester.pump(const Duration(milliseconds: 600));
+    fixes.add(_fix);
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(
+      tester.widget<RoadMap>(find.byType(RoadMap)).position,
+      _fix.position,
+    );
   });
 
   testWidgets('taking the phone is undone by choosing the RaceBox on the GPS '

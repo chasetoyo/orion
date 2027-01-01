@@ -36,10 +36,8 @@ class HomeShell extends ConsumerWidget {
     // token it needs.
     // Same lifetime, same reason for the reconnector beside it: reaching
     // paired hardware needs a signed-in account, and the sweep must not
-    // outlive one. Watching it here is what makes "on launch" true — hardware
-    // lives in the menu now, which is nowhere a driver goes before a
-    // session, so waiting for them to open it would mean the RaceBox connects
-    // only if they thought to check on it.
+    // outlive one. It is also what lets a GPS device rest when a session ends,
+    // whichever screen the driver is on by then.
     //
     // Who the driver is, fetched once per signed-in session rather than the
     // first time they open Settings. `listen` and not `watch`: this shell has

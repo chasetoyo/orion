@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
@@ -8,6 +9,8 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/features/devices/application/device_connection_controller.dart';
 import 'package:orion/features/devices/application/manual_disconnects.dart';
+import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
+import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/bluetooth/bluetooth_service.dart';
@@ -16,6 +19,14 @@ import 'package:orion/services/obd/obd_providers.dart';
 import 'package:orion/services/telemetry/paired_gps_device.dart';
 
 import '../support/fake_bluetooth_service.dart';
+
+/// A recorder whose phase a test sets.
+class _Recorder extends SessionRecorder {
+  @override
+  LapTimerState build() => const LapTimerState();
+
+  void enter(LapTimerPhase phase) => state = LapTimerState(phase: phase);
+}
 
 /// A container with the local pairing mirror already seeded, which is what the
 /// launch sweep reads. Deliberately not the devices endpoint: the sweep has to
@@ -34,6 +45,7 @@ ProviderContainer _container({
     overrides: <Override>[
       bluetoothServiceProvider.overrideWithValue(bluetooth),
       keyValueStoreProvider.overrideWithValue(prefs),
+      sessionRecorderProvider.overrideWith(_Recorder.new),
     ],
   );
   addTearDown(container.dispose);
@@ -54,10 +66,9 @@ ProviderContainer _container({
 }
 
 void main() {
-  test('the sweep fires on first build, with nobody asking it to', () async {
-    // The launch behaviour itself: the shell watches this provider and that is
-    // the whole trigger. A sweep that only ran when something called it would
-    // mean the RaceBox connects if — and only if — the driver went looking.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('launch reaches for the adapter and lets the GPS device rest', () async {
     final FakeBluetoothService bluetooth = FakeBluetoothService();
     final ProviderContainer container = _container(
       bluetooth: bluetooth,
@@ -70,21 +81,14 @@ void main() {
     expect(
       bluetooth.connectRequests,
       <({String hardwareId, ApiDeviceType type})>[
-        (hardwareId: 'RACEBOX-123', type: ApiDeviceType.raceBoxMini),
         (hardwareId: 'AA:BB:CC:DD:EE:FF', type: ApiDeviceType.veepeak),
       ],
     );
-    // Both landed, and neither is still marked in flight.
-    final Map<String, DeviceConnectAttempt> attempts = container.read(
+    final DeviceConnectAttempt attempt = container.read(
       deviceConnectionControllerProvider,
-    );
-    expect(attempts.keys, <String>['RACEBOX-123', 'AA:BB:CC:DD:EE:FF']);
-    expect(
-      attempts.values.every(
-        (DeviceConnectAttempt a) => !a.inProgress && a.failure == null,
-      ),
-      isTrue,
-    );
+    )['AA:BB:CC:DD:EE:FF']!;
+    expect(attempt.inProgress, isFalse);
+    expect(attempt.failure, isNull);
   });
 
   test(
@@ -95,7 +99,7 @@ void main() {
       );
       final ProviderContainer container = _container(
         bluetooth: bluetooth,
-        raceBox: 'RACEBOX-123',
+        adapter: 'AA:BB:CC:DD:EE:FF',
       );
 
       await pumpEventQueue();
@@ -122,19 +126,19 @@ void main() {
     // nowhere near the car, must not be handed a failure. It is recorded so
     // the detail screen can explain it, and nothing else reads it.
     final FakeBluetoothService bluetooth = FakeBluetoothService()
-      ..connectFailures['RACEBOX-123'] = const BluetoothFailure(
+      ..connectFailures['AA:BB:CC:DD:EE:FF'] = const BluetoothFailure(
         BluetoothFailureReason.deviceNotFound,
       );
     final ProviderContainer container = _container(
       bluetooth: bluetooth,
-      raceBox: 'RACEBOX-123',
+      adapter: 'AA:BB:CC:DD:EE:FF',
     );
 
     await pumpEventQueue();
 
     final DeviceConnectAttempt attempt = container.read(
       deviceConnectionControllerProvider,
-    )['RACEBOX-123']!;
+    )['AA:BB:CC:DD:EE:FF']!;
     expect(attempt.inProgress, isFalse);
     expect(attempt.failure, isA<BluetoothFailure>());
     expect(
@@ -220,56 +224,34 @@ void main() {
     },
   );
 
-  test('a device the driver disconnected is left alone by the sweep', () async {
-    // The complaint this exists for: Disconnect dropped the link and the very
-    // next sweep opened it again, so the button appeared to do nothing.
-    final FakeBluetoothService bluetooth = FakeBluetoothService();
-    final ProviderContainer container = _container(
-      bluetooth: bluetooth,
-      raceBox: 'RACEBOX-123',
-      adapter: 'AA:BB:CC:DD:EE:FF',
-    );
-    await pumpEventQueue();
+  test(
+    'an adapter the driver disconnected is left alone by the sweep',
+    () async {
+      const String adapter = 'AA:BB:CC:DD:EE:FF';
+      final FakeBluetoothService bluetooth = FakeBluetoothService();
+      final ProviderContainer container = _container(
+        bluetooth: bluetooth,
+        adapter: adapter,
+      );
+      await pumpEventQueue();
 
-    final DeviceConnectionController controller = container.read(
-      deviceConnectionControllerProvider.notifier,
-    );
-    await controller.disconnect('RACEBOX-123');
-    bluetooth.connectRequests.clear();
+      final DeviceConnectionController controller = container.read(
+        deviceConnectionControllerProvider.notifier,
+      );
+      await controller.disconnect(adapter);
+      bluetooth.connectRequests.clear();
 
-    await controller.reconnectRemembered();
+      await controller.reconnectRemembered();
+      expect(bluetooth.connectRequests, isEmpty);
+      expect(container.read(manualDisconnectsProvider), <String>{adapter});
 
-    // The adapter is not what was disconnected, and is reached as usual — the
-    // hold is per device, not a switch that stops the sweep.
-    expect(
-      bluetooth.connectRequests,
-      <({String hardwareId, ApiDeviceType type})>[
-        (hardwareId: 'AA:BB:CC:DD:EE:FF', type: ApiDeviceType.veepeak),
-      ],
-    );
-    expect(container.read(manualDisconnectsProvider), <String>{'RACEBOX-123'});
-  });
-
-  test('asking to connect again takes the hold off', () async {
-    final FakeBluetoothService bluetooth = FakeBluetoothService();
-    final ProviderContainer container = _container(
-      bluetooth: bluetooth,
-      raceBox: 'RACEBOX-123',
-    );
-    await pumpEventQueue();
-
-    final DeviceConnectionController controller = container.read(
-      deviceConnectionControllerProvider.notifier,
-    );
-    await controller.disconnect('RACEBOX-123');
-    await controller.connect('RACEBOX-123', ApiDeviceType.raceBoxMini);
-    bluetooth.connectRequests.clear();
-
-    expect(container.read(manualDisconnectsProvider), isEmpty);
-
-    await controller.reconnectRemembered();
-    expect(bluetooth.connectRequests, hasLength(1));
-  });
+      // Asking to connect again takes the hold off.
+      await controller.connect(adapter, ApiDeviceType.veepeak);
+      expect(container.read(manualDisconnectsProvider), isEmpty);
+      await controller.reconnectRemembered();
+      expect(bluetooth.connectRequests, hasLength(2));
+    },
+  );
 
   test('unpairing takes the hold off with everything else', () async {
     // A standing "leave it alone" outliving the device it was about would
@@ -365,6 +347,141 @@ void main() {
         async.elapse(const Duration(hours: 1));
 
         expect(bluetooth.connectRequests, isEmpty);
+      });
+    });
+  });
+
+  group('a GPS device rests', () {
+    const String raceBox = 'RACEBOX-123';
+    const Duration delay = DeviceConnectionController.restDelay;
+    const Duration almost = Duration(seconds: 119);
+    late FakeBluetoothService bluetooth;
+    late ProviderContainer container;
+
+    void enter(FakeAsync async, LapTimerPhase phase) {
+      (container.read(sessionRecorderProvider.notifier) as _Recorder).enter(
+        phase,
+      );
+      // Providers hear of it on the next scheduler pass.
+      container.read(deviceConnectionControllerProvider);
+      async.elapse(Duration.zero);
+    }
+
+    void app(AppLifecycleState state) =>
+        WidgetsBinding.instance.handleAppLifecycleStateChanged(state);
+
+    void leave() {
+      app(AppLifecycleState.inactive);
+      app(AppLifecycleState.hidden);
+      app(AppLifecycleState.paused);
+    }
+
+    void comeBack() {
+      app(AppLifecycleState.hidden);
+      app(AppLifecycleState.inactive);
+      app(AppLifecycleState.resumed);
+    }
+
+    void connect(FakeAsync async) {
+      unawaited(
+        container
+            .read(deviceConnectionControllerProvider.notifier)
+            .connect(raceBox, ApiDeviceType.raceBoxMini),
+      );
+      async.flushMicrotasks();
+    }
+
+    void run(void Function(FakeAsync async) body) =>
+        fakeAsync((FakeAsync async) {
+          app(AppLifecycleState.resumed);
+          bluetooth = FakeBluetoothService();
+          container = _container(
+            bluetooth: bluetooth,
+            raceBox: raceBox,
+            adapter: 'AA:BB:CC:DD:EE:FF',
+          );
+          async.flushMicrotasks();
+          connect(async);
+          body(async);
+          app(AppLifecycleState.resumed);
+        });
+
+    test('a while after a session, and the adapter does not', () {
+      run((FakeAsync async) {
+        enter(async, LapTimerPhase.preparing);
+        enter(async, LapTimerPhase.running);
+        async.elapse(const Duration(hours: 1));
+        expect(bluetooth.disconnected, isEmpty);
+
+        enter(async, LapTimerPhase.finished);
+        async.elapse(almost);
+        expect(bluetooth.disconnected, isEmpty);
+        async.elapse(delay - almost);
+        expect(bluetooth.disconnected, <String>[raceBox]);
+      });
+    });
+
+    test('after Start is pressed and cancelled', () {
+      run((FakeAsync async) {
+        enter(async, LapTimerPhase.preparing);
+        enter(async, LapTimerPhase.idle);
+        async.elapse(delay);
+        expect(bluetooth.disconnected, <String>[raceBox]);
+      });
+    });
+
+    test('but not when the next session starts in time', () {
+      run((FakeAsync async) {
+        enter(async, LapTimerPhase.running);
+        enter(async, LapTimerPhase.idle);
+        async.elapse(almost);
+        enter(async, LapTimerPhase.preparing);
+        async.elapse(const Duration(hours: 1));
+        expect(bluetooth.disconnected, isEmpty);
+      });
+    });
+
+    test('but not while the app is open after a tap on Connect', () {
+      run((FakeAsync async) {
+        enter(async, LapTimerPhase.running);
+        enter(async, LapTimerPhase.idle);
+        connect(async);
+        async.elapse(const Duration(hours: 1));
+        expect(bluetooth.disconnected, isEmpty);
+      });
+    });
+
+    test('once the app is left, unless the driver comes back', () {
+      run((FakeAsync async) {
+        leave();
+        async.elapse(almost);
+        comeBack();
+        async.elapse(const Duration(hours: 1));
+        expect(bluetooth.disconnected, isEmpty);
+
+        leave();
+        async.elapse(delay);
+        expect(bluetooth.disconnected, <String>[raceBox]);
+      });
+    });
+
+    test('never because the phone locked during a session', () {
+      run((FakeAsync async) {
+        enter(async, LapTimerPhase.running);
+        leave();
+        async.elapse(const Duration(hours: 1));
+        expect(bluetooth.disconnected, isEmpty);
+      });
+    });
+
+    test('on time when the app was left and reopened after a session', () {
+      run((FakeAsync async) {
+        enter(async, LapTimerPhase.running);
+        enter(async, LapTimerPhase.idle);
+        leave();
+        comeBack();
+        async.elapse(delay);
+        expect(bluetooth.disconnected, <String>[raceBox]);
       });
     });
   });

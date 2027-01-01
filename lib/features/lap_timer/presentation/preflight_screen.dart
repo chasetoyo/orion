@@ -60,11 +60,11 @@ class _PreflightScreenState extends ConsumerState<PreflightScreen> {
     ref.read(obdChannelsProvider),
   );
 
-  /// How long the car may stay quiet before the ignition is worth mentioning.
-  static const Duration _carPatience = Duration(seconds: 10);
+  /// How long an input may stay quiet before its switch is worth mentioning.
+  static const Duration _switchPatience = Duration(seconds: 10);
 
   bool _skipObd = false;
-  bool _carIsLate = false;
+  bool _isLate = false;
   Timer? _hold;
   Timer? _patience;
 
@@ -73,7 +73,7 @@ class _PreflightScreenState extends ConsumerState<PreflightScreen> {
   @override
   void initState() {
     super.initState();
-    _patience = Timer(_carPatience, () => setState(() => _carIsLate = true));
+    _patience = Timer(_switchPatience, () => setState(() => _isLate = true));
     final SessionReadiness shown = ref.read(sessionReadinessProvider);
     debugPrint(
       'Orion: Start pressed, timer showed GPS ${shown.gps.state.name}, '
@@ -178,7 +178,12 @@ class _PreflightScreenState extends ConsumerState<PreflightScreen> {
                         _SignalRow(
                           slot: gps,
                           title: strings.timerReadyGps,
-                          status: _statusLine(strings, gps, isLive: gpsLive),
+                          status: _statusLine(
+                            strings,
+                            gps,
+                            isLive: gpsLive,
+                            isLate: _isLate,
+                          ),
                           signal: gpsLive ? _Signal.live : _Signal.waiting,
                         ),
                         if (_hasObd)
@@ -191,7 +196,7 @@ class _PreflightScreenState extends ConsumerState<PreflightScreen> {
                                     strings,
                                     vehicle,
                                     isLive: obdLive,
-                                    carIsLate: _carIsLate,
+                                    isLate: _isLate,
                                   ),
                             signal: obdLive
                                 ? _Signal.live
@@ -246,10 +251,10 @@ class _PreflightScreenState extends ConsumerState<PreflightScreen> {
     AppStrings strings,
     ReadySlot slot, {
     required bool isLive,
-    bool carIsLate = false,
+    required bool isLate,
   }) {
     if (isLive) return strings.preflightReceiving;
-    final String waitingCar = carIsLate
+    final String waitingCar = isLate
         ? strings.preflightCheckIgnition
         : strings.preflightWaitingCar;
     return switch (slot.state) {
@@ -262,6 +267,9 @@ class _PreflightScreenState extends ConsumerState<PreflightScreen> {
       ReadySlotState.blocked
           when slot.blocker != ReadyBlocker.deviceUnreachable =>
         readySlotStatusLine(strings, slot)!,
+      // Nothing was linked before Start, so one that is off is found out here.
+      _ when isLate && slot.kind == ReadySlotKind.gps && !slot.usesPhone =>
+        strings.preflightCheckGpsDevice,
       _ => strings.timerReadyConnecting,
     };
   }

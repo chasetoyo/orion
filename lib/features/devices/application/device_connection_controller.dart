@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/app_failure.dart';
@@ -13,6 +13,8 @@ import '../../../services/bluetooth/bluetooth_service.dart';
 import '../../../services/bluetooth/device_link.dart';
 import '../../../services/obd/obd_providers.dart';
 import '../../../services/telemetry/paired_gps_device.dart';
+import '../../lap_timer/application/lap_timer_state.dart';
+import '../../lap_timer/application/session_recorder.dart';
 import 'manual_disconnects.dart';
 
 /// What the last attempt to reach one device did.
@@ -47,19 +49,17 @@ class DeviceConnectAttempt {
   int get hashCode => Object.hash(inProgress, failure);
 }
 
-/// Reconnects paired hardware, on launch and on demand.
+/// Opens and closes links to paired hardware outside a session.
 ///
-/// Before this existed a link was only ever opened by pairing or by starting a
-/// session, so every card read "Not connected" until a driver committed to a
-/// recording. The status was accurate and useless: the one moment you want to
-/// know whether the RaceBox on the dash is awake is *before* the green flag,
-/// not after.
+/// **The GPS device runs on a battery, so it is only linked when it is wanted**:
+/// by a session, which opens the link itself from the getting-ready screen, or
+/// by a driver tapping Connect. It is let go [restDelay] after a session ends,
+/// and when the app is left without one running.
 ///
-/// The launch sweep is quiet by design. It reads which devices are paired from
-/// [KeyValueStore] rather than from Perseus — the same mirror a session uses,
-/// for the same reason, since a driver opening the app in the paddock has no
-/// signal and the devices endpoint would simply fail. Nothing it does surfaces
-/// an error.
+/// The OBD-II adapter runs off the car, and is slow to set up, so it is still
+/// reached on launch. That sweep is quiet by design. It reads what is paired
+/// from [KeyValueStore] rather than from Perseus, since a driver opening the
+/// app in the paddock has no signal, and nothing it does surfaces an error.
 class DeviceConnectionController
     extends AutoDisposeNotifier<Map<String, DeviceConnectAttempt>> {
   bool _sweeping = false;
@@ -77,6 +77,16 @@ class DeviceConnectionController
 
   Timer? _reopen;
 
+  /// How long the GPS device stays linked once nothing needs it. Long enough to
+  /// go straight out again, or to answer a message, without reconnecting.
+  static const Duration restDelay = Duration(minutes: 2);
+
+  Timer? _rest;
+
+  /// Whether [_rest] is running because the app was left, which coming back
+  /// undoes. Coming back does not undo a session having ended.
+  bool _restsForLeaving = false;
+
   BluetoothService get _bluetooth => ref.read(bluetoothServiceProvider);
 
   KeyValueStore get _prefs => ref.read(keyValueStoreProvider);
@@ -85,11 +95,23 @@ class DeviceConnectionController
 
   @override
   Map<String, DeviceConnectAttempt> build() {
+    final AppLifecycleListener lifecycle = AppLifecycleListener(
+      onPause: _onLeave,
+      onResume: _onReturn,
+    );
     ref
+      ..onDispose(lifecycle.dispose)
       ..onDispose(() {
         _disposed = true;
         _reopen?.cancel();
+        _rest?.cancel();
       })
+      ..listen<bool>(
+        sessionRecorderProvider.select(
+          (LapTimerState state) => state.phase.holdsReceivers,
+        ),
+        (_, bool inSession) => inSession ? _cancelRest() : _scheduleRest(),
+      )
       ..listen<AsyncValue<Map<String, DeviceLinkState>>>(
         deviceLinkStatesProvider,
         _onLinks,
@@ -104,40 +126,59 @@ class DeviceConnectionController
     return const <String, DeviceConnectAttempt>{};
   }
 
-  /// Attempts every remembered device once, reporting nothing.
-  ///
-  /// Sequential rather than concurrent. The platform scan is a process-wide
-  /// singleton, so two discoveries in flight cancel each other; the service
-  /// serialises them anyway, and doing it here as well keeps the state legible
-  /// — one device says "Connecting", not both at once for half a minute.
+  /// Attempts the remembered adapter once, reporting nothing.
   Future<void> reconnectRemembered() async {
     if (_sweeping) return;
     _sweeping = true;
     try {
-      final Map<String, ApiDeviceType> pairings = rememberedPairings();
-      if (pairings.isEmpty) return;
+      final String? adapter = _prefs.getString(pairedObdAdapterKey);
+      if (adapter == null || adapter.isEmpty) return;
       // A background sweep must never itself prompt for permission or nag
       // about a radio that's off — that's what the pairing flow is for. It
       // simply has nothing useful to attempt this run.
       if (!(await _bluetooth.availability()).isReady) return;
-      for (final MapEntry<String, ApiDeviceType> pairing in pairings.entries) {
-        if (_disposed) return;
-        // Read per device rather than once up front: a sweep is twelve seconds
-        // of scanning apiece, which is long enough for a driver to disconnect
-        // something while it is running.
-        if (ref.read(manualDisconnectsProvider).contains(pairing.key)) continue;
-        await connect(pairing.key, pairing.value);
+      if (_disposed || ref.read(manualDisconnectsProvider).contains(adapter)) {
+        return;
       }
+      await connect(adapter, ApiDeviceType.veepeak);
     } finally {
       _sweeping = false;
     }
   }
 
+  bool get _inSession => ref.read(sessionRecorderProvider).phase.holdsReceivers;
+
+  void _onLeave() {
+    if (_inSession || (_rest?.isActive ?? false)) return;
+    _scheduleRest();
+    _restsForLeaving = true;
+  }
+
+  void _onReturn() {
+    if (_restsForLeaving) _cancelRest();
+  }
+
+  void _cancelRest() {
+    _rest?.cancel();
+    _restsForLeaving = false;
+  }
+
+  void _scheduleRest() {
+    _cancelRest();
+    final String? device = readPairedGpsDevice(_prefs)?.hardwareId;
+    if (device == null) return;
+    _rest = Timer(restDelay, () {
+      if (_inSession || _bluetooth.currentLinkStates[device] == null) return;
+      debugPrint('Orion: letting $device rest');
+      unawaited(_bluetooth.disconnect(device));
+    });
+  }
+
   /// Starts reopening the adapter when its link goes from up to gone, so it is
   /// back before the driver presses Start.
   ///
-  /// The GPS device is left out: a session reopens it, and a RaceBox is often
-  /// switched off by hand between sessions.
+  /// The GPS device is left out: a session reopens it, and between sessions it
+  /// is meant to rest.
   void _onLinks(
     AsyncValue<Map<String, DeviceLinkState>>? before,
     AsyncValue<Map<String, DeviceLinkState>> now,
@@ -179,6 +220,7 @@ class DeviceConnectionController
     // driver's own tap is [reconnectRemembered], which skips held devices
     // before it gets here.
     _held.release(hardwareId);
+    if (type.isGps) _cancelRest();
     _write(hardwareId, const DeviceConnectAttempt(inProgress: true));
 
     final Result<void> result = await _bluetooth.connect(hardwareId, type);
@@ -216,25 +258,6 @@ class DeviceConnectionController
     _held.release(hardwareId);
     if (!state.containsKey(hardwareId)) return;
     state = <String, DeviceConnectAttempt>{...state}..remove(hardwareId);
-  }
-
-  /// Which hardware this account has paired, from the local mirror.
-  ///
-  /// One GPS device and one adapter. Reading the mirror rather
-  /// than the endpoint is what lets this run at a track.
-  @visibleForTesting
-  Map<String, ApiDeviceType> rememberedPairings() {
-    final Map<String, ApiDeviceType> pairings = <String, ApiDeviceType>{};
-
-    void add(String? hardwareId, ApiDeviceType type) {
-      if (hardwareId == null || hardwareId.isEmpty) return;
-      pairings[hardwareId] = type;
-    }
-
-    final PairedGpsDevice? gps = readPairedGpsDevice(_prefs);
-    if (gps != null) add(gps.hardwareId, gps.type);
-    add(_prefs.getString(pairedObdAdapterKey), ApiDeviceType.veepeak);
-    return pairings;
   }
 
   void _write(String hardwareId, DeviceConnectAttempt attempt) {
