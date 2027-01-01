@@ -18,6 +18,7 @@ import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
+import '../../../widgets/rl_switch.dart';
 import '../application/obd_channels_controller.dart';
 import '../application/obd_preview.dart';
 import 'widgets/obd_channel_sheet.dart';
@@ -339,7 +340,7 @@ class _ChannelRow extends StatelessWidget {
             // The row already announces itself as a toggle; a nested switch
             // would read the channel's name out a second time.
             ExcludeSemantics(
-              child: Switch.adaptive(
+              child: RlSwitch(
                 value: isSelected,
                 onChanged: (bool _) => onToggle(),
               ),

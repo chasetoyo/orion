@@ -13,6 +13,7 @@ import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/obd/obd_channel.dart';
 import 'package:orion/services/obd/obd_providers.dart';
 import 'package:orion/services/obd/obd_snapshot.dart';
+import 'package:orion/widgets/rl_switch.dart';
 
 import '../support/fake_bluetooth_service.dart';
 
@@ -409,7 +410,7 @@ void main() {
       expect(find.text('RPM'), findsOneWidget);
       expect(find.text('Coolant'), findsOneWidget);
       // One switch per channel, and nothing else on the page carrying one.
-      expect(find.byType(Switch), findsNWidgets(3));
+      expect(find.byType(RlSwitch), findsNWidgets(3));
     });
 
     testWidgets('a vehicle channel has its own section, not Custom', (
