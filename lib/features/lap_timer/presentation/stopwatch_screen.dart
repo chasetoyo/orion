@@ -453,10 +453,12 @@ class _EndSheetState extends ConsumerState<_EndSheet> {
     final AppStrings strings = context.strings;
     final DateTime? endsAt = _endsAt;
     return RlSheet(
-      title: strings.stopwatchEndConfirmTitle,
+      title: endsAt == null
+          ? strings.stopwatchEndConfirmTitle
+          : strings.stopwatchEndParkedTitle(_left(endsAt)),
       message: endsAt == null
           ? strings.stopwatchEndConfirmBody
-          : strings.stopwatchEndParkedBody(_left(endsAt)),
+          : strings.stopwatchEndParkedBody,
       children: <Widget>[
         RlButton(
           label: strings.stopwatchEndConfirmAction,

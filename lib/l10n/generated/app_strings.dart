@@ -2242,8 +2242,14 @@ abstract class AppStrings {
   /// No description provided for @stopwatchEndParkedBody.
   ///
   /// In en, this message translates to:
-  /// **'You\'ve stopped. The session ends and saves in {time} unless you drive off.'**
-  String stopwatchEndParkedBody(String time);
+  /// **'Drive off to keep going.'**
+  String get stopwatchEndParkedBody;
+
+  /// No description provided for @stopwatchEndParkedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending in {time}'**
+  String stopwatchEndParkedTitle(String time);
 
   /// No description provided for @stopwatchEndConfirmAction.
   ///
@@ -4888,7 +4894,7 @@ abstract class AppStrings {
   /// No description provided for @settingsEndWhenParkedDetail.
   ///
   /// In en, this message translates to:
-  /// **'Asks to end the session after 30 seconds standing still. With no answer, it ends 2 minutes later.'**
+  /// **'Ends the session when you\'ve stopped driving.'**
   String get settingsEndWhenParkedDetail;
 
   /// No description provided for @settingsPrivacy.

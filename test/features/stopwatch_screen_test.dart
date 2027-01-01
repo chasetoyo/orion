@@ -873,7 +873,16 @@ void main() {
       await open(tester, setup);
       final DateTime origin = await park(tester);
       expect(find.byType(RlSheet), findsOneWidget);
-      expect(find.textContaining('ends and saves in 2:00'), findsOneWidget);
+      expect(find.text('Ending in 2:00'), findsOneWidget);
+      expect(find.text('Drive off to keep going.'), findsOneWidget);
+
+      // It counts down by the phone's clock, which a test's pumps don't move.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 1100)),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Ending in 2:00'), findsNothing);
+      expect(find.textContaining('Ending in 1:5'), findsOneWidget);
 
       await drive(tester, <PositionFix>[
         _fixAt(origin, lng: -0.002, lat: -0.005, seconds: 60),

@@ -491,8 +491,9 @@
   "stopwatchCurrentLap": "Current lap",
   "stopwatchEndConfirmTitle": "End this session?",
   "stopwatchEndConfirmBody": "Your laps are saved and upload when you have a connection.",
-  "stopwatchEndParkedBody": "You've stopped. The session ends and saves in {time} unless you drive off.",
-  "@stopwatchEndParkedBody": {
+  "stopwatchEndParkedBody": "Drive off to keep going.",
+  "stopwatchEndParkedTitle": "Ending in {time}",
+  "@stopwatchEndParkedTitle": {
     "placeholders": { "time": { "type": "String" } }
   },
   "stopwatchEndConfirmAction": "End session",
@@ -1265,7 +1266,7 @@
   "settingsCircuit": "Circuit sessions",
   "settingsCircuitSubtitle": "Ending when you park",
   "settingsEndWhenParked": "End when parked",
-  "settingsEndWhenParkedDetail": "Asks to end the session after 30 seconds standing still. With no answer, it ends 2 minutes later.",
+  "settingsEndWhenParkedDetail": "Ends the session when you've stopped driving.",
 
   "settingsPrivacy": "Privacy",
   "settingsPrivacySubtitle": "Usage and crash reports",

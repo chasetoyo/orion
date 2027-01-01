@@ -1206,8 +1206,11 @@ class AppStringsEn extends AppStrings {
       'Your laps are saved and upload when you have a connection.';
 
   @override
-  String stopwatchEndParkedBody(String time) {
-    return 'You\'ve stopped. The session ends and saves in $time unless you drive off.';
+  String get stopwatchEndParkedBody => 'Drive off to keep going.';
+
+  @override
+  String stopwatchEndParkedTitle(String time) {
+    return 'Ending in $time';
   }
 
   @override
@@ -2806,7 +2809,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get settingsEndWhenParkedDetail =>
-      'Asks to end the session after 30 seconds standing still. With no answer, it ends 2 minutes later.';
+      'Ends the session when you\'ve stopped driving.';
 
   @override
   String get settingsPrivacy => 'Privacy';
