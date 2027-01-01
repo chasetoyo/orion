@@ -460,7 +460,9 @@ class _GpsReadout {
       ReadySlotState.ready => palette.linkUp,
       ReadySlotState.connecting ||
       ReadySlotState.acquiring => palette.linkPending,
-      ReadySlotState.blocked || ReadySlotState.absent => palette.linkDown,
+      ReadySlotState.resting ||
+      ReadySlotState.blocked ||
+      ReadySlotState.absent => palette.linkDown,
     };
   }
 
@@ -470,6 +472,7 @@ class _GpsReadout {
       ReadySlotState.ready => strings.devicesStatusConnected,
       ReadySlotState.connecting => strings.devicesStatusConnecting,
       ReadySlotState.acquiring => strings.gpsStatusAcquiring,
+      ReadySlotState.resting ||
       ReadySlotState.blocked ||
       ReadySlotState.absent => strings.gpsStatusNotConnected,
     };

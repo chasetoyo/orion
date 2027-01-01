@@ -3,11 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Hardware the driver has told us to leave alone.
 ///
 /// **Disconnecting is an instruction, not an observation**, and until this
-/// existed the app read it as the latter. Two things open a link to whatever is
-/// paired the moment they notice one is missing — [DeviceConnectionController]'s
-/// sweep and the lap timer's GPS preview, which scans and connects on its own
-/// when there is no standby link to ride — so a tap on Disconnect was undone
-/// within the second by whichever of them saw the link go first. The device
+/// existed the app read it as the latter. [DeviceConnectionController]
+/// reopens an adapter the moment it notices the link is missing, so a tap on
+/// Disconnect was undone within seconds. The device
 /// dropped and came straight back, and there was no way to say otherwise.
 ///
 /// **Deliberately not persisted**: the reasons a driver disconnects — moving

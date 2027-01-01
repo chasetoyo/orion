@@ -84,7 +84,7 @@ besides the decision above. Everything OBD ultimately rests on the first one.
 - [ ] **Two concurrent BLE links** (RaceBox + adapter). First time the app holds
       two at once; the discovery lock in `SpringBluetoothService._find` exists
       for exactly this and has never met real hardware. The standby sweep makes
-      this likelier, not rarer — it opens both on launch — so `_releaseStandby`
+      this likelier, not rarer, so `_releaseStandby`
       handing the link over cleanly when a session starts is part of what needs
       watching here.
 - [ ] **Measure the real poll rate** and tune `minInterval` per channel and
@@ -269,7 +269,10 @@ RaceBox on the dash is awake is *before* the green flag, not after.
 * **Standby always yields.** Both recording streams call `_releaseStandby`
   before opening their own client. Two centrals on one peripheral is how a BLE
   stack ends up refusing both, and the session is the one that matters.
-* **The sweep runs on launch and reports nothing.**
+* **The sweep runs on launch, for the adapter only, and reports nothing.** A GPS
+  device runs on a battery, so it is linked by a session or a tap on Connect and
+  let go two minutes after a session ends or the app is left
+  (`DeviceConnectionController.restDelay`).
   `DeviceConnectionController` is watched by `HomeShell`, the same lifetime as
   the upload scheduler and for the same reason. It reads which devices are
   paired from `KeyValueStore`, not from the devices endpoint — a driver opening

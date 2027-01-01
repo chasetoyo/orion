@@ -34,8 +34,8 @@ import 'session_recorder.dart';
 /// reached for the device again, and a RaceBox that was flat or left at home
 /// held the radio in a twelve-second scan every fifteen seconds for as long as
 /// the tab was open. A failed attempt now stops, and the tile reports the
-/// device as unreachable until something asks again — the launch sweep, or a
-/// tap on Connect.
+/// device as resting until something asks again: a session, or a tap on
+/// Connect.
 ///
 /// It also subsumes the manual-disconnect check this used to make: a logger
 /// the driver disconnected by hand is not connected, so there is nothing to

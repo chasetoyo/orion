@@ -16,6 +16,7 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_session.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/location/location_providers.dart';
+import '../../../services/telemetry/telemetry_source.dart';
 import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
@@ -179,12 +180,21 @@ class _FreeDriveMap extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // The live fix once there is one. Before that, where the phone last was.
+    // The live fix once there is one. Before that, where the phone last was. A
+    // GPS device at rest sends none, so the phone stands in for it here.
+    final bool isResting = ref.watch(
+      sessionReadinessProvider.select(
+        (SessionReadiness ready) => ready.gps.state == ReadySlotState.resting,
+      ),
+    );
     final GeoPoint? here =
         ref.watch(
-          gpsPreviewProvider.select(
-            (AsyncValue<PositionFix> fix) => fix.valueOrNull?.position,
-          ),
+          (isResting
+                  ? gpsPreviewOfProvider(GpsSourcePreference.phone)
+                  : gpsPreviewProvider)
+              .select(
+                (AsyncValue<PositionFix> fix) => fix.valueOrNull?.position,
+              ),
         ) ??
         ref.watch(currentPositionProvider).valueOrNull;
 
@@ -594,10 +604,8 @@ class _ReadyRowState extends ConsumerState<_ReadyRow> {
 
   @override
   Widget build(BuildContext context) {
-    // The reconnect sweep, kept alive for as long as the checklist is on
-    // screen. Without it a pre-flight check reports "not answering" about a
-    // RaceBox nobody has tried to reach, which is a checklist that fails
-    // itself.
+    // The adapter's launch sweep, kept alive for as long as the checklist is on
+    // screen.
     ref.watch(deviceConnectionControllerProvider);
 
     final SessionReadiness readiness = ref.watch(sessionReadinessProvider);

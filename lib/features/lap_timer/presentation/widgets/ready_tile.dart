@@ -115,7 +115,8 @@ class ReadyTile extends ConsumerWidget {
                     style: context.typography.bodySmall?.copyWith(
                       height: 1.35,
                       color: switch (slot.state) {
-                        ReadySlotState.ready => palette.inkMuted,
+                        ReadySlotState.ready ||
+                        ReadySlotState.resting => palette.inkMuted,
                         ReadySlotState.absent => palette.accent,
                         ReadySlotState.connecting ||
                         ReadySlotState.acquiring ||
@@ -156,7 +157,9 @@ class _StateMark extends StatelessWidget {
       child: canPair
           ? Icon(Icons.add_rounded, size: _size, color: palette.accent)
           : switch (slot.state) {
-              ReadySlotState.ready || ReadySlotState.absent => Center(
+              ReadySlotState.ready ||
+              ReadySlotState.resting ||
+              ReadySlotState.absent => Center(
                 child: RlStatusDot(color: tone, size: 10),
               ),
               ReadySlotState.connecting || ReadySlotState.acquiring => Padding(
@@ -205,7 +208,7 @@ Color readySlotTone(AppPalette palette, ReadySlot slot) => switch (slot.state) {
   ReadySlotState.connecting ||
   ReadySlotState.acquiring ||
   ReadySlotState.blocked => palette.linkPending,
-  ReadySlotState.absent => palette.inkFaint,
+  ReadySlotState.resting || ReadySlotState.absent => palette.inkFaint,
 };
 
 /// What covers this slot — the hardware's name, or the handset standing in.
@@ -229,6 +232,7 @@ String? readySlotStatusLine(AppStrings strings, ReadySlot slot) =>
         ReadySlotKind.gps => strings.timerReadyNoFix,
         ReadySlotKind.vehicle => strings.timerReadyNoCarData,
       },
+      ReadySlotState.resting => strings.timerReadyConnectsOnStart,
       ReadySlotState.absent => strings.timerReadyTapToPair,
       ReadySlotState.blocked => switch (slot.blocker) {
         ReadyBlocker.bluetoothOff => strings.timerReadyBluetoothOff,

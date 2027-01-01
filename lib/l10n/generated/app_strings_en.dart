@@ -1083,6 +1083,9 @@ class AppStringsEn extends AppStrings {
   String get timerReadyTapToConnect => 'Tap to connect';
 
   @override
+  String get timerReadyConnectsOnStart => 'Connects when you start';
+
+  @override
   String get timerReadyBluetoothOff => 'Turn on Bluetooth';
 
   @override
@@ -1153,6 +1156,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get preflightCheckIgnition => 'No answer yet. Is the ignition on?';
+
+  @override
+  String get preflightCheckGpsDevice => 'No answer yet. Is it switched on?';
 
   @override
   String get preflightSkipped => 'Skipped';

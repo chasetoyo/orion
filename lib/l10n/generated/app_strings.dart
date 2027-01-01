@@ -2023,6 +2023,12 @@ abstract class AppStrings {
   /// **'Tap to connect'**
   String get timerReadyTapToConnect;
 
+  /// No description provided for @timerReadyConnectsOnStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Connects when you start'**
+  String get timerReadyConnectsOnStart;
+
   /// No description provided for @timerReadyBluetoothOff.
   ///
   /// In en, this message translates to:
@@ -2142,6 +2148,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'No answer yet. Is the ignition on?'**
   String get preflightCheckIgnition;
+
+  /// No description provided for @preflightCheckGpsDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer yet. Is it switched on?'**
+  String get preflightCheckGpsDevice;
 
   /// No description provided for @preflightSkipped.
   ///
