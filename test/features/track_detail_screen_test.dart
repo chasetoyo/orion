@@ -268,6 +268,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Delete this track?'), findsOneWidget);
+    expect(find.textContaining('Your sessions'), findsNothing);
+  });
+
+  testWidgets('deleting a track says what becomes of its sessions', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(_ownedTrack(), sessions: _sessions(1)));
+    await tester.pumpAndSettle();
+    await _openMenu(tester);
+    await tester.tap(find.text('Delete track'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Your sessions here are kept'), findsOneWidget);
   });
 
   testWidgets('renaming a layout keeps Save whole above the keyboard', (
@@ -386,6 +399,37 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Copy as a new layout'), findsOneWidget);
+
+    await tester.tap(find.text('Copy as a new layout'));
+    await tester.pumpAndSettle();
+    // What a save and its sync leave behind.
+    final Element page = tester.element(find.byType(TrackLayoutEditScreen));
+    (ProviderScope.containerOf(page).read(trackStoreProvider) as FakeTrackStore)
+        .put(
+          storedTrack(
+            id: 'track-1',
+            name: 'Airfield Sprint',
+            center: _summit,
+            userId: 'user-1',
+            configs: <StoredTrackConfig>[
+              ...track.configs,
+              const StoredTrackConfig(
+                id: 'config-2',
+                trackId: 'track-1',
+                name: 'Club v2',
+                isDefault: false,
+                official: false,
+                createdBy: 'user-1',
+              ),
+            ],
+          ),
+        );
+    // The sync lands while the editor is still up.
+    await tester.pumpAndSettle();
+    Navigator.of(page).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Club v2'), findsOneWidget);
+    expect(find.text('Club'), findsNothing);
   });
 
   testWidgets('track name reuses the wizard basics, track only', (

@@ -379,6 +379,10 @@ class SessionRecorder extends Notifier<LapTimerState> {
     _set(const LapTimerState());
   }
 
+  /// The phone standing in for a GPS device is one session's choice.
+  void _endSessionGps() =>
+      ref.read(gpsSourcePreferenceProvider.notifier).endSession();
+
   /// Not awaited: a device stream still connecting only cancels once that ends.
   void _releaseGps() {
     _gpsRequest++;
@@ -404,6 +408,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
       final AppFailure? notReady = await _source.checkReady();
       if (notReady != null) {
         debugPrint('Orion: session refused, GPS source not ready: $notReady');
+        _endSessionGps();
         _set(state.copyWith(phase: LapTimerPhase.idle, failure: notReady));
         return;
       }
@@ -423,6 +428,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
       debugPrint('Orion: could not open a recording: $error');
       debugPrintStack(stackTrace: stackTrace);
       cancelPreparation();
+      _endSessionGps();
       _set(state.copyWith(failure: const StorageFailure()));
       return;
     }
@@ -709,6 +715,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
   /// Returns to idle once the driver has seen the finished session.
   void reset() {
+    _endSessionGps();
     if (state.phase == LapTimerPhase.idle) return;
     _set(const LapTimerState());
   }

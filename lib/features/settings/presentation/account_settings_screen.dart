@@ -14,6 +14,7 @@ import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../auth/application/sign_out_controller.dart';
+import '../../auth/presentation/sign_out_sheet.dart';
 import 'widgets/settings_list.dart';
 import 'widgets/settings_outcome_sheet.dart';
 
@@ -115,14 +116,8 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
   Future<void> _confirmSignOut() async {
     if (_isBusy) return;
     final AppStrings strings = context.strings;
-    final bool? confirmed = await RlSheet.confirm(
-      context: context,
-      title: strings.authSignOutSheetTitle,
-      message: strings.authSignOutSheetBody,
-      confirmLabel: strings.authSignOutAction,
-      cancelLabel: strings.actionCancel,
-    );
-    if (confirmed != true || !mounted || _isBusy) return;
+    final bool confirmed = await confirmSignOut(context, ref);
+    if (!confirmed || !mounted || _isBusy) return;
 
     setState(() => _running = _AccountAction.signOut);
     // Clearing the account's data outlives this screen — AuthGate pops back to

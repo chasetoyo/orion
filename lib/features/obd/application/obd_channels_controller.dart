@@ -14,6 +14,7 @@ class ObdChannelsState {
     this.selected = const <ObdChannel>[],
     this.catalogue = const <ObdChannel>[],
     this.vehicleGroups = const <ObdChannelGroup>[],
+    this.custom = const <ObdChannel>[],
     this.retired = const <String>[],
     this.failure,
   });
@@ -28,6 +29,9 @@ class ObdChannelsState {
   /// driver switches one on.
   final List<ObdChannelGroup> vehicleGroups;
 
+  /// Every channel the driver entered by hand, on or off.
+  final List<ObdChannel> custom;
+
   /// Channels the car refused during the last session, by name.
   ///
   /// Kept so an empty column in an exported file has an explanation somewhere
@@ -41,16 +45,16 @@ class ObdChannelsState {
 
   bool isRetired(ObdChannel channel) => retired.contains(channel.name);
 
-  /// Selected channels the driver entered by hand.
-  List<ObdChannel> get custom => <ObdChannel>[
-    for (final ObdChannel channel in selected)
-      if (!channel.isStandard) channel,
-  ];
+  /// As [isSelected], for a hand-entered channel: a built-in one can carry the
+  /// same name.
+  bool isCustomSelected(ObdChannel channel) =>
+      selected.any((ObdChannel s) => !s.isStandard && s.name == channel.name);
 
   ObdChannelsState copyWith({
     List<ObdChannel>? selected,
     List<ObdChannel>? catalogue,
     List<ObdChannelGroup>? vehicleGroups,
+    List<ObdChannel>? custom,
     List<String>? retired,
     AppFailure? failure,
     bool clearFailure = false,
@@ -59,6 +63,7 @@ class ObdChannelsState {
       selected: selected ?? this.selected,
       catalogue: catalogue ?? this.catalogue,
       vehicleGroups: vehicleGroups ?? this.vehicleGroups,
+      custom: custom ?? this.custom,
       retired: retired ?? this.retired,
       failure: clearFailure ? null : (failure ?? this.failure),
     );
@@ -71,6 +76,7 @@ class ObdChannelsState {
           listEquals(other.selected, selected) &&
           listEquals(other.catalogue, catalogue) &&
           listEquals(other.vehicleGroups, vehicleGroups) &&
+          listEquals(other.custom, custom) &&
           listEquals(other.retired, retired) &&
           other.failure == failure;
 
@@ -79,6 +85,7 @@ class ObdChannelsState {
     Object.hashAll(selected),
     Object.hashAll(catalogue),
     Object.hashAll(vehicleGroups),
+    Object.hashAll(custom),
     Object.hashAll(retired),
     failure,
   );
@@ -93,8 +100,10 @@ class ObdChannelsController extends AutoDisposeNotifier<ObdChannelsState> {
 
   @override
   ObdChannelsState build() {
+    final List<ObdChannel> selected = ref.watch(obdChannelsProvider);
     return ObdChannelsState(
-      selected: ref.watch(obdChannelsProvider),
+      selected: selected,
+      custom: readCustomObdChannels(ref.watch(keyValueStoreProvider), selected),
       catalogue: ref.watch(bluetoothServiceProvider).standardObdChannels,
       vehicleGroups: ref.watch(bluetoothServiceProvider).vehicleObdChannels,
       retired: readRetiredObdChannels(ref.watch(keyValueStoreProvider)),
@@ -115,12 +124,25 @@ class ObdChannelsController extends AutoDisposeNotifier<ObdChannelsState> {
     await _write(next);
   }
 
+  /// Switches a hand-entered channel on or off. Off keeps it: what took a
+  /// driver minutes to type in is only thrown away by [removeCustom].
+  Future<void> toggleCustom(ObdChannel channel) async {
+    final bool isOn = state.isCustomSelected(channel);
+    await _write(<ObdChannel>[
+      // By name, so two channels never share a column.
+      ..._without(state.selected, channel.name),
+      if (!isOn) channel,
+    ]);
+  }
+
   /// Adds a hand-entered channel, or replaces one under [replacing]'s name.
   Future<bool> upsertCustom(ObdChannel channel, {String? replacing}) async {
-    final bool clashes = state.selected.any(
-      (ObdChannel existing) =>
-          existing.name == channel.name && existing.name != replacing,
-    );
+    final bool clashes =
+        channel.name != replacing &&
+        <ObdChannel>[
+          ...state.selected,
+          ...state.custom,
+        ].any((ObdChannel existing) => existing.name == channel.name);
     if (clashes) {
       // Reported through state as well as returned: the caller closes the
       // sheet either way, so a bare false was invisible to the driver.
@@ -128,27 +150,43 @@ class ObdChannelsController extends AutoDisposeNotifier<ObdChannelsState> {
       return false;
     }
 
-    final List<ObdChannel> next = <ObdChannel>[
-      for (final ObdChannel existing in state.selected)
-        if (existing.name == replacing) channel else existing,
-      if (replacing == null ||
-          !state.selected.any((ObdChannel e) => e.name == replacing))
-        channel,
+    final bool isNew = !state.custom.any((ObdChannel e) => e.name == replacing);
+    List<ObdChannel> replacedIn(List<ObdChannel> channels) => <ObdChannel>[
+      for (final ObdChannel existing in channels)
+        if (!existing.isStandard && existing.name == replacing)
+          channel
+        else
+          existing,
+      if (isNew) channel,
     ];
-    await _write(next);
+    await _write(replacedIn(state.selected), custom: replacedIn(state.custom));
     return true;
   }
 
-  Future<void> removeCustom(ObdChannel channel) async {
-    await _write(<ObdChannel>[
-      for (final ObdChannel existing in state.selected)
-        if (existing.name != channel.name) existing,
-    ]);
-  }
+  Future<void> removeCustom(ObdChannel channel) => _write(<ObdChannel>[
+    for (final ObdChannel existing in state.selected)
+      if (existing.isStandard || existing.name != channel.name) existing,
+  ], custom: _without(state.custom, channel.name));
 
-  Future<void> _write(List<ObdChannel> channels) async {
+  static List<ObdChannel> _without(List<ObdChannel> channels, String name) =>
+      <ObdChannel>[
+        for (final ObdChannel channel in channels)
+          if (channel.name != name) channel,
+      ];
+
+  Future<void> _write(
+    List<ObdChannel> channels, {
+    List<ObdChannel>? custom,
+  }) async {
+    final List<ObdChannel> kept = custom ?? state.custom;
+    // First, so an app that dies between the two has lost nothing.
+    await saveCustomObdChannels(_prefs, kept);
     await saveObdChannels(_prefs, channels);
-    state = state.copyWith(selected: channels, clearFailure: true);
+    state = state.copyWith(
+      selected: channels,
+      custom: kept,
+      clearFailure: true,
+    );
     // The store is mutated in place, so nothing tells the provider that reads
     // it to look again. Without this the recorder would keep polling whatever
     // the list was when it first asked.

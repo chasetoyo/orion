@@ -17,7 +17,6 @@ import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
-import '../../../widgets/rl_sheet.dart';
 import '../../lap_timer/presentation/widgets/road_map.dart';
 import '../../tracks/application/track_config_names.dart';
 import '../../tracks/presentation/widgets/track_layout_mark.dart';
@@ -42,6 +41,7 @@ import 'summary/summary_header.dart';
 import 'summary/summary_loading.dart';
 import 'summary/time_lost_card.dart';
 import 'summary/turns_card.dart';
+import 'widgets/session_delete_sheet.dart';
 import 'widgets/session_title.dart';
 
 /// A session's scored summary: where it was, how quick, and the way in to the
@@ -331,17 +331,13 @@ class _SummaryBodyState extends ConsumerState<_SummaryBody> {
   }
 
   Future<void> _confirmDelete(BuildContext context) async {
-    final AppStrings strings = context.strings;
     final StoredSession session = widget.session;
-    final bool? confirmed = await RlSheet.confirm(
-      context: context,
-      title: strings.sessionsRemoveSheetTitle,
-      message: strings.sessionsRemoveSheetBody(sessionTitle(session, strings)),
-      confirmLabel: strings.sessionsRemoveConfirm,
-      cancelLabel: strings.actionCancel,
-      isDestructive: true,
+    final bool confirmed = await confirmSessionDelete(
+      context,
+      title: sessionTitle(session, context.strings),
+      startedAt: session.startedAt,
     );
-    if (confirmed != true || !context.mounted) return;
+    if (!confirmed || !context.mounted) return;
     final bool gone = await ref
         .read(sessionRemovalControllerProvider.notifier)
         .remove(SyncedSessionListing(session: session));

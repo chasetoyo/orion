@@ -14,6 +14,7 @@ import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../settings/application/units_controller.dart';
 import '../../../tracks/presentation/track_detail_screen.dart';
+import '../../../tracks/presentation/widgets/layout_picker.dart';
 import '../../../tracks/presentation/widgets/track_layout_mark.dart';
 import '../../application/nearest_track.dart';
 import '../../application/personal_best.dart';
@@ -67,8 +68,9 @@ class TimerTrackHero extends ConsumerWidget {
     );
 
     return RlPressable(
-      onPressed: () =>
-          Navigator.of(context).push(TrackDetailScreen.route(track.track.id)),
+      onPressed: () => Navigator.of(
+        context,
+      ).push(TrackDetailScreen.route(track.track.id, fromTimer: true)),
       scale: 0.98,
       // The press shade is clipped to rounded corners, and there is no card here
       // to round: it cut into the type along the left edge.
@@ -182,10 +184,40 @@ class TrackSwitchNudge extends ConsumerWidget {
       icon: Icons.place_outlined,
       label: strings.timerTrackNearbyTitle(nearby.track.name),
       action: strings.timerTrackSwitch,
-      onAction: () =>
-          ref.read(selectedTrackConfigIdProvider.notifier).select(config.id),
+      onAction: () async {
+        final SelectedTrackController selected = ref.read(
+          selectedTrackConfigIdProvider.notifier,
+        );
+        final String? layout = await pickTimedLayout(
+          context,
+          nearby.track,
+          fallback: config,
+        );
+        if (layout != null) await selected.select(layout);
+      },
     );
   }
+}
+
+/// Which layout of [track] to time, asked only where there is a choice.
+///
+/// GPS can say which circuit this is and not which way round it is being run.
+/// Guessing puts a whole session on the wrong start line.
+Future<String?> pickTimedLayout(
+  BuildContext context,
+  StoredTrack track, {
+  required StoredTrackConfig fallback,
+}) async {
+  final List<StoredTrackConfig> timed = <StoredTrackConfig>[
+    for (final StoredTrackConfig config in track.configs)
+      if (SelectedTrack(track: track, config: config).canTimeLaps) config,
+  ];
+  if (timed.length < 2) return fallback.id;
+  return showLayoutPicker(
+    context,
+    title: context.strings.timerLayoutPickerTitle,
+    layouts: timed,
+  );
 }
 
 /// One accent-tinted line with one thing to do about it.

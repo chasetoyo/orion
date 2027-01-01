@@ -8,6 +8,7 @@ import '../../../services/auth/auth_providers.dart';
 import '../../../services/connectivity/connectivity_providers.dart';
 import '../../../services/database/database_providers.dart';
 import '../../../services/database/recorded_session.dart';
+import '../../devices/application/device_connection_controller.dart';
 import '../../devices/application/devices_controller.dart';
 import '../../lap_timer/application/recording_upload_controller.dart';
 import '../../sessions/application/session_sync_controller.dart';
@@ -115,6 +116,10 @@ class UploadScheduler extends AutoDisposeNotifier<void>
     // be waiting on, and making it sit out a minute behind an upload it has
     // nothing to do with would be the wrong trade.
     await ref.read(devicesControllerProvider.notifier).flushPending();
+    if (_disposed) return;
+    if (!ref.read(devicesControllerProvider).hasLoaded) {
+      unawaited(_restoreDevices());
+    }
 
     // Always consult the throttle, even when the answer can't stop us: a
     // user-initiated attempt still marks the clock, so an automatic trigger
@@ -135,6 +140,18 @@ class UploadScheduler extends AutoDisposeNotifier<void>
       await _syncUploaded();
     }
     await _retryIfWaiting();
+  }
+
+  /// Fetches the paired devices a sign-out cleared from the phone, which would
+  /// otherwise stay missing until a device screen was opened.
+  Future<void> _restoreDevices() async {
+    await ref.read(devicesControllerProvider.notifier).load();
+    // The adapter's own sweep ran before there was one to reach. A controller
+    // nothing has opened yet makes its own.
+    if (_disposed || !ref.exists(deviceConnectionControllerProvider)) return;
+    await ref
+        .read(deviceConnectionControllerProvider.notifier)
+        .reconnectRemembered();
   }
 
   /// Brings down what the server has accepted, then drops the local copies.

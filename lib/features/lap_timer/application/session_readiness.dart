@@ -93,6 +93,22 @@ class GpsQuality {
   /// Null from the phone — see [PositionFix.satellites].
   final int? satellites;
 
+  /// Below this a receiver has too little to go on to be trusted at track
+  /// speeds: enough for a map, not for a start line.
+  static const int _fewSatellites = 8;
+
+  /// Short of `LapCrossingDetector.defaultMaximumAccuracy`, past which a
+  /// crossing is not counted at all.
+  static const int _coarseAccuracyM = 15;
+
+  /// Arriving, but not good enough to time a lap by.
+  bool get isWeak {
+    final int? satellites = this.satellites;
+    if (satellites != null) return satellites < _fewSatellites;
+    final int? accuracyM = this.accuracyM;
+    return accuracyM != null && accuracyM > _coarseAccuracyM;
+  }
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -149,6 +165,8 @@ class ReadySlot {
   bool get isPaired => hardwareId != null;
 
   bool get isReady => state == ReadySlotState.ready;
+
+  bool get isWeak => isReady && (quality?.isWeak ?? false);
 
   /// Whether something is happening that will resolve itself if the driver
   /// waits: the difference between "not yet" and "not going to".

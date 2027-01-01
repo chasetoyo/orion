@@ -281,6 +281,9 @@ void main() {
     // Before any completed lap there is no gap, so the readout is the lap's own
     // time. The prediction, the last lap and the best lap have nothing yet.
     expect(_gap, findsOneWidget);
+    // The label names what is shown, and offers no tap that changes nothing.
+    expect(find.text('Current lap'), findsOneWidget);
+    expect(find.byIcon(Icons.swap_horiz_rounded), findsNothing);
     expect(find.text('Predicted'), findsOneWidget);
     expect(find.text('—'), findsNWidgets(3));
 
@@ -442,6 +445,8 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     await tester.pump(const Duration(seconds: 1));
     final Color before = _fill(tester);
+    expect(find.text('Gap to best lap'), findsOneWidget);
+    expect(find.byIcon(Icons.swap_horiz_rounded), findsOneWidget);
     await tester.tap(_gap);
     // Past the end of the crossfade, so nothing read here is a point on the
     // way to somewhere else.

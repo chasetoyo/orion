@@ -22,7 +22,6 @@ import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_refresh_control.dart';
 import '../../../widgets/rl_reveal_header.dart';
 import '../../../widgets/rl_search_field.dart';
-import '../../../widgets/rl_sheet.dart';
 import '../../../widgets/rl_swipe_action.dart';
 import '../../../widgets/rl_tab_bar.dart';
 import '../../shell/application/upload_scheduler.dart';
@@ -36,8 +35,10 @@ import '../application/sessions_providers.dart';
 import 'session_import_flow.dart';
 import 'session_summary_screen.dart';
 import 'widgets/pending_session_sheet.dart';
+import 'widgets/session_delete_sheet.dart';
 import 'widgets/session_filter_sheet.dart';
 import 'widgets/session_row.dart';
+import 'widgets/session_title.dart';
 
 /// The session history.
 ///
@@ -67,19 +68,12 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
 
   Future<void> _confirmRemove(SessionListing listing) async {
     final AppStrings strings = context.strings;
-
-    final bool? confirmed = await RlSheet.confirm(
-      context: context,
-      title: strings.sessionsRemoveSheetTitle,
-      message: strings.sessionsRemoveSheetBody(
-        listing.trackName ?? strings.sessionsUnknownTrack,
-      ),
-      confirmLabel: strings.sessionsRemoveConfirm,
-      cancelLabel: strings.actionCancel,
-      isDestructive: true,
+    final bool confirmed = await confirmSessionDelete(
+      context,
+      title: nameSession(listing.trackName, listing.sessionType, strings),
+      startedAt: listing.startedAt,
     );
-    // Dismissal returns null, not false.
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     // A failure is reported by the notice above the list, driven by state.
     // The row itself disappears through the store's stream on success, so

@@ -115,7 +115,10 @@ class ReadyTile extends ConsumerWidget {
                     style: context.typography.bodySmall?.copyWith(
                       height: 1.35,
                       color: switch (slot.state) {
-                        ReadySlotState.ready => palette.inkMuted,
+                        ReadySlotState.ready =>
+                          slot.isWeak
+                              ? palette.linkPendingInk
+                              : palette.inkMuted,
                         ReadySlotState.absent => palette.accent,
                         ReadySlotState.connecting ||
                         ReadySlotState.acquiring ||
@@ -199,7 +202,7 @@ IconData readySlotIcon(ReadySlotKind kind) => switch (kind) {
 /// owned an OBD adapter is not looking at a fault, and a checklist that shows
 /// one every single session teaches drivers to ignore the checklist.
 Color readySlotTone(AppPalette palette, ReadySlot slot) => switch (slot.state) {
-  ReadySlotState.ready => palette.linkUp,
+  ReadySlotState.ready => slot.isWeak ? palette.linkPending : palette.linkUp,
   // Blocked shares the amber: both mean "not yet". Grey made hardware the
   // driver owns look as optional as hardware they do not.
   ReadySlotState.connecting ||

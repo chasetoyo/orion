@@ -17,17 +17,22 @@ import '../../../../widgets/rl_text_field.dart';
 Future<ObdChannel?> showObdChannelSheet({
   required BuildContext context,
   ObdChannel? existing,
+  VoidCallback? onDelete,
 }) {
   return showRlSheet<ObdChannel>(
     context: context,
-    builder: (BuildContext sheetContext) => ObdChannelSheet(existing: existing),
+    builder: (BuildContext sheetContext) =>
+        ObdChannelSheet(existing: existing, onDelete: onDelete),
   );
 }
 
 class ObdChannelSheet extends StatefulWidget {
-  const ObdChannelSheet({this.existing, super.key});
+  const ObdChannelSheet({this.existing, this.onDelete, super.key});
 
   final ObdChannel? existing;
+
+  /// Null for a channel that is not there yet.
+  final VoidCallback? onDelete;
 
   @override
   State<ObdChannelSheet> createState() => _ObdChannelSheetState();
@@ -75,6 +80,22 @@ class _ObdChannelSheetState extends State<ObdChannelSheet> {
     _offset.dispose();
     _header.dispose();
     super.dispose();
+  }
+
+  Future<void> _delete(VoidCallback onDelete) async {
+    final AppStrings strings = context.strings;
+    final NavigatorState navigator = Navigator.of(context);
+    final bool? confirmed = await RlSheet.confirm(
+      context: context,
+      title: strings.obdChannelDeleteTitle,
+      message: strings.obdChannelDeleteBody(widget.existing!.name),
+      confirmLabel: strings.obdChannelDelete,
+      cancelLabel: strings.actionCancel,
+      isDestructive: true,
+    );
+    if (confirmed != true || !mounted) return;
+    onDelete();
+    navigator.pop();
   }
 
   void _submit() {
@@ -248,6 +269,14 @@ class _ObdChannelSheetState extends State<ObdChannelSheet> {
         ),
         const SizedBox(height: AppSpacing.lg),
         RlButton(label: strings.obdChannelSave, onPressed: _submit),
+        if (widget.onDelete case final VoidCallback onDelete) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          RlButton(
+            label: strings.obdChannelDelete,
+            variant: RlButtonVariant.dangerQuiet,
+            onPressed: () => _delete(onDelete),
+          ),
+        ],
       ],
     );
   }

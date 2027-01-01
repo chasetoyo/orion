@@ -17,6 +17,7 @@ import '../../../services/database/database_providers.dart';
 import '../../../services/media/media_providers.dart';
 import '../../../services/obd/obd_providers.dart';
 import '../../../services/telemetry/paired_gps_device.dart';
+import '../../../services/telemetry/telemetry_providers.dart';
 import '../../devices/application/devices_controller.dart';
 import '../../devices/application/manual_disconnects.dart';
 import '../../lap_timer/application/selected_track_controller.dart';
@@ -204,6 +205,7 @@ class SignOutController extends Notifier<bool> {
   /// absent on purpose: those are drift queries, and clearing the tables
   /// pushes an empty list on its own.
   void _invalidateAccountState() {
+    ref.read(gpsSourcePreferenceProvider.notifier).endSession();
     ref
       ..invalidate(shellTabProvider)
       ..invalidate(selectedTrackConfigIdProvider)

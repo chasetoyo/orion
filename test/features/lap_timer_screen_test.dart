@@ -18,6 +18,7 @@ import 'package:orion/features/lap_timer/application/session_readiness.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/features/lap_timer/application/session_type_controller.dart';
 import 'package:orion/features/lap_timer/presentation/lap_timer_screen.dart';
+import 'package:orion/features/lap_timer/presentation/preflight_screen.dart';
 import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
 import 'package:orion/features/lap_timer/presentation/widgets/ready_tile.dart';
 import 'package:orion/features/lap_timer/presentation/widgets/road_map.dart';
@@ -64,12 +65,14 @@ import '../support/scripted_http_service.dart';
 StoredTrackConfig _config({
   String trackId = 'summit',
   bool withStartLine = true,
+  String? id,
+  String name = 'Club',
 }) {
   return StoredTrackConfig(
-    id: '$trackId-club',
+    id: id ?? '$trackId-club',
     trackId: trackId,
-    name: 'Club',
-    isDefault: true,
+    name: name,
+    isDefault: id == null,
     official: true,
     length: const Distance.fromMetres(3219),
     corners: '[[39.1,-77.9],[39.2,-77.95],[39.15,-77.8]]',
@@ -506,6 +509,75 @@ void main() {
     );
   });
 
+  group('a track with more than one layout', () {
+    const GeoPoint pits = GeoPoint(latitude: 20.87, longitude: -156.45);
+    final StoredTrack twoWays = storedTrack(
+      id: 'puunene',
+      name: 'Puunene',
+      center: pits,
+      configs: <StoredTrackConfig>[
+        _config(trackId: 'puunene'),
+        _config(trackId: 'puunene', id: 'reverse', name: 'Reverse'),
+      ],
+    );
+
+    String? timed(WidgetTester tester) => ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen, skipOffstage: false)),
+    ).read(selectedTrackConfigIdProvider);
+
+    testWidgets('Start asks which one before timing a suggestion', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(withTrack: false, catalogue: <StoredTrack>[twoWays], here: pits),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start session'));
+      await _wait(tester);
+
+      expect(find.text('Which layout are you driving?'), findsOneWidget);
+      expect(find.byType(PreflightScreen), findsNothing);
+      await tester.tap(find.text('Reverse'));
+      await _wait(tester);
+
+      expect(timed(tester), 'reverse');
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(LapTimerScreen, skipOffstage: false)),
+      );
+      expect(container.read(sessionRecorderProvider).phase.isRecording, isTrue);
+      await container.read(sessionRecorderProvider.notifier).stop();
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('switching to it asks which one', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _host(catalogue: <StoredTrack>[twoWays], here: pits),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Switch'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reverse'));
+      await tester.pumpAndSettle();
+
+      expect(timed(tester), 'reverse');
+    });
+
+    testWidgets('a layout picked from the timer is the one it times', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(overrideTrack: twoWays));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Puunene'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('2 layouts'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reverse'));
+      await tester.pumpAndSettle();
+
+      expect(timed(tester), 'reverse');
+    });
+  });
+
   testWidgets('coming back to the app offers the track driven to', (
     WidgetTester tester,
   ) async {
@@ -768,11 +840,22 @@ void main() {
     await settle();
     await tester.tap(find.text('Use phone GPS'));
     await settle();
+    expect(container.read(sessionReadinessProvider).gps.usesPhone, isTrue);
     await tester.tap(find.text('Cancel'));
+    await settle();
+    // For that session only: a receiver off today is wanted again tomorrow.
+    expect(container.read(activeGpsDeviceProvider)?.hardwareId, 'RACEBOX-123');
+    expect(
+      container.read(keyValueStoreProvider).getString(gpsSourcePreferenceKey),
+      isNull,
+    );
+
+    await container
+        .read(gpsSourcePreferenceProvider.notifier)
+        .set(GpsSourcePreference.phone);
     await settle();
     fixes.add(_fix);
     await settle();
-    expect(container.read(sessionReadinessProvider).gps.usesPhone, isTrue);
 
     await tester.tap(find.byType(ReadyTile).first);
     await settle();
@@ -1013,7 +1096,29 @@ void main() {
       await tester.tap(find.text('Start session'));
       await _wait(tester);
 
-      expect(find.textContaining('Turn on Bluetooth'), findsOneWidget);
+      expect(
+        find.text('Turn on Bluetooth on your phone, then try again.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Fix Bluetooth'));
+      await _wait(tester);
+      // Orion's page in Settings has no Bluetooth switch on it.
+      expect(find.text('Open settings'), findsNothing);
+      expect(find.text('Close'), findsOneWidget);
+    });
+
+    testWidgets('a refused Bluetooth permission is not called off', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(pairedObdAdapter: 'obd-1'));
+      bluetoothOf(tester).availabilityResult =
+          BluetoothAvailability.deniedForever;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Start session'));
+      await _wait(tester);
+
+      expect(find.text('Let Orion use Bluetooth in Settings.'), findsOneWidget);
       await tester.tap(find.text('Fix Bluetooth'));
       await _wait(tester);
       await tester.tap(find.text('Open settings'));

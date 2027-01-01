@@ -12,11 +12,12 @@ import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_track.dart';
 import '../../../services/api/models/track_geometry.dart';
+import '../../../services/database/database_providers.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../services/database/stored_track.dart';
+import '../../../services/database/track_store.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
-import '../../../widgets/rl_choice_row.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_failure_state.dart';
 import '../../../widgets/rl_glyph.dart';
@@ -36,6 +37,7 @@ import '../application/tracks_providers.dart';
 import 'track_layout_edit_screen.dart';
 import 'track_map_screen.dart';
 import 'track_wizard_screen.dart';
+import 'widgets/layout_picker.dart';
 import 'widgets/track_layout_mark.dart';
 import 'widgets/track_sessions_section.dart';
 
@@ -46,16 +48,24 @@ import 'widgets/track_sessions_section.dart';
 /// "Locked": its lines are what those laps were measured against, so the way
 /// to change it is to copy it. The server enforces the same rule.
 class TrackDetailScreen extends ConsumerWidget {
-  const TrackDetailScreen({required this.trackId, super.key});
+  const TrackDetailScreen({
+    required this.trackId,
+    this.fromTimer = false,
+    super.key,
+  });
 
-  static Route<void> route(String trackId) {
+  static Route<void> route(String trackId, {bool fromTimer = false}) {
     return MaterialPageRoute<void>(
       settings: const RouteSettings(name: 'track_detail'),
-      builder: (_) => TrackDetailScreen(trackId: trackId),
+      builder: (_) => TrackDetailScreen(trackId: trackId, fromTimer: fromTimer),
     );
   }
 
   final String trackId;
+
+  /// Whether the timer opened it to change which layout it times, so picking
+  /// one here is all it takes.
+  final bool fromTimer;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -66,7 +76,11 @@ class TrackDetailScreen extends ConsumerWidget {
     final StoredTrack? value = track.valueOrNull;
 
     return switch (track) {
-      AsyncLoading<StoredTrack?>() => const RlScaffold(body: SizedBox.shrink()),
+      // Only before the first answer. A sync reloads this, and blanking the page
+      // for it would forget which layout was showing.
+      AsyncLoading<StoredTrack?>() when value == null => const RlScaffold(
+        body: SizedBox.shrink(),
+      ),
       _ when value == null => RlScaffold(
         appBar: const RlAppBar(title: '', showTitle: false),
         body: track.hasError
@@ -80,7 +94,7 @@ class TrackDetailScreen extends ConsumerWidget {
                 message: strings.tracksEmptyBody,
               ),
       ),
-      _ => _TrackDetail(track: value),
+      _ => _TrackDetail(track: value, fromTimer: fromTimer),
     };
   }
 
@@ -96,9 +110,10 @@ bool _isLocked(StoredTrackConfig config, List<StoredSession> sessions) =>
     sessions.any((StoredSession s) => s.trackConfigId == config.id);
 
 class _TrackDetail extends ConsumerStatefulWidget {
-  const _TrackDetail({required this.track});
+  const _TrackDetail({required this.track, required this.fromTimer});
 
   final StoredTrack track;
+  final bool fromTimer;
 
   @override
   ConsumerState<_TrackDetail> createState() => _TrackDetailState();
@@ -108,10 +123,6 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
   /// Room the map leaves for the layout, the stats, the first session and the
   /// top of the second: a list that ends flush with the bar looks finished.
   static const double _belowMap = 344;
-
-  /// The outline beside each name in the layout picker.
-  static const double _previewWidth = 64;
-  static const double _previewHeight = 44;
 
   /// Which layout is showing. Starts on the one the timer has selected, if it
   /// is on this track, else the track's default.
@@ -126,33 +137,36 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
         track.defaultConfig;
   }
 
+  /// Opened from the timer, the layout on screen is the one it times.
+  Future<void> _show(String configId) async {
+    setState(() => _configId = configId);
+    if (!widget.fromTimer) return;
+    await ref.read(selectedTrackConfigIdProvider.notifier).select(configId);
+  }
+
+  /// Runs [author], then shows the layout it added, if it added one.
+  Future<void> _showAdded(Future<void> Function() author) async {
+    final TrackStore store = ref.read(trackStoreProvider);
+    final String trackId = widget.track.id;
+    final Set<String> before = <String>{
+      for (final StoredTrackConfig c in widget.track.configs) c.id,
+    };
+    await author();
+    final StoredTrack? after = await store.trackById(trackId);
+    final StoredTrackConfig? added = after?.configs
+        .where((StoredTrackConfig c) => c.isMine && !before.contains(c.id))
+        .firstOrNull;
+    if (added != null && mounted) await _show(added.id);
+  }
+
   Future<void> _pickLayout(StoredTrack track) async {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-    final StoredTrackConfig? current = _viewed(track);
-    final String? picked = await showRlSheet<String>(
-      context: context,
-      builder: (BuildContext sheet) => RlSheet(
-        title: strings.trackLayoutPickerTitle,
-        children: <Widget>[
-          for (final StoredTrackConfig config in track.configs)
-            RlChoiceRow(
-              label: config.name,
-              leading: TrackLayoutMark(
-                config: config,
-                size: _previewWidth,
-                height: _previewHeight,
-                strokeWidth: 2,
-                padding: AppSpacing.xs,
-                color: config.id == current?.id ? palette.accent : palette.ink,
-              ),
-              selected: config.id == current?.id,
-              onTap: () => Navigator.of(sheet).pop(config.id),
-            ),
-        ],
-      ),
+    final String? picked = await showLayoutPicker(
+      context,
+      title: context.strings.trackLayoutPickerTitle,
+      layouts: track.configs,
+      currentId: _viewed(track)?.id,
     );
-    if (picked != null && mounted) setState(() => _configId = picked);
+    if (picked != null && mounted) await _show(picked);
   }
 
   Future<void> _showLocked(StoredTrackConfig config) async {
@@ -178,8 +192,12 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
       ),
     );
     if (copy != true) return;
-    await navigator.push(
-      TrackLayoutEditScreen.route(CopyLayoutWizard(config.trackId, config.id)),
+    await _showAdded(
+      () => navigator.push(
+        TrackLayoutEditScreen.route(
+          CopyLayoutWizard(config.trackId, config.id),
+        ),
+      ),
     );
   }
 
@@ -257,10 +275,12 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
       case _MenuChoice.editLayout:
         _edit(config!);
       case _MenuChoice.addLayout:
-        final String? created = await Navigator.of(
-          context,
-        ).push<String?>(TrackWizardScreen.route(NewLayoutWizard(track.id)));
-        if (created != null && mounted) setState(() => _configId = null);
+        final NavigatorState navigator = Navigator.of(context);
+        await _showAdded(
+          () => navigator.push(
+            TrackWizardScreen.route(NewLayoutWizard(track.id)),
+          ),
+        );
       case _MenuChoice.editTrack:
         await Navigator.of(context).push(
           TrackWizardStepScreen.route(
@@ -279,7 +299,9 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
     final bool? confirmed = await RlSheet.confirm(
       context: context,
       title: strings.trackDeleteTrackTitle,
-      message: strings.trackDeleteTrackBody,
+      message: ref.read(sessionsForTrackProvider(track.id)).isEmpty
+          ? strings.trackDeleteTrackBody
+          : strings.trackDeleteTrackKeepsSessions,
       confirmLabel: strings.trackDeleteTrackConfirm,
       cancelLabel: strings.actionCancel,
       isDestructive: true,

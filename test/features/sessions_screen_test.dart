@@ -907,6 +907,17 @@ void main() {
       expect(find.byType(RlNotice), findsOneWidget);
     });
 
+    testWidgets('the sheet names the session', (WidgetTester tester) async {
+      _tall(tester);
+      await swipe(tester);
+
+      expect(find.textContaining("can't be undone"), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'^Summit Point · \d+ \w+ \d{4} · ')),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('confirming takes the row away', (WidgetTester tester) async {
       _tall(tester);
       await swipe(tester);
