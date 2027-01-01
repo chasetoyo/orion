@@ -17,6 +17,8 @@ import '../../../services/database/recording_store.dart';
 import '../../../services/diagnostics/crash_reporter.dart';
 import '../../tracks/application/driving_line_backfill_controller.dart';
 import 'gear_finder.dart';
+import 'session_minimum.dart';
+import 'session_recorder.dart';
 
 /// Everything stored locally that hasn't reached the server, newest first.
 final StreamProvider<List<RecordedSession>> recordingsProvider =
@@ -60,7 +62,8 @@ class RecordingUploadController extends Notifier<bool> {
   ///   makes its samples uploadable; an interrupted session is a real drive.
   ///   Closed as of its last sample, not as of this launch — a driver who
   ///   force-quits mid-session and reopens the app three days later must not
-  ///   have that session report three days of duration.
+  ///   have that session report three days of duration. One too short to keep
+  ///   is deleted instead: the app died before the driver could be asked.
   /// * [RecordingUploadState.uploading] — the app died mid-request. Nothing
   ///   retries that state and the screen offers no way out of it, so the card
   ///   sits at "uploading" for good. It goes back to pending.
@@ -78,10 +81,23 @@ class RecordingUploadController extends Notifier<bool> {
 
     final List<RecordedSession> interrupted = await _store
         .interruptedRecordings();
+    // Not interrupted: still being driven, or waiting for the driver to say
+    // whether to keep it.
+    final String? current = ref.read(sessionRecorderProvider).recordingId;
     for (final RecordedSession recording in interrupted) {
+      if (recording.id == current) continue;
       final List<RecordedSample> samples = await _store.samplesFor(
         recording.id,
       );
+      if (isRecordingTooShort(
+        recording,
+        samples: samples,
+        laps: await _store.lapsFor(recording.id),
+      )) {
+        debugPrint('Orion: dropping ${recording.id}, too short to keep');
+        await _store.deleteRecording(recording.id);
+        continue;
+      }
       // Empty only when the crash landed before the first flush — nothing was
       // ever driven, so there is no better instant than now to close it with.
       final DateTime endedAt = samples.isEmpty

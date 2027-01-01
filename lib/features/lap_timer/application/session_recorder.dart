@@ -32,6 +32,7 @@ import 'lap_prediction.dart';
 import 'lap_timer_state.dart';
 import 'live_delta.dart';
 import 'personal_best.dart';
+import 'session_minimum.dart';
 
 /// Everything the recorder needs to know about where it is, and what is being
 /// driven there.
@@ -213,7 +214,18 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
   /// The way an untimed session has gone so far, for its map to draw. Empty
   /// where there are laps.
-  List<GeoPoint> get route => _trail.points;
+  List<GeoPoint> get route =>
+      _setup?.timesLaps ?? false ? const <GeoPoint>[] : _trail.points;
+
+  /// When the session that just stopped ended, if it was too short to keep.
+  DateTime? _tooShortEndedAt;
+
+  /// Whether the session that just stopped is waiting for [keepShortSession]
+  /// or [discardShortSession].
+  ///
+  /// Its recording is still open, so nothing uploads it meanwhile, and the next
+  /// launch drops it if the app dies before the driver answers.
+  bool get isTooShort => _tooShortEndedAt != null;
 
   /// The teardown in flight, or the last one to finish.
   Future<void>? _stopping;
@@ -435,6 +447,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     _bestLapTrace = null;
     _currentLap = LapTrace();
     _trail = DriveTrail();
+    _tooShortEndedAt = null;
     _lastFixAt = null;
     _lastFixSpeedMps = null;
 
@@ -570,16 +583,65 @@ class SessionRecorder extends Notifier<LapTimerState> {
     if (id == null) return;
 
     await _flush(force: true);
+    // The last fix's time, not the wall clock: a session that ended because
+    // the car left the track ended when it left, not when the grace period
+    // happened to expire.
+    final DateTime endedAt =
+        now ?? _previousFix?.timestamp ?? DateTime.now().toUtc();
+    if (_endedTooShort(endedAt)) {
+      debugPrint('Orion: session $id is too short to keep without asking');
+      _tooShortEndedAt = endedAt;
+      return;
+    }
+    await _close(id, endedAt);
+  }
+
+  Future<void> _close(String id, DateTime endedAt) async {
     try {
-      // The last fix's time, not the wall clock: a session that ended because
-      // the car left the track ended when it left, not when the grace period
-      // happened to expire.
-      final DateTime endedAt =
-          now ?? _previousFix?.timestamp ?? DateTime.now().toUtc();
       await _store.finishRecording(id, endedAt);
     } catch (error) {
       debugPrint('Orion: could not close the recording: $error');
       _set(state.copyWith(failure: const StorageFailure()));
+    }
+  }
+
+  /// A recording the upload queue drops by itself is closed as usual: one with
+  /// no samples, or a circuit one that never crossed the line. Offering to save
+  /// it would be a promise the queue breaks.
+  bool _endedTooShort(DateTime endedAt) {
+    final LapTimerSetup? setup = _setup;
+    final DateTime? from = state.sessionStartedAt;
+    if (setup == null || from == null || state.failure is StorageFailure) {
+      return false;
+    }
+    if (state.sampleCount == 0) return false;
+    if (setup.timesLaps && state.currentLapNumber == 0) return false;
+    return isTooShortToKeep(
+      type: setup.sessionType,
+      completedLaps: state.completedLaps,
+      length: endedAt.difference(from),
+      distance: _trail.distance,
+    );
+  }
+
+  /// Closes a session that [isTooShort] after all, which queues its upload.
+  Future<void> keepShortSession() async {
+    final String? id = state.recordingId;
+    final DateTime? endedAt = _tooShortEndedAt;
+    _tooShortEndedAt = null;
+    if (id != null && endedAt != null) await _close(id, endedAt);
+  }
+
+  /// Deletes a session that [isTooShort].
+  Future<void> discardShortSession() async {
+    final String? id = state.recordingId;
+    if (id == null || !isTooShort) return;
+    _tooShortEndedAt = null;
+    try {
+      await _store.deleteRecording(id);
+    } catch (error) {
+      // Still open, so the next launch drops it.
+      debugPrint('Orion: could not delete the recording: $error');
     }
   }
 
@@ -669,7 +731,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
     final ({Duration? sessionDelta, Duration? allTimeDelta}) deltas =
         _updateTraces(fix, next);
-    if (!_setup!.timesLaps) _trail.add(fix);
+    _trail.add(fix);
     next = _placedAt(fix, next).copyWith(
       sampleCount: next.sampleCount + 1,
       distance: _trail.distance,

@@ -1206,6 +1206,19 @@ class AppStringsEn extends AppStrings {
   String get stopwatchEndConfirmCancel => 'Keep driving';
 
   @override
+  String get stopwatchTooShortTitle => 'Too short to save';
+
+  @override
+  String get stopwatchTooShortBody =>
+      'There\'s very little driving in this session. Discarding it can\'t be undone.';
+
+  @override
+  String get stopwatchTooShortDiscard => 'Discard';
+
+  @override
+  String get stopwatchTooShortKeep => 'Save anyway';
+
+  @override
   String get profileTitle => 'Profile';
 
   @override

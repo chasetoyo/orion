@@ -2,7 +2,7 @@ import '../../../core/units/geo_point.dart';
 import '../../../core/units/measurements.dart';
 import '../../../core/units/position_fix.dart';
 
-/// Where a session without laps has been, and how far that is.
+/// Where a session has been, and how far that is.
 ///
 /// Spaced out rather than kept fix by fix: a RaceBox sends twenty-five a
 /// second, and an afternoon of those is more line than a map can redraw. The

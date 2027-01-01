@@ -140,8 +140,7 @@ class LapTimerState {
   final GeoPoint? position;
   final Speed? speed;
 
-  /// How far this session has gone. Only counted where there are no laps to
-  /// count instead.
+  /// How far this session has gone.
   final Distance distance;
 
   /// Whether the source this session opened is still producing fixes.

@@ -20,6 +20,7 @@ import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/track_geometry.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/recorded_session.dart';
+import 'package:orion/services/database/recording_store.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/location/location_providers.dart';
@@ -728,9 +729,12 @@ void main() {
       WidgetTester tester,
     ) async {
       await open(tester, setup);
-      await drive(tester, _passAt(DateTime.now().toUtc(), 3));
+      final DateTime origin = DateTime.now().toUtc();
+      await drive(tester, _passAt(origin, 3));
+      await drive(tester, _passAt(origin, 50));
       await confirmEnd(tester);
 
+      expect(find.text('Too short to save'), findsNothing);
       expect(find.byType(StopwatchScreen), findsNothing);
       expect(find.byType(SessionSavedScreen), findsOneWidget);
       expect(find.text('Ended when you left the track.'), findsNothing);
@@ -738,6 +742,69 @@ void main() {
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(find.text('Open'), findsOneWidget);
+    });
+
+    for (final (LapTimerSetup running, String name)
+        in <(LapTimerSetup, String)>[
+          (setup, 'circuit session'),
+          (
+            const LapTimerSetup.untimed(sessionType: SessionType.freeDrive),
+            'free drive',
+          ),
+        ]) {
+      testWidgets('asks first about a short $name, and Discard deletes it', (
+        WidgetTester tester,
+      ) async {
+        final ProviderContainer container = await open(tester, running);
+        final RecordingStore store = container.read(recordingStoreProvider);
+        final String id = container.read(sessionRecorderProvider).recordingId!;
+        await drive(tester, _passAt(DateTime.now().toUtc(), 3));
+        await confirmEnd(tester);
+
+        expect(find.text('Too short to save'), findsOneWidget);
+        expect(
+          (await store.recordingById(id))?.uploadState,
+          RecordingUploadState.recording,
+          reason: 'nothing may upload it before the driver answers',
+        );
+
+        // Neither a tap outside nor the back gesture answers for the driver.
+        await tester.tapAt(const Offset(10, 10));
+        await tester.binding.handlePopRoute();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Too short to save'), findsOneWidget);
+
+        await tester.tap(find.text('Discard'));
+        await tester.pumpAndSettle();
+        expect(await store.recordingById(id), isNull);
+        expect(find.byType(SessionSavedScreen), findsNothing);
+        expect(find.text('Open'), findsOneWidget);
+        expect(
+          container.read(sessionRecorderProvider).phase,
+          LapTimerPhase.idle,
+        );
+      });
+    }
+
+    testWidgets('Save anyway keeps a short session', (
+      WidgetTester tester,
+    ) async {
+      final ProviderContainer container = await open(tester, setup);
+      final String id = container.read(sessionRecorderProvider).recordingId!;
+      await drive(tester, _passAt(DateTime.now().toUtc(), 3));
+      await confirmEnd(tester);
+
+      await tester.tap(find.text('Save anyway'));
+      await _settle(tester);
+      await tester.pump(const Duration(milliseconds: 600));
+      await _settle(tester);
+      expect(find.byType(StopwatchScreen), findsNothing);
+      expect(find.byType(SessionSavedScreen), findsOneWidget);
+      expect(
+        (await container.read(recordingStoreProvider).recordingById(id))
+            ?.uploadState,
+        RecordingUploadState.pending,
+      );
     });
 
     testWidgets('but not when the line was never crossed', (
