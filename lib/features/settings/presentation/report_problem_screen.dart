@@ -16,12 +16,15 @@ import '../application/report_problem_controller.dart';
 
 /// A note about what went wrong, sent with the app's log.
 class ReportProblemScreen extends ConsumerStatefulWidget {
-  const ReportProblemScreen({super.key});
+  const ReportProblemScreen({this.note = '', super.key});
 
-  static Route<void> route() => MaterialPageRoute<void>(
+  /// [note] starts the message off, for a report about something in particular.
+  static Route<void> route({String note = ''}) => MaterialPageRoute<void>(
     settings: const RouteSettings(name: 'report_problem'),
-    builder: (_) => const ReportProblemScreen(),
+    builder: (_) => ReportProblemScreen(note: note),
   );
+
+  final String note;
 
   @override
   ConsumerState<ReportProblemScreen> createState() =>
@@ -29,7 +32,9 @@ class ReportProblemScreen extends ConsumerStatefulWidget {
 }
 
 class _ReportProblemScreenState extends ConsumerState<ReportProblemScreen> {
-  final TextEditingController _note = TextEditingController();
+  late final TextEditingController _note = TextEditingController(
+    text: widget.note,
+  );
   String? _noteError;
 
   @override

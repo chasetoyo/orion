@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/units/geo_point.dart';
 import '../../../core/units/lap_time.dart';
+import '../../../services/api/shared_session_id.dart';
 import '../../../services/database/stored_session.dart';
 import 'drive_trace.dart';
 import 'lap_analysis.dart';
@@ -182,10 +183,15 @@ ghostSessionsProvider = Provider.autoDispose
       final List<StoredSession> all =
           ref.watch(storedSessionsProvider).valueOrNull ??
           const <StoredSession>[];
-      final String? layout = all
-          .where((StoredSession s) => s.id == sessionId)
-          .firstOrNull
-          ?.trackConfigId;
+      final String? layout =
+          all
+              .where((StoredSession s) => s.id == sessionId)
+              .firstOrNull
+              ?.trackConfigId
+          // Another driver's isn't among this one's, and can be raced against
+          // them all the same.
+          ??
+          ref.watch(sessionByIdProvider(sessionId)).valueOrNull?.trackConfigId;
       if (layout == null) return const <StoredSession>[];
       final DateTime never = DateTime.fromMillisecondsSinceEpoch(0);
       return <StoredSession>[
@@ -200,6 +206,9 @@ ghostSessionsProvider = Provider.autoDispose
 
 /// The driver's quickest lap at this layout when another session holds it.
 /// Null when this session does, since that lap is already in its own list.
+///
+/// Beside another driver's session it is always this driver's own, however much
+/// slower: that is the lap they came to compare.
 final AutoDisposeFutureProviderFamily<LapKey?, String>
 personalBestLapProvider = FutureProvider.autoDispose.family<LapKey?, String>((
   Ref ref,
@@ -209,7 +218,7 @@ personalBestLapProvider = FutureProvider.autoDispose.family<LapKey?, String>((
   final StoredSession? here = await ref.watch(
     sessionByIdProvider(sessionId).future,
   );
-  StoredSession? holder = here;
+  StoredSession? holder = SharedSessionId.matches(sessionId) ? null : here;
   for (final StoredSession s in ref.watch(ghostSessionsProvider(sessionId))) {
     if (bestOf(s) < bestOf(holder)) holder = s;
   }

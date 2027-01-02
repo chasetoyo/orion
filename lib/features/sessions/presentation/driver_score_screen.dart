@@ -12,6 +12,7 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/driver_history.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../services/api/models/session_scoring.dart';
+import '../../../services/api/shared_session_id.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
@@ -200,7 +201,11 @@ class _Tiles extends ConsumerWidget {
             ),
             _ => null,
           },
-          child: _PaceGraph(configId: session.trackConfigId),
+          child: _PaceGraph(
+            configId: SharedSessionId.matches(session.id)
+                ? null
+                : session.trackConfigId,
+          ),
         ),
         _Tile(
           sessionId: session.id,

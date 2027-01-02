@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../services/api/models/session_analysis.dart';
+import '../../../services/api/shared_session_id.dart';
 import '../../../services/database/stored_session.dart';
 import 'saved_session_data.dart';
 import 'session_insights_providers.dart';
@@ -67,7 +68,8 @@ lapGapDeltaProvider = StreamProvider.autoDispose
       ).map(
         (ApiSessionDelta delta) =>
             delta.deltaMs.isEmpty ||
-                (delta.reference.sessionId == key.sessionId &&
+                (delta.reference.sessionId ==
+                        SharedSessionId.remote(key.sessionId) &&
                     delta.reference.lapNumber == key.lapNumber)
             ? null
             : delta,

@@ -1587,6 +1587,17 @@ class $SessionRowsTable extends SessionRows
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _visibilityMeta = const VerificationMeta(
+    'visibility',
+  );
+  @override
+  late final GeneratedColumn<String> visibility = GeneratedColumn<String>(
+    'visibility',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _summaryStatusMeta = const VerificationMeta(
     'summaryStatus',
   );
@@ -1661,6 +1672,7 @@ class $SessionRowsTable extends SessionRows
     status,
     sessionType,
     isPersonalBest,
+    visibility,
     summaryStatus,
     summaryAttempts,
     startedAt,
@@ -1724,6 +1736,12 @@ class $SessionRowsTable extends SessionRows
           data['is_personal_best']!,
           _isPersonalBestMeta,
         ),
+      );
+    }
+    if (data.containsKey('visibility')) {
+      context.handle(
+        _visibilityMeta,
+        visibility.isAcceptableOrUnknown(data['visibility']!, _visibilityMeta),
       );
     }
     if (data.containsKey('summary_status')) {
@@ -1801,6 +1819,10 @@ class $SessionRowsTable extends SessionRows
         DriftSqlType.bool,
         data['${effectivePrefix}is_personal_best'],
       )!,
+      visibility: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}visibility'],
+      ),
       summaryStatus: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}summary_status'],
@@ -1857,6 +1879,10 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
   /// `ApiSession.isPersonalBest`.
   final bool isPersonalBest;
 
+  /// `profile` / `private`. Null on a row saved before sharing existed: see
+  /// `StoredSession.sharedVisibility`.
+  final String? visibility;
+
   /// `pending` / `processing` / `ready` / `failed`, denormalised for the same
   /// reason as [status]. This is what separates a session whose analysis is on
   /// its way from one that has none and never will — an absent summary alone
@@ -1880,6 +1906,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     this.status,
     this.sessionType,
     required this.isPersonalBest,
+    this.visibility,
     this.summaryStatus,
     this.summaryAttempts,
     this.startedAt,
@@ -1902,6 +1929,9 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       map['session_type'] = Variable<String>(sessionType);
     }
     map['is_personal_best'] = Variable<bool>(isPersonalBest);
+    if (!nullToAbsent || visibility != null) {
+      map['visibility'] = Variable<String>(visibility);
+    }
     if (!nullToAbsent || summaryStatus != null) {
       map['summary_status'] = Variable<String>(summaryStatus);
     }
@@ -1937,6 +1967,9 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           ? const Value.absent()
           : Value(sessionType),
       isPersonalBest: Value(isPersonalBest),
+      visibility: visibility == null && nullToAbsent
+          ? const Value.absent()
+          : Value(visibility),
       summaryStatus: summaryStatus == null && nullToAbsent
           ? const Value.absent()
           : Value(summaryStatus),
@@ -1970,6 +2003,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       status: serializer.fromJson<String?>(json['status']),
       sessionType: serializer.fromJson<String?>(json['sessionType']),
       isPersonalBest: serializer.fromJson<bool>(json['isPersonalBest']),
+      visibility: serializer.fromJson<String?>(json['visibility']),
       summaryStatus: serializer.fromJson<String?>(json['summaryStatus']),
       summaryAttempts: serializer.fromJson<int?>(json['summaryAttempts']),
       startedAt: serializer.fromJson<DateTime?>(json['startedAt']),
@@ -1988,6 +2022,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       'status': serializer.toJson<String?>(status),
       'sessionType': serializer.toJson<String?>(sessionType),
       'isPersonalBest': serializer.toJson<bool>(isPersonalBest),
+      'visibility': serializer.toJson<String?>(visibility),
       'summaryStatus': serializer.toJson<String?>(summaryStatus),
       'summaryAttempts': serializer.toJson<int?>(summaryAttempts),
       'startedAt': serializer.toJson<DateTime?>(startedAt),
@@ -2004,6 +2039,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     Value<String?> status = const Value.absent(),
     Value<String?> sessionType = const Value.absent(),
     bool? isPersonalBest,
+    Value<String?> visibility = const Value.absent(),
     Value<String?> summaryStatus = const Value.absent(),
     Value<int?> summaryAttempts = const Value.absent(),
     Value<DateTime?> startedAt = const Value.absent(),
@@ -2019,6 +2055,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     status: status.present ? status.value : this.status,
     sessionType: sessionType.present ? sessionType.value : this.sessionType,
     isPersonalBest: isPersonalBest ?? this.isPersonalBest,
+    visibility: visibility.present ? visibility.value : this.visibility,
     summaryStatus: summaryStatus.present
         ? summaryStatus.value
         : this.summaryStatus,
@@ -2044,6 +2081,9 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       isPersonalBest: data.isPersonalBest.present
           ? data.isPersonalBest.value
           : this.isPersonalBest,
+      visibility: data.visibility.present
+          ? data.visibility.value
+          : this.visibility,
       summaryStatus: data.summaryStatus.present
           ? data.summaryStatus.value
           : this.summaryStatus,
@@ -2066,6 +2106,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           ..write('status: $status, ')
           ..write('sessionType: $sessionType, ')
           ..write('isPersonalBest: $isPersonalBest, ')
+          ..write('visibility: $visibility, ')
           ..write('summaryStatus: $summaryStatus, ')
           ..write('summaryAttempts: $summaryAttempts, ')
           ..write('startedAt: $startedAt, ')
@@ -2084,6 +2125,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     status,
     sessionType,
     isPersonalBest,
+    visibility,
     summaryStatus,
     summaryAttempts,
     startedAt,
@@ -2101,6 +2143,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           other.status == this.status &&
           other.sessionType == this.sessionType &&
           other.isPersonalBest == this.isPersonalBest &&
+          other.visibility == this.visibility &&
           other.summaryStatus == this.summaryStatus &&
           other.summaryAttempts == this.summaryAttempts &&
           other.startedAt == this.startedAt &&
@@ -2116,6 +2159,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
   final Value<String?> status;
   final Value<String?> sessionType;
   final Value<bool> isPersonalBest;
+  final Value<String?> visibility;
   final Value<String?> summaryStatus;
   final Value<int?> summaryAttempts;
   final Value<DateTime?> startedAt;
@@ -2130,6 +2174,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     this.status = const Value.absent(),
     this.sessionType = const Value.absent(),
     this.isPersonalBest = const Value.absent(),
+    this.visibility = const Value.absent(),
     this.summaryStatus = const Value.absent(),
     this.summaryAttempts = const Value.absent(),
     this.startedAt = const Value.absent(),
@@ -2145,6 +2190,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     this.status = const Value.absent(),
     this.sessionType = const Value.absent(),
     this.isPersonalBest = const Value.absent(),
+    this.visibility = const Value.absent(),
     this.summaryStatus = const Value.absent(),
     this.summaryAttempts = const Value.absent(),
     this.startedAt = const Value.absent(),
@@ -2161,6 +2207,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     Expression<String>? status,
     Expression<String>? sessionType,
     Expression<bool>? isPersonalBest,
+    Expression<String>? visibility,
     Expression<String>? summaryStatus,
     Expression<int>? summaryAttempts,
     Expression<DateTime>? startedAt,
@@ -2176,6 +2223,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
       if (status != null) 'status': status,
       if (sessionType != null) 'session_type': sessionType,
       if (isPersonalBest != null) 'is_personal_best': isPersonalBest,
+      if (visibility != null) 'visibility': visibility,
       if (summaryStatus != null) 'summary_status': summaryStatus,
       if (summaryAttempts != null) 'summary_attempts': summaryAttempts,
       if (startedAt != null) 'started_at': startedAt,
@@ -2193,6 +2241,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     Value<String?>? status,
     Value<String?>? sessionType,
     Value<bool>? isPersonalBest,
+    Value<String?>? visibility,
     Value<String?>? summaryStatus,
     Value<int?>? summaryAttempts,
     Value<DateTime?>? startedAt,
@@ -2208,6 +2257,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
       status: status ?? this.status,
       sessionType: sessionType ?? this.sessionType,
       isPersonalBest: isPersonalBest ?? this.isPersonalBest,
+      visibility: visibility ?? this.visibility,
       summaryStatus: summaryStatus ?? this.summaryStatus,
       summaryAttempts: summaryAttempts ?? this.summaryAttempts,
       startedAt: startedAt ?? this.startedAt,
@@ -2238,6 +2288,9 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     }
     if (isPersonalBest.present) {
       map['is_personal_best'] = Variable<bool>(isPersonalBest.value);
+    }
+    if (visibility.present) {
+      map['visibility'] = Variable<String>(visibility.value);
     }
     if (summaryStatus.present) {
       map['summary_status'] = Variable<String>(summaryStatus.value);
@@ -2272,6 +2325,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
           ..write('status: $status, ')
           ..write('sessionType: $sessionType, ')
           ..write('isPersonalBest: $isPersonalBest, ')
+          ..write('visibility: $visibility, ')
           ..write('summaryStatus: $summaryStatus, ')
           ..write('summaryAttempts: $summaryAttempts, ')
           ..write('startedAt: $startedAt, ')
@@ -6984,7 +7038,7 @@ class $$TrackRowsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$TrackRowsTable, TrackRow>(table),
                   $$TrackRowsTableReferences(db, table, e),
                 ),
               )
@@ -6999,10 +7053,11 @@ class $$TrackRowsTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (trackConfigRowsRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       TrackRow,
                       $TrackRowsTable,
-                      TrackConfigRow
+                      TrackConfigRow,
+                      $TrackConfigRowsTable
                     >(
                       currentTable: table,
                       referencedTable: $$TrackRowsTableReferences
@@ -7013,8 +7068,8 @@ class $$TrackRowsTableTableManager
                             table,
                             p0,
                           ).trackConfigRowsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.trackId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'track_id',
                       typedResults: items,
                     ),
                 ];
@@ -7478,7 +7533,7 @@ class $$TrackConfigRowsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$TrackConfigRowsTable, TrackConfigRow>(table),
                   $$TrackConfigRowsTableReferences(db, table, e),
                 ),
               )
@@ -7552,6 +7607,7 @@ typedef $$SessionRowsTableCreateCompanionBuilder =
       Value<String?> status,
       Value<String?> sessionType,
       Value<bool> isPersonalBest,
+      Value<String?> visibility,
       Value<String?> summaryStatus,
       Value<int?> summaryAttempts,
       Value<DateTime?> startedAt,
@@ -7568,6 +7624,7 @@ typedef $$SessionRowsTableUpdateCompanionBuilder =
       Value<String?> status,
       Value<String?> sessionType,
       Value<bool> isPersonalBest,
+      Value<String?> visibility,
       Value<String?> summaryStatus,
       Value<int?> summaryAttempts,
       Value<DateTime?> startedAt,
@@ -7639,6 +7696,11 @@ class $$SessionRowsTableFilterComposer
 
   ColumnFilters<bool> get isPersonalBest => $composableBuilder(
     column: $table.isPersonalBest,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get visibility => $composableBuilder(
+    column: $table.visibility,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7737,6 +7799,11 @@ class $$SessionRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get visibility => $composableBuilder(
+    column: $table.visibility,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get summaryStatus => $composableBuilder(
     column: $table.summaryStatus,
     builder: (column) => ColumnOrderings(column),
@@ -7798,6 +7865,11 @@ class $$SessionRowsTableAnnotationComposer
 
   GeneratedColumn<bool> get isPersonalBest => $composableBuilder(
     column: $table.isPersonalBest,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get visibility => $composableBuilder(
+    column: $table.visibility,
     builder: (column) => column,
   );
 
@@ -7884,6 +7956,7 @@ class $$SessionRowsTableTableManager
                 Value<String?> status = const Value.absent(),
                 Value<String?> sessionType = const Value.absent(),
                 Value<bool> isPersonalBest = const Value.absent(),
+                Value<String?> visibility = const Value.absent(),
                 Value<String?> summaryStatus = const Value.absent(),
                 Value<int?> summaryAttempts = const Value.absent(),
                 Value<DateTime?> startedAt = const Value.absent(),
@@ -7898,6 +7971,7 @@ class $$SessionRowsTableTableManager
                 status: status,
                 sessionType: sessionType,
                 isPersonalBest: isPersonalBest,
+                visibility: visibility,
                 summaryStatus: summaryStatus,
                 summaryAttempts: summaryAttempts,
                 startedAt: startedAt,
@@ -7914,6 +7988,7 @@ class $$SessionRowsTableTableManager
                 Value<String?> status = const Value.absent(),
                 Value<String?> sessionType = const Value.absent(),
                 Value<bool> isPersonalBest = const Value.absent(),
+                Value<String?> visibility = const Value.absent(),
                 Value<String?> summaryStatus = const Value.absent(),
                 Value<int?> summaryAttempts = const Value.absent(),
                 Value<DateTime?> startedAt = const Value.absent(),
@@ -7928,6 +8003,7 @@ class $$SessionRowsTableTableManager
                 status: status,
                 sessionType: sessionType,
                 isPersonalBest: isPersonalBest,
+                visibility: visibility,
                 summaryStatus: summaryStatus,
                 summaryAttempts: summaryAttempts,
                 startedAt: startedAt,
@@ -7939,7 +8015,7 @@ class $$SessionRowsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$SessionRowsTable, SessionRow>(table),
                   $$SessionRowsTableReferences(db, table, e),
                 ),
               )
@@ -7954,10 +8030,11 @@ class $$SessionRowsTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (sessionSummaryRowsRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       SessionRow,
                       $SessionRowsTable,
-                      SessionSummaryRow
+                      SessionSummaryRow,
+                      $SessionSummaryRowsTable
                     >(
                       currentTable: table,
                       referencedTable: $$SessionRowsTableReferences
@@ -7968,8 +8045,8 @@ class $$SessionRowsTableTableManager
                             table,
                             p0,
                           ).sessionSummaryRowsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.sessionId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'session_id',
                       typedResults: items,
                     ),
                 ];
@@ -8879,7 +8956,9 @@ class $$SessionSummaryRowsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$SessionSummaryRowsTable, SessionSummaryRow>(
+                    table,
+                  ),
                   $$SessionSummaryRowsTableReferences(db, table, e),
                 ),
               )
@@ -9113,7 +9192,16 @@ class $$SavedResponseRowsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SavedResponseRowsTable, SavedResponseRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SavedResponseRowsTable,
+                    SavedResponseRow
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -9573,7 +9661,9 @@ class $$RecordedSessionRowsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$RecordedSessionRowsTable, RecordedSessionRow>(
+                    table,
+                  ),
                   $$RecordedSessionRowsTableReferences(db, table, e),
                 ),
               )
@@ -9590,10 +9680,11 @@ class $$RecordedSessionRowsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (recordedLapRowsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RecordedSessionRow,
                           $RecordedSessionRowsTable,
-                          RecordedLapRow
+                          RecordedLapRow,
+                          $RecordedLapRowsTable
                         >(
                           currentTable: table,
                           referencedTable: $$RecordedSessionRowsTableReferences
@@ -9604,17 +9695,16 @@ class $$RecordedSessionRowsTableTableManager
                                 table,
                                 p0,
                               ).recordedLapRowsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.recordingId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'recording_id',
                           typedResults: items,
                         ),
                       if (recordedSampleRowsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RecordedSessionRow,
                           $RecordedSessionRowsTable,
-                          RecordedSampleRow
+                          RecordedSampleRow,
+                          $RecordedSampleRowsTable
                         >(
                           currentTable: table,
                           referencedTable: $$RecordedSessionRowsTableReferences
@@ -9625,10 +9715,8 @@ class $$RecordedSessionRowsTableTableManager
                                 table,
                                 p0,
                               ).recordedSampleRowsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.recordingId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'recording_id',
                           typedResults: items,
                         ),
                     ];
@@ -9924,7 +10012,7 @@ class $$RecordedLapRowsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$RecordedLapRowsTable, RecordedLapRow>(table),
                   $$RecordedLapRowsTableReferences(db, table, e),
                 ),
               )
@@ -10468,7 +10556,9 @@ class $$RecordedSampleRowsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$RecordedSampleRowsTable, RecordedSampleRow>(
+                    table,
+                  ),
                   $$RecordedSampleRowsTableReferences(db, table, e),
                 ),
               )

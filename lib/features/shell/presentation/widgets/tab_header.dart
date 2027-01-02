@@ -9,6 +9,7 @@ import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_icon_button.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../profile/application/profile_providers.dart';
+import '../../../sharing/application/social_counts.dart';
 
 /// The top of a tab: the driver's initials, the tab's name, and at most one
 /// control.
@@ -114,6 +115,28 @@ class TabFilterButton extends StatelessWidget {
   }
 }
 
+/// Someone is waiting for an answer, further in.
+class _WaitingDot extends StatelessWidget {
+  const _WaitingDot();
+
+  static const double _size = 11;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Container(
+      width: _size,
+      height: _size,
+      decoration: BoxDecoration(
+        color: palette.accent,
+        shape: BoxShape.circle,
+        // Cut out of the photo, so it shows on any.
+        border: Border.all(color: palette.canvas, width: 2),
+      ),
+    );
+  }
+}
+
 class _MenuAvatar extends ConsumerWidget {
   const _MenuAvatar();
 
@@ -121,14 +144,26 @@ class _MenuAvatar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final String? photoPath = ref.watch(localProfilePhotoProvider).valueOrNull;
 
+    final int requests = ref.watch(waitingRequestsProvider);
+    final String label = context.strings.menuTitle;
+
     return RlPressable(
-      semanticLabel: context.strings.menuTitle,
+      semanticLabel: requests == 0
+          ? label
+          : '$label, ${context.strings.menuRequestsSemantic(requests)}',
       scale: 0.94,
       onPressed: () => Scaffold.maybeOf(context)?.openDrawer(),
-      child: RlAvatar(
-        diameter: 36,
-        path: photoPath,
-        fallbackLabel: ref.watch(avatarLabelProvider),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: <Widget>[
+          RlAvatar(
+            diameter: 36,
+            path: photoPath,
+            fallbackLabel: ref.watch(avatarLabelProvider),
+          ),
+          if (requests > 0)
+            const Positioned(top: -1, right: -1, child: _WaitingDot()),
+        ],
       ),
     );
   }

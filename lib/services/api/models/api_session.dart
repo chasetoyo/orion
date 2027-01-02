@@ -89,6 +89,26 @@ enum SessionType {
       fromApi(value) ?? SessionType.circuit;
 }
 
+/// Who can open a session, besides its driver and anyone it was shared with by
+/// name.
+enum SessionVisibility {
+  /// Whoever can see the driver's profile.
+  profile,
+
+  /// Nobody.
+  private;
+
+  /// Null for a value this build doesn't know, and for a server from before
+  /// sharing.
+  static SessionVisibility? fromApi(String? value) => switch (value) {
+    'profile' => SessionVisibility.profile,
+    'private' => SessionVisibility.private,
+    _ => null,
+  };
+
+  String get apiValue => name;
+}
+
 /// `model.SummaryStatus` — how far a session's asynchronous analysis has got.
 ///
 /// It exists because an absent summary is ambiguous on its own: a session
@@ -219,6 +239,7 @@ class ApiSession {
     this.status,
     this.sessionType,
     this.isPersonalBest = false,
+    this.visibility,
     this.summaryStatus,
     this.summaryAttempts,
     this.summary,
@@ -236,6 +257,7 @@ class ApiSession {
       status: SessionStatus.fromApi(json.stringOrNull('status')),
       sessionType: SessionType.fromApi(json.stringOrNull('session_type')),
       isPersonalBest: json.boolean('is_personal_best'),
+      visibility: SessionVisibility.fromApi(json.stringOrNull('visibility')),
       summaryStatus: SummaryStatus.fromApi(json.stringOrNull('summary_status')),
       summaryAttempts: json.integerOrNull('summary_attempts'),
       summary: switch (json.objectOrNull('summary')) {
@@ -286,6 +308,8 @@ class ApiSession {
   /// none has one, so a layout driven once still has a best. Never worked out
   /// here — when the flag moves, both sessions come down in the next sync.
   final bool isPersonalBest;
+
+  final SessionVisibility? visibility;
 
   /// `started_at`/`created_at`/`updated_at` have no `omitempty` on the wire —
   /// they are always sent — but are modelled nullable anyway, matching the

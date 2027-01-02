@@ -20,6 +20,7 @@ merge.
 | Phone GPS | A four-lap drive reaches Perseus with the right lap times, and the app opens its summary. It gets no overall score: Perseus withholds that from a drive recorded once a second. On Android the emulator itself is moved, so the positions come through Android's own location service. |
 | Lost connection | The connection drops halfway through an upload, stays down for a retry, then drops again after Perseus has stored the drive. Once it is back there is one session, with every sample and lap the phone had. |
 | RaceBox and OBD-II | Both are paired through the app. The RaceBox loses power for six seconds in lap 2 and reconnects. All five laps are right to a tenth, there is one gap, engine speed and throttle were saved, and the drive gets a driver score. |
+| Following and sharing | Two drivers, one in the app and one straight on Perseus. A private profile is only found by its whole username, and shows nothing until its driver accepts. A session opens read-only, closes within 30 seconds of being made private, and again when its driver deletes their account. |
 
 The drives are made up: a six-turn circuit in the Nevada desert, driven in real
 time by `integration_test/support/test_circuit.dart`. Their true lap times are
@@ -72,6 +73,16 @@ because a test can't move the simulator. An Android emulator has to be on port
 5554, with an empty `~/.emulator_console_auth_token` when it starts, and the app
 needs its permissions granted first. `tool/e2e/start_emulator.sh` and
 `tool/e2e/run_android.sh` do both on Linux.
+
+The sharing flow also runs with no phone, in about two minutes. Sign-in's
+plugin, location and the map are stood in for. Everything else is the app's own.
+
+```sh
+flutter test test/live/sharing_test.dart \
+  --dart-define-from-file=config/test.json
+```
+
+`flutter test` on its own skips it.
 
 To stop the servers afterwards:
 

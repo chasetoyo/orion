@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/strings_context.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../services/api/models/api_driver.dart';
 import '../../../services/api/models/api_profile.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_tab_bar.dart';
@@ -12,6 +13,7 @@ import '../../profile/application/profile_providers.dart';
 import '../../sessions/application/session_auto_sync.dart';
 import '../../sessions/presentation/sessions_screen.dart';
 import '../../sessions/presentation/widgets/shared_recording_listener.dart';
+import '../../sharing/application/social_counts.dart';
 import '../../tracks/presentation/tracks_screen.dart';
 import '../application/upload_scheduler.dart';
 import '../shell_tab.dart';
@@ -56,6 +58,12 @@ class HomeShell extends ConsumerWidget {
         // Swallowed deliberately. Nothing here renders the profile, so a
         // failed warm-up is not this widget's problem — the screens that do
         // show it report their own, and offline they show the cache instead.
+        onError: (Object _, StackTrace _) {},
+      )
+      // Likewise for the follow requests, which the avatar marks.
+      ..listen<AsyncValue<ApiSocialCounts>>(
+        socialCountsProvider,
+        (AsyncValue<ApiSocialCounts>? _, AsyncValue<ApiSocialCounts> _) {},
         onError: (Object _, StackTrace _) {},
       );
 

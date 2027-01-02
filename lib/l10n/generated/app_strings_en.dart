@@ -2394,7 +2394,7 @@ class AppStringsEn extends AppStrings {
   String get scoreStrengthControlGreat => 'great car control';
 
   @override
-  String get scoreStrengthExecution => 'close to your best sectors';
+  String get scoreStrengthExecution => 'close to the best sectors';
 
   @override
   String get scoreStrengthExecutionGreat => 'best sectors in one lap';
@@ -2567,7 +2567,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String scoreSpeedChart(int lap) {
-    return 'Speed on lap $lap and on your best sectors';
+    return 'Speed on lap $lap and on the best sectors';
   }
 
   @override
@@ -2667,7 +2667,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String timeLostSectorIsBest(String time) {
-    return '$time, your best';
+    return '$time, the best';
   }
 
   @override
@@ -2726,7 +2726,7 @@ class AppStringsEn extends AppStrings {
   String get turnsNeedGpsDevice => 'Timing a single turn needs a GPS device.';
 
   @override
-  String get turnsVsQuickest => 'vs your quickest';
+  String get turnsVsQuickest => 'vs the quickest';
 
   @override
   String get turnsUsual => 'Usual';
@@ -2748,12 +2748,12 @@ class AppStringsEn extends AppStrings {
 
   @override
   String turnsQuickestDid(String gain) {
-    return 'Your quickest pass $gain.';
+    return 'The quickest pass $gain.';
   }
 
   @override
   String turnsQuickestDidBoth(String first, String second) {
-    return 'Your quickest pass $first and $second.';
+    return 'The quickest pass $first and $second.';
   }
 
   @override
@@ -2787,7 +2787,7 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get turnsSeeLine => 'See your line';
+  String get turnsSeeLine => 'See the line';
 
   @override
   String get turnsMap => 'Track map';
@@ -2850,7 +2850,8 @@ class AppStringsEn extends AppStrings {
   String get settingsPrivacy => 'Privacy';
 
   @override
-  String get settingsPrivacySubtitle => 'Usage and crash reports';
+  String get settingsPrivacySubtitle =>
+      'Who can see your profile, and app reports';
 
   @override
   String get settingsShareUsage => 'Share usage and crash reports';
@@ -3430,4 +3431,339 @@ class AppStringsEn extends AppStrings {
   @override
   String get explainTurnsMeans =>
       'The tallest bar is where you have the most to gain. The graph shows whether you lose it going in, in the middle, or coming out.';
+
+  @override
+  String get menuShared => 'Shared with you';
+
+  @override
+  String menuRequestsSemantic(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count follow requests waiting',
+      one: '1 follow request waiting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get driversFindTitle => 'Find drivers';
+
+  @override
+  String get driversSearchHint => 'Username';
+
+  @override
+  String get driversSearchClear => 'Clear the username';
+
+  @override
+  String get driversSearchIntroTitle => 'Look up a driver';
+
+  @override
+  String get driversSearchIntroBody =>
+      'Type a username. A private profile only shows up when you type all of it.';
+
+  @override
+  String get driversSearchNoneTitle => 'No driver found';
+
+  @override
+  String get driversSearchNoneBody =>
+      'Check the spelling. A private profile only shows up when you type the whole username.';
+
+  @override
+  String driverUsername(String username) {
+    return '@$username';
+  }
+
+  @override
+  String get driverFollow => 'Follow';
+
+  @override
+  String get driverFollowBack => 'Follow back';
+
+  @override
+  String get driverRequested => 'Requested';
+
+  @override
+  String get driverFollowing => 'Following';
+
+  @override
+  String get driverAccept => 'Accept';
+
+  @override
+  String get driverDecline => 'Decline';
+
+  @override
+  String get driverRemove => 'Remove';
+
+  @override
+  String get driverUnblock => 'Unblock';
+
+  @override
+  String driverUnfollowTitle(String name) {
+    return 'Unfollow $name?';
+  }
+
+  @override
+  String get driverUnfollowBody =>
+      'Their profile is private, so you\'ll have to ask to follow them again.';
+
+  @override
+  String get driverUnfollow => 'Unfollow';
+
+  @override
+  String get driverRemoveFollower => 'Remove from followers';
+
+  @override
+  String driverRemoveFollowerTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get driverRemoveFollowerBody =>
+      'They won\'t be told. If your profile is private, they\'ll stop seeing your sessions.';
+
+  @override
+  String get driverBlock => 'Block';
+
+  @override
+  String driverBlockTitle(String name) {
+    return 'Block $name?';
+  }
+
+  @override
+  String get driverBlockBody =>
+      'You won\'t see each other\'s profiles or sessions. They won\'t be told.';
+
+  @override
+  String get driverReport => 'Report';
+
+  @override
+  String driverReportNote(String username) {
+    return 'About @$username: ';
+  }
+
+  @override
+  String get driverMenu => 'More options';
+
+  @override
+  String driverAskedToFollow(String name) {
+    return '$name asked to follow you';
+  }
+
+  @override
+  String get driverLockedTitle => 'This profile is private';
+
+  @override
+  String driverLockedBody(String name) {
+    return 'Follow $name to see their sessions. They have to accept first.';
+  }
+
+  @override
+  String driverLockedRequestedBody(String name) {
+    return 'Waiting for $name to accept your request.';
+  }
+
+  @override
+  String get driverGoneTitle => 'This driver isn\'t available';
+
+  @override
+  String get driverGoneBody => 'They may have deleted their account.';
+
+  @override
+  String get driverNoSessionsTitle => 'No sessions to see';
+
+  @override
+  String driverNoSessionsBody(String name) {
+    return 'Sessions $name shares show up here.';
+  }
+
+  @override
+  String get driverSessionsSection => 'Sessions';
+
+  @override
+  String profileFollowers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'followers',
+      one: 'follower',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profileFollowing => 'following';
+
+  @override
+  String profileRequests(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count follow requests',
+      one: '1 follow request',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profileRequestsBody => 'Accept or decline';
+
+  @override
+  String get profileIsPrivate => 'Private profile';
+
+  @override
+  String get profileIsPublic => 'Public profile';
+
+  @override
+  String get followersTitle => 'Followers';
+
+  @override
+  String get followersEmptyTitle => 'No followers yet';
+
+  @override
+  String get followersEmptyBody =>
+      'Followers see your profile, and every session you haven\'t made private.';
+
+  @override
+  String get followingTitle => 'Following';
+
+  @override
+  String get followingEmptyTitle => 'Not following anyone yet';
+
+  @override
+  String get followingEmptyBody => 'Follow a driver to see their sessions.';
+
+  @override
+  String get requestsTitle => 'Follow requests';
+
+  @override
+  String get requestsIntro =>
+      'Drivers you accept see your profile, and every session you haven\'t made private.';
+
+  @override
+  String get requestsEmptyTitle => 'No requests waiting';
+
+  @override
+  String get requestsEmptyBody => 'Drivers who ask to follow you show up here.';
+
+  @override
+  String get blockedTitle => 'Blocked drivers';
+
+  @override
+  String get blockedEmptyTitle => 'No one is blocked';
+
+  @override
+  String get blockedEmptyBody =>
+      'A driver you block can\'t find you, follow you or open your sessions.';
+
+  @override
+  String get sharingNeedsProfileTitle => 'Set up your profile first';
+
+  @override
+  String get sharingNeedsProfileBody =>
+      'Drivers find each other by username, so you need one too.';
+
+  @override
+  String get sharedEmptyTitle => 'Nothing shared yet';
+
+  @override
+  String get sharedEmptyBody =>
+      'Sessions from drivers you follow show up here, and so does any session shared with you.';
+
+  @override
+  String get sharedSessionGoneTitle => 'This session isn\'t available';
+
+  @override
+  String get sharedSessionGoneBody =>
+      'Its driver may have deleted it, or changed who can see it.';
+
+  @override
+  String get sharedSessionRemove => 'Remove from my list';
+
+  @override
+  String sharedSessionSeeProfile(String name) {
+    return 'See $name\'s profile';
+  }
+
+  @override
+  String get sharedDriveHiddenEnds =>
+      'The roads around the start and end aren\'t shown.';
+
+  @override
+  String get accessTitle => 'Who can see this';
+
+  @override
+  String get accessFollowers => 'Your followers';
+
+  @override
+  String get accessFollowersDetail => 'Drivers you\'ve accepted';
+
+  @override
+  String get accessEveryone => 'Anyone on Orion';
+
+  @override
+  String get accessEveryoneDetail => 'Your profile is public';
+
+  @override
+  String get accessPrivate => 'Only you';
+
+  @override
+  String get accessPrivateDetail => 'And drivers you share it with below';
+
+  @override
+  String get accessSharedSection => 'Shared with';
+
+  @override
+  String get accessAddDriver => 'Share with a driver';
+
+  @override
+  String get accessAddDriverTitle => 'Share with';
+
+  @override
+  String get accessShare => 'Share';
+
+  @override
+  String get accessShared => 'Shared';
+
+  @override
+  String get accessDriveNote =>
+      'The roads around the start and end are hidden from everyone else.';
+
+  @override
+  String get accessReadOnlyNote =>
+      'Other drivers can look at a session. They can\'t change it, export it or see your car.';
+
+  @override
+  String get settingsProfileVisibility => 'Who can see your profile';
+
+  @override
+  String get settingsProfilePrivate => 'Only followers you accept';
+
+  @override
+  String get settingsProfilePrivateDetail =>
+      'Others see your username, first name and last initial';
+
+  @override
+  String get settingsProfilePublic => 'Anyone on Orion';
+
+  @override
+  String get settingsProfilePublicDetail =>
+      'Anyone can follow you and see your sessions';
+
+  @override
+  String get settingsProfileVisibilityNote =>
+      'Private sessions stay private either way. Free drives start out private.';
+
+  @override
+  String get settingsMakePublicTitle => 'Make your profile public?';
+
+  @override
+  String get settingsMakePublicBody =>
+      'Anyone on Orion will see your name, your photo and every session you haven\'t made private. Drivers waiting to follow you are accepted.';
+
+  @override
+  String get settingsMakePublicConfirm => 'Make it public';
+
+  @override
+  String get settingsUsageSection => 'App reports';
 }

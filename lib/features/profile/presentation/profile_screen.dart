@@ -7,19 +7,30 @@ import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../services/api/models/api_driver.dart';
 import '../../../services/api/models/api_driver_stats.dart';
 import '../../../services/api/models/api_profile.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_avatar.dart';
 import '../../../widgets/rl_card.dart';
+import '../../../widgets/rl_count_badge.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_failure_state.dart';
+import '../../../widgets/rl_glyph.dart';
+import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_notice.dart';
+import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_skeleton.dart';
 import '../../sessions/application/session_sync_controller.dart';
+import '../../settings/presentation/privacy_settings_screen.dart';
+import '../../sharing/application/driver_lists.dart';
+import '../../sharing/application/social_counts.dart';
+import '../../sharing/presentation/driver_list_screen.dart';
+import '../../sharing/presentation/find_drivers_screen.dart';
+import '../../sharing/presentation/widgets/social_figures.dart';
 import '../../tracks/application/track_config_names.dart';
 import '../application/driver_history.dart';
 import '../application/driver_stats_controller.dart';
@@ -145,6 +156,7 @@ class _ProfileDetailState extends ConsumerState<_ProfileDetail> {
     final List<AppFailure?> results = await Future.wait(<Future<AppFailure?>>[
       ref.read(profileProvider.notifier).refresh(),
       ref.read(driverStatsProvider.notifier).refresh(),
+      ref.read(socialCountsProvider.notifier).refresh().then((_) => null),
       ref
           .read(sessionSyncControllerProvider.notifier)
           .refreshManually()
@@ -200,6 +212,8 @@ class _ProfileDetailState extends ConsumerState<_ProfileDetail> {
                       .valueOrNull,
                   history: history,
                 ),
+                const SizedBox(height: AppSpacing.sm),
+                const _Social(),
                 RlSectionHeader(label: strings.profileBestScoreSection),
                 _BestScore(history: history),
                 RlSectionHeader(label: strings.profileAllTimeSection),
@@ -278,10 +292,109 @@ class _Identity extends StatelessWidget {
                     style: context.typography.bodySmall,
                   ),
                 ],
+                _Visibility(
+                  isPublic: profile.visibility == ProfileVisibility.public,
+                ),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Followers, following, and anyone waiting for an answer.
+class _Social extends ConsumerWidget {
+  const _Social();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final ApiSocialCounts? counts = ref.watch(socialCountsProvider).valueOrNull;
+    final int requests = counts?.requests ?? 0;
+    VoidCallback open(DriverListKind kind) =>
+        () => Navigator.of(context).push(DriverListScreen.route(kind));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: SocialFigures(
+                  followers: counts?.followers,
+                  following: counts?.following,
+                  onFollowers: open(DriverListKind.followers),
+                  onFollowing: open(DriverListKind.following),
+                ),
+              ),
+              RlIconButton(
+                icon: const RlGlyph(RlGlyphs.search),
+                semanticLabel: strings.driversFindTitle,
+                onPressed: () =>
+                    Navigator.of(context).push(FindDriversScreen.route()),
+              ),
+            ],
+          ),
+        ),
+        if (requests > 0) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          RlGroup(
+            children: <Widget>[
+              RlListRow(
+                label: strings.profileRequests(requests),
+                subtitle: strings.profileRequestsBody,
+                glyph: RlGlyphs.person,
+                trailing: RlCountBadge(count: requests),
+                onTap: open(DriverListKind.requests),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Whether anyone can see this profile, and the way to change it.
+class _Visibility extends StatelessWidget {
+  const _Visibility({required this.isPublic});
+
+  final bool isPublic;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    return RlPressable(
+      onPressed: () =>
+          Navigator.of(context).push(PrivacySettingsScreen.route()),
+      darkenOnPress: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (isPublic)
+              Icon(Icons.public_rounded, size: 13, color: palette.inkMuted)
+            else
+              RlGlyph(RlGlyphs.lock, size: 13, color: palette.inkMuted),
+            const SizedBox(width: AppSpacing.xs),
+            Flexible(
+              child: Text(
+                isPublic ? strings.profileIsPublic : strings.profileIsPrivate,
+                style: context.typography.bodySmall,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xxs),
+            RlGlyph(RlGlyphs.chevronRight, size: 12, color: palette.inkMuted),
+          ],
+        ),
       ),
     );
   }

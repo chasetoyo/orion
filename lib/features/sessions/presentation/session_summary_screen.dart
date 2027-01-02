@@ -9,6 +9,7 @@ import '../../../core/units/geo_point.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/session_analysis.dart';
+import '../../../services/api/shared_session_id.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_failure_state.dart';
@@ -18,6 +19,9 @@ import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../lap_timer/presentation/widgets/road_map.dart';
+import '../../sharing/application/shared_session.dart';
+import '../../sharing/presentation/session_access_screen.dart';
+import '../../sharing/presentation/shared_session_screen.dart';
 import '../../tracks/application/track_config_names.dart';
 import '../../tracks/presentation/widgets/track_layout_mark.dart';
 import '../application/drive_trace.dart';
@@ -207,7 +211,22 @@ class _SummaryBodyState extends ConsumerState<_SummaryBody> {
     return Column(
       children: <Widget>[
         SizedBox(height: safe.top),
-        SummaryHeader(session: session, onMenu: () => _showMenu(context)),
+        if (SharedSessionId.matches(sessionId))
+          SummaryHeader(
+            session: session,
+            byline: SharedSessionByline(sessionId: sessionId),
+            // All there is to do with one of these is take it off the list.
+            onMenu:
+                ref
+                        .watch(sharedSessionProvider(sessionId))
+                        .valueOrNull
+                        ?.sharedWithYou ??
+                    false
+                ? () => showSharedSessionMenu(context, sessionId)
+                : null,
+          )
+        else
+          SummaryHeader(session: session, onMenu: () => _showMenu(context)),
         Expanded(
           // A mask rather than a painted gradient, because the backdrop is
           // one itself and no single colour would match it.
@@ -241,6 +260,16 @@ class _SummaryBodyState extends ConsumerState<_SummaryBody> {
                         const SizedBox(height: AppSpacing.md),
                       ],
                       _Hero(session: session, awaitingDetail: awaiting),
+                      if (session.isFreeDrive &&
+                          SharedSessionId.matches(sessionId)) ...<Widget>[
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          context.strings.sharedDriveHiddenEnds,
+                          style: context.typography.bodySmall?.copyWith(
+                            color: context.palette.inkMuted,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: AppSpacing.md),
                       if (summary != null && session.isFreeDrive && awaiting)
                         const SizedBox.shrink()
@@ -322,6 +351,10 @@ class _SummaryBodyState extends ConsumerState<_SummaryBody> {
     );
     if (choice == null || !context.mounted) return;
     switch (choice) {
+      case SessionMenuChoice.access:
+        await Navigator.of(
+          context,
+        ).push(SessionAccessScreen.route(widget.sessionId));
       case SessionMenuChoice.share:
         await ShareSessionSheet.show(context, session: session);
       case SessionMenuChoice.export:

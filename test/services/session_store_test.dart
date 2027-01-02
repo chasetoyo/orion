@@ -450,6 +450,7 @@ void main() {
         'DROP TABLE saved_response_rows',
         'CREATE TABLE lap_rows (id TEXT PRIMARY KEY)',
         'CREATE TABLE sample_rows (id TEXT PRIMARY KEY)',
+        'ALTER TABLE session_rows DROP COLUMN visibility',
         'PRAGMA user_version = 23',
       ]) {
         await v23.customStatement(statement);
@@ -461,6 +462,8 @@ void main() {
       final DriftSessionStore after = DriftSessionStore(upgraded);
 
       expect((await after.sessionById(sessionId))!.summary!.isDetailed, isTrue);
+      // Nobody told the phone who can see it, so it goes by the type.
+      expect((await after.sessionById(sessionId))!.visibility, isNull);
       await after.saveResponse(sessionId, 'laps', <Object?>[]);
       expect(await after.savedKeys(sessionId), hasLength(1));
     });

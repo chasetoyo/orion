@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../services/database/stored_track.dart';
+import '../../sharing/application/shared_layouts.dart';
 import 'tracks_providers.dart';
 
 /// The names a layout is known by.
@@ -38,6 +39,9 @@ final Provider<Map<String, StoredTrackConfig>> trackConfigsByIdProvider =
           ref.watch(storedTracksProvider).valueOrNull ?? const <StoredTrack>[];
 
       return <String, StoredTrackConfig>{
+        // Only found by a session driven there. The driver's own copy of a
+        // layout wins, since it is the one that is kept up to date.
+        ...ref.watch(sharedLayoutsProvider),
         for (final StoredTrack track in tracks)
           for (final StoredTrackConfig config in track.configs)
             config.id: config,

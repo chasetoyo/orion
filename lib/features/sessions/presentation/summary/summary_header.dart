@@ -12,10 +12,20 @@ import '../widgets/session_title.dart';
 
 /// The summary's fixed top row: back, which session this is, and the menu.
 class SummaryHeader extends StatelessWidget {
-  const SummaryHeader({required this.session, required this.onMenu, super.key});
+  const SummaryHeader({
+    required this.session,
+    required this.onMenu,
+    this.byline,
+    super.key,
+  });
 
   final StoredSession session;
-  final VoidCallback onMenu;
+
+  /// Null on a session with nothing to do to it.
+  final VoidCallback? onMenu;
+
+  /// Whose session it is, when it isn't this driver's.
+  final Widget? byline;
 
   @override
   Widget build(BuildContext context) {
@@ -66,16 +76,19 @@ class SummaryHeader extends StatelessWidget {
                         color: context.palette.inkMuted,
                       ),
                     ),
+                  ?byline,
                 ],
               ),
             ),
           ),
-          const SizedBox(width: AppSpacing.md),
-          RlIconButton(
-            icon: const RlGlyph(RlGlyphs.more),
-            semanticLabel: strings.summaryMoreOptions,
-            onPressed: onMenu,
-          ),
+          if (onMenu != null) ...<Widget>[
+            const SizedBox(width: AppSpacing.md),
+            RlIconButton(
+              icon: const RlGlyph(RlGlyphs.more),
+              semanticLabel: strings.summaryMoreOptions,
+              onPressed: onMenu,
+            ),
+          ],
         ],
       ),
     );

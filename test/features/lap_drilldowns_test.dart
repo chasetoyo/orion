@@ -261,7 +261,7 @@ void main() {
       expect(find.text('Turn 4'), findsOneWidget);
       expect(find.text('46 mph'), findsOneWidget); // usual
       expect(find.text('52 mph'), findsOneWidget); // quickest
-      expect(find.textContaining('Your quickest pass '), findsOneWidget);
+      expect(find.textContaining('The quickest pass '), findsOneWidget);
       expect(find.text('Speed, mph'), findsOneWidget);
       expect(find.text('Time lost per turn'), findsOneWidget);
       expect(find.textContaining('carried 6 mph more'), findsOneWidget);
@@ -272,9 +272,9 @@ void main() {
       expect(find.text('—'), findsNWidgets(6));
 
       // Their positions still say where to open the replay.
-      await tester.ensureVisible(find.text('See your line'));
+      await tester.ensureVisible(find.text('See the line'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('See your line'));
+      await tester.tap(find.text('See the line'));
       await tester.pumpAndSettle();
       expect(
         tester.widget<RlScrubber>(find.byType(RlScrubber).first).progress,
@@ -303,13 +303,13 @@ void main() {
       }
     });
 
-    testWidgets('See your line opens both laps at that turn, paused', (
+    testWidgets('See the line opens both laps at that turn, paused', (
       WidgetTester tester,
     ) async {
       await open(tester, SummaryRoutes.turns(sessionId));
-      await tester.ensureVisible(find.text('See your line'));
+      await tester.ensureVisible(find.text('See the line'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('See your line'));
+      await tester.tap(find.text('See the line'));
       await tester.pumpAndSettle();
       final LapPlaybackScreen playback = tester.widget(
         find.byType(LapPlaybackScreen),
@@ -331,7 +331,7 @@ void main() {
     ) async {
       await open(tester, SummaryRoutes.turns(sessionId), everyS: 1);
       expect(find.text('No turns to compare'), findsOneWidget);
-      expect(find.text('See your line'), findsNothing);
+      expect(find.text('See the line'), findsNothing);
     });
 
     testWidgets('a layout without turns says so', (WidgetTester tester) async {

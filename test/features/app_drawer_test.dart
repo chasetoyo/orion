@@ -48,6 +48,10 @@ Map<String, Object?> _profileJson() => <String, Object?>{
   'last_name': 'Fisher',
 };
 
+Map<String, Object?> _social({int requests = 0}) => <String, Object?>{
+  '/me/social': <String, Object?>{'requests': requests},
+};
+
 Widget _host(List<Object?> script, {ScriptedHttpService? http}) {
   return ProviderScope(
     overrides: <Override>[
@@ -56,7 +60,7 @@ Widget _host(List<Object?> script, {ScriptedHttpService? http}) {
         FakeAuthService(initialUser: _user),
       ),
       httpServiceProvider.overrideWithValue(
-        http ?? ScriptedHttpService(script),
+        http ?? ScriptedHttpService(script, routes: _social()),
       ),
       keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
       sessionStoreProvider.overrideWithValue(FakeSessionStore()),
@@ -153,8 +157,9 @@ void main() {
           const <Object?>[],
           http: ScriptedHttpService(
             <Object?>[_userJson(), _profileJson()],
-            routes: const <String, Object?>{
-              ApiEndpoints.myStats: <String, Object?>{},
+            routes: <String, Object?>{
+              ..._social(),
+              ApiEndpoints.myStats: const <String, Object?>{},
             },
           ),
         ),
@@ -254,7 +259,7 @@ void main() {
     final ScriptedHttpService http = ScriptedHttpService(<Object?>[
       _userJson(),
       _profileJson(),
-    ])..gate = Completer<void>();
+    ], routes: _social())..gate = Completer<void>();
 
     await tester.pumpWidget(_host(<Object?>[], http: http));
     tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
@@ -284,5 +289,22 @@ void main() {
 
     expect(find.byType(RlSkeleton), findsNothing);
     expect(find.text('Your profile'), findsOneWidget);
+  });
+
+  testWidgets('a follow request waiting shows on the way to the profile', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        <Object?>[],
+        http: ScriptedHttpService(<Object?>[
+          _userJson(),
+          _profileJson(),
+        ], routes: _social(requests: 3)),
+      ),
+    );
+    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+    await tester.pumpAndSettle();
+    expect(find.text('3'), findsOneWidget);
   });
 }
