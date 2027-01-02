@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +15,7 @@ class RlAvatar extends StatelessWidget {
   const RlAvatar({
     required this.diameter,
     this.path,
+    this.bytes,
     this.fallbackLabel,
     this.onTap,
     this.isBusy = false,
@@ -23,6 +25,9 @@ class RlAvatar extends StatelessWidget {
   final double diameter;
 
   final String? path;
+
+  /// The photo itself, for another driver's: theirs is never kept on the phone.
+  final Uint8List? bytes;
 
   /// The first character becomes the placeholder.
   final String? fallbackLabel;
@@ -102,6 +107,17 @@ class RlAvatar extends StatelessWidget {
         width: diameter,
         height: diameter,
         // A file deleted out from under us shouldn't blank the screen.
+        errorBuilder: (_, _, _) => _initial(context, palette),
+      );
+    }
+
+    final Uint8List? bytes = this.bytes;
+    if (bytes != null) {
+      return Image.memory(
+        bytes,
+        fit: BoxFit.cover,
+        width: diameter,
+        height: diameter,
         errorBuilder: (_, _, _) => _initial(context, palette),
       );
     }

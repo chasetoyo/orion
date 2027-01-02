@@ -34,12 +34,14 @@ import 'support/live_server.dart';
 import 'support/perseus.dart';
 import 'support/replayed_gps.dart';
 import 'support/replayed_radio.dart';
+import 'support/sharing_flow.dart';
 import 'support/test_circuit.dart';
 
 /// The whole app against a real Perseus: accounts, a drive from the start line
-/// to its scores, an upload that loses its connection, and a drive on a RaceBox
-/// and an OBD-II adapter. `.github/workflows/nightly-e2e.yml` runs it, and
-/// `docs/end-to-end-tests.md` says how to run it by hand.
+/// to its scores, an upload that loses its connection, a drive on a RaceBox and
+/// an OBD-II adapter, and two drivers sharing with each other.
+/// `.github/workflows/nightly-e2e.yml` runs it, and `docs/end-to-end-tests.md`
+/// says how to run it by hand.
 ///
 /// Every flow makes its own account and its own track, so nothing here depends
 /// on what is in the database.
@@ -490,6 +492,21 @@ void main() {
     await checkSummary(tester, driver, sessionId, scored: true);
     await shot(tester, '43_summary');
   });
+
+  testWidgets(
+    'two drivers follow each other, share, and take it back',
+    (WidgetTester tester) => runSharingFlow(
+      tester,
+      openApp: (PerseusDriver me) async {
+        await pumpOrionApp(
+          tester,
+          account: (email: me.email, password: PerseusDriver.password),
+        );
+        await binding.convertFlutterSurfaceToImage();
+      },
+      shot: (String name) => shot(tester, name),
+    ),
+  );
 }
 
 /// Clears what an earlier flow left on the phone, so one that failed half way

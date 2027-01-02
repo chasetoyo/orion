@@ -1,3 +1,5 @@
+import 'shared_session_id.dart';
+
 /// Perseus route paths, relative to `AppConfig.apiBaseUrl`.
 ///
 /// Kept in one place so a version bump or a rename is a single edit. Mirrors
@@ -48,16 +50,22 @@ abstract final class ApiEndpoints {
   static const String sessionBackfill = '$_v1/sessions/backfill';
   static const String sessionImport = '$_v1/sessions/import';
 
+  /// Where a session is read from: another driver's has routes of its own, which
+  /// can't change anything.
+  static String _readable(String sessionId) =>
+      SharedSessionId.matches(sessionId)
+      ? sharedSession(SharedSessionId.remote(sessionId))
+      : session(sessionId);
+
   static String session(String sessionId) => '$_v1/sessions/$sessionId';
 
-  static String sessionLaps(String sessionId) =>
-      '$_v1/sessions/$sessionId/laps';
+  static String sessionLaps(String sessionId) => '${_readable(sessionId)}/laps';
 
   static String sessionSamples(String sessionId) =>
-      '$_v1/sessions/$sessionId/samples';
+      '${_readable(sessionId)}/samples';
 
   static String sessionSummary(String sessionId) =>
-      '$_v1/sessions/$sessionId/summary';
+      '${_readable(sessionId)}/summary';
 
   /// Another scoring run, for a session whose last one failed.
   static String sessionSummaryRetry(String sessionId) =>
@@ -68,26 +76,64 @@ abstract final class ApiEndpoints {
   // [sessionDelta] is the single exception and answers 400, because there is
   // no honest axis to compare two laps on without a racing line.
   static String sessionOpportunities(String sessionId) =>
-      '$_v1/sessions/$sessionId/opportunities';
+      '${_readable(sessionId)}/opportunities';
 
   static String sessionSegments(String sessionId) =>
-      '$_v1/sessions/$sessionId/segments';
+      '${_readable(sessionId)}/segments';
 
   static String sessionCorners(String sessionId) =>
-      '$_v1/sessions/$sessionId/corners';
+      '${_readable(sessionId)}/corners';
 
   static String sessionDelta(String sessionId) =>
-      '$_v1/sessions/$sessionId/delta';
+      '${_readable(sessionId)}/delta';
 
   static String sessionGg(String sessionId) =>
-      '$_v1/sessions/$sessionId/analysis/gg';
+      '${_readable(sessionId)}/analysis/gg';
 
   static String sessionTrace(String sessionId) =>
-      '$_v1/sessions/$sessionId/analysis/trace';
+      '${_readable(sessionId)}/analysis/trace';
 
   // Driver history.
   static const String myProgress = '$_v1/me/progress';
   static const String myStats = '$_v1/me/stats';
+
+  // Other drivers.
+  static const String drivers = '$_v1/drivers';
+
+  static String driver(String driverId) => '$drivers/$driverId';
+
+  static String driverPhoto(String driverId) => '${driver(driverId)}/photo';
+
+  static String driverSessions(String driverId) =>
+      '${driver(driverId)}/sessions';
+
+  static String driverFollow(String driverId) => '${driver(driverId)}/follow';
+
+  static String driverBlock(String driverId) => '${driver(driverId)}/block';
+
+  static const String mySocial = '$_v1/me/social';
+  static const String myFollowing = '$_v1/me/following';
+  static const String myFollowers = '$_v1/me/followers';
+  static const String myFollowRequests = '$_v1/me/follow-requests';
+  static const String myBlocks = '$_v1/me/blocks';
+
+  static String myFollower(String driverId) => '$myFollowers/$driverId';
+
+  static String myFollowRequest(String driverId) =>
+      '$myFollowRequests/$driverId';
+
+  static String sessionVisibility(String sessionId) =>
+      '${session(sessionId)}/visibility';
+
+  static String sessionShares(String sessionId) =>
+      '${session(sessionId)}/shares';
+
+  static String sessionShare(String sessionId, String driverId) =>
+      '${sessionShares(sessionId)}/$driverId';
+
+  static const String sharedSessions = '$_v1/shared/sessions';
+
+  static String sharedSession(String sessionId) => '$sharedSessions/$sessionId';
 
   // Diagnostics.
   static const String myProblemReports = '$_v1/me/problem-reports';

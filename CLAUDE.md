@@ -358,6 +358,29 @@ first (`features/sessions/application/saved_session_data.dart`).
 
 ---
 
+## Following and sharing
+
+Drivers follow each other and see each other's sessions. `features/sharing/`
+has the screens, and `docs/sharing.md` in Perseus the rules.
+
+* **Perseus decides who sees what, and the app never guesses.** It answers 404
+  both for what isn't there and for what this driver may not see, so no copy
+  says which it was.
+* **Another driver's session has the id `shared:<uuid>`** (`SharedSessionId`).
+  `ApiEndpoints` sends such an id to the read-only `/shared/sessions` routes,
+  and `savedSessionDataFor` to memory. The session screens take either kind.
+* **Nothing of another driver's is written to the phone.** A copy would outlive
+  their taking it back. `SharedSessionCache` is emptied when the session closes.
+* `sharedSessionProvider` asks again every 30 seconds, on return to the app, and
+  on any 404. Once the session is gone, `SharedSessionScreen` closes whatever is
+  open over it and says so. Losing signal closes nothing.
+* **A new per-session screen must work read-only**, and text on one never says
+  "your" about the driving: it may be somebody else's.
+* A profile starts private and a free drive does too. Going public is confirmed
+  first. There are no push notifications: requests show as a dot on the menu.
+
+---
+
 ## Backend contract
 
 Perseus is documented by `docs/perseus-swagger.json` (a copy of the backend's

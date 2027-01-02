@@ -49,7 +49,7 @@ class AppDatabase extends _$AppDatabase {
   static const String _databaseName = 'orion';
 
   @override
-  int get schemaVersion => 24;
+  int get schemaVersion => 25;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -79,6 +79,12 @@ class AppDatabase extends _$AppDatabase {
         await customStatement('DROP TABLE IF EXISTS sample_rows');
         await customStatement('DROP TABLE IF EXISTS lap_rows');
         await m.createTable(savedResponseRows);
+      }
+
+      // v25 adds who can see a session. Before v23 the table was just rebuilt
+      // with it.
+      if (from >= 23 && from < 25) {
+        await m.addColumn(sessionRows, sessionRows.visibility);
       }
 
       // The recording tables arrive here only for a device coming from a

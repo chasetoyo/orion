@@ -4288,7 +4288,7 @@ abstract class AppStrings {
   /// No description provided for @scoreStrengthExecution.
   ///
   /// In en, this message translates to:
-  /// **'close to your best sectors'**
+  /// **'close to the best sectors'**
   String get scoreStrengthExecution;
 
   /// No description provided for @scoreStrengthExecutionGreat.
@@ -4528,7 +4528,7 @@ abstract class AppStrings {
   /// No description provided for @scoreSpeedChart.
   ///
   /// In en, this message translates to:
-  /// **'Speed on lap {lap} and on your best sectors'**
+  /// **'Speed on lap {lap} and on the best sectors'**
   String scoreSpeedChart(int lap);
 
   /// No description provided for @scoreNoLaps.
@@ -4678,7 +4678,7 @@ abstract class AppStrings {
   /// No description provided for @timeLostSectorIsBest.
   ///
   /// In en, this message translates to:
-  /// **'{time}, your best'**
+  /// **'{time}, the best'**
   String timeLostSectorIsBest(String time);
 
   /// No description provided for @timeLostSectorMissing.
@@ -4768,7 +4768,7 @@ abstract class AppStrings {
   /// No description provided for @turnsVsQuickest.
   ///
   /// In en, this message translates to:
-  /// **'vs your quickest'**
+  /// **'vs the quickest'**
   String get turnsVsQuickest;
 
   /// No description provided for @turnsUsual.
@@ -4810,13 +4810,13 @@ abstract class AppStrings {
   /// No description provided for @turnsQuickestDid.
   ///
   /// In en, this message translates to:
-  /// **'Your quickest pass {gain}.'**
+  /// **'The quickest pass {gain}.'**
   String turnsQuickestDid(String gain);
 
   /// No description provided for @turnsQuickestDidBoth.
   ///
   /// In en, this message translates to:
-  /// **'Your quickest pass {first} and {second}.'**
+  /// **'The quickest pass {first} and {second}.'**
   String turnsQuickestDidBoth(String first, String second);
 
   /// No description provided for @turnsFasterIn.
@@ -4858,7 +4858,7 @@ abstract class AppStrings {
   /// No description provided for @turnsSeeLine.
   ///
   /// In en, this message translates to:
-  /// **'See your line'**
+  /// **'See the line'**
   String get turnsSeeLine;
 
   /// No description provided for @turnsMap.
@@ -4960,7 +4960,7 @@ abstract class AppStrings {
   /// No description provided for @settingsPrivacySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Usage and crash reports'**
+  /// **'Who can see your profile, and app reports'**
   String get settingsPrivacySubtitle;
 
   /// No description provided for @settingsShareUsage.
@@ -5976,6 +5976,552 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'The tallest bar is where you have the most to gain. The graph shows whether you lose it going in, in the middle, or coming out.'**
   String get explainTurnsMeans;
+
+  /// No description provided for @menuShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with you'**
+  String get menuShared;
+
+  /// No description provided for @menuRequestsSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 follow request waiting} other{{count} follow requests waiting}}'**
+  String menuRequestsSemantic(int count);
+
+  /// No description provided for @driversFindTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find drivers'**
+  String get driversFindTitle;
+
+  /// No description provided for @driversSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get driversSearchHint;
+
+  /// No description provided for @driversSearchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the username'**
+  String get driversSearchClear;
+
+  /// No description provided for @driversSearchIntroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up a driver'**
+  String get driversSearchIntroTitle;
+
+  /// No description provided for @driversSearchIntroBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a username. A private profile only shows up when you type all of it.'**
+  String get driversSearchIntroBody;
+
+  /// No description provided for @driversSearchNoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No driver found'**
+  String get driversSearchNoneTitle;
+
+  /// No description provided for @driversSearchNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the spelling. A private profile only shows up when you type the whole username.'**
+  String get driversSearchNoneBody;
+
+  /// No description provided for @driverUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'@{username}'**
+  String driverUsername(String username);
+
+  /// No description provided for @driverFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get driverFollow;
+
+  /// No description provided for @driverFollowBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow back'**
+  String get driverFollowBack;
+
+  /// No description provided for @driverRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested'**
+  String get driverRequested;
+
+  /// No description provided for @driverFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get driverFollowing;
+
+  /// No description provided for @driverAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get driverAccept;
+
+  /// No description provided for @driverDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get driverDecline;
+
+  /// No description provided for @driverRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get driverRemove;
+
+  /// No description provided for @driverUnblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get driverUnblock;
+
+  /// No description provided for @driverUnfollowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfollow {name}?'**
+  String driverUnfollowTitle(String name);
+
+  /// No description provided for @driverUnfollowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Their profile is private, so you\'ll have to ask to follow them again.'**
+  String get driverUnfollowBody;
+
+  /// No description provided for @driverUnfollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfollow'**
+  String get driverUnfollow;
+
+  /// No description provided for @driverRemoveFollower.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from followers'**
+  String get driverRemoveFollower;
+
+  /// No description provided for @driverRemoveFollowerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String driverRemoveFollowerTitle(String name);
+
+  /// No description provided for @driverRemoveFollowerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They won\'t be told. If your profile is private, they\'ll stop seeing your sessions.'**
+  String get driverRemoveFollowerBody;
+
+  /// No description provided for @driverBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get driverBlock;
+
+  /// No description provided for @driverBlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}?'**
+  String driverBlockTitle(String name);
+
+  /// No description provided for @driverBlockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You won\'t see each other\'s profiles or sessions. They won\'t be told.'**
+  String get driverBlockBody;
+
+  /// No description provided for @driverReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get driverReport;
+
+  /// No description provided for @driverReportNote.
+  ///
+  /// In en, this message translates to:
+  /// **'About @{username}: '**
+  String driverReportNote(String username);
+
+  /// No description provided for @driverMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get driverMenu;
+
+  /// No description provided for @driverAskedToFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} asked to follow you'**
+  String driverAskedToFollow(String name);
+
+  /// No description provided for @driverLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile is private'**
+  String get driverLockedTitle;
+
+  /// No description provided for @driverLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow {name} to see their sessions. They have to accept first.'**
+  String driverLockedBody(String name);
+
+  /// No description provided for @driverLockedRequestedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name} to accept your request.'**
+  String driverLockedRequestedBody(String name);
+
+  /// No description provided for @driverGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This driver isn\'t available'**
+  String get driverGoneTitle;
+
+  /// No description provided for @driverGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They may have deleted their account.'**
+  String get driverGoneBody;
+
+  /// No description provided for @driverNoSessionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions to see'**
+  String get driverNoSessionsTitle;
+
+  /// No description provided for @driverNoSessionsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions {name} shares show up here.'**
+  String driverNoSessionsBody(String name);
+
+  /// No description provided for @driverSessionsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get driverSessionsSection;
+
+  /// No description provided for @profileFollowers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{follower} other{followers}}'**
+  String profileFollowers(int count);
+
+  /// No description provided for @profileFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'following'**
+  String get profileFollowing;
+
+  /// No description provided for @profileRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 follow request} other{{count} follow requests}}'**
+  String profileRequests(int count);
+
+  /// No description provided for @profileRequestsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept or decline'**
+  String get profileRequestsBody;
+
+  /// No description provided for @profileIsPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private profile'**
+  String get profileIsPrivate;
+
+  /// No description provided for @profileIsPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public profile'**
+  String get profileIsPublic;
+
+  /// No description provided for @followersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Followers'**
+  String get followersTitle;
+
+  /// No description provided for @followersEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No followers yet'**
+  String get followersEmptyTitle;
+
+  /// No description provided for @followersEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Followers see your profile, and every session you haven\'t made private.'**
+  String get followersEmptyBody;
+
+  /// No description provided for @followingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get followingTitle;
+
+  /// No description provided for @followingEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not following anyone yet'**
+  String get followingEmptyTitle;
+
+  /// No description provided for @followingEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow a driver to see their sessions.'**
+  String get followingEmptyBody;
+
+  /// No description provided for @requestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow requests'**
+  String get requestsTitle;
+
+  /// No description provided for @requestsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Drivers you accept see your profile, and every session you haven\'t made private.'**
+  String get requestsIntro;
+
+  /// No description provided for @requestsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests waiting'**
+  String get requestsEmptyTitle;
+
+  /// No description provided for @requestsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Drivers who ask to follow you show up here.'**
+  String get requestsEmptyBody;
+
+  /// No description provided for @blockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked drivers'**
+  String get blockedTitle;
+
+  /// No description provided for @blockedEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No one is blocked'**
+  String get blockedEmptyTitle;
+
+  /// No description provided for @blockedEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A driver you block can\'t find you, follow you or open your sessions.'**
+  String get blockedEmptyBody;
+
+  /// No description provided for @sharingNeedsProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your profile first'**
+  String get sharingNeedsProfileTitle;
+
+  /// No description provided for @sharingNeedsProfileBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Drivers find each other by username, so you need one too.'**
+  String get sharingNeedsProfileBody;
+
+  /// No description provided for @sharedEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing shared yet'**
+  String get sharedEmptyTitle;
+
+  /// No description provided for @sharedEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions from drivers you follow show up here, and so does any session shared with you.'**
+  String get sharedEmptyBody;
+
+  /// No description provided for @sharedSessionGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This session isn\'t available'**
+  String get sharedSessionGoneTitle;
+
+  /// No description provided for @sharedSessionGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its driver may have deleted it, or changed who can see it.'**
+  String get sharedSessionGoneBody;
+
+  /// No description provided for @sharedSessionRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from my list'**
+  String get sharedSessionRemove;
+
+  /// No description provided for @sharedSessionSeeProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'See {name}\'s profile'**
+  String sharedSessionSeeProfile(String name);
+
+  /// No description provided for @sharedDriveHiddenEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'The roads around the start and end aren\'t shown.'**
+  String get sharedDriveHiddenEnds;
+
+  /// No description provided for @accessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can see this'**
+  String get accessTitle;
+
+  /// No description provided for @accessFollowers.
+  ///
+  /// In en, this message translates to:
+  /// **'Your followers'**
+  String get accessFollowers;
+
+  /// No description provided for @accessFollowersDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Drivers you\'ve accepted'**
+  String get accessFollowersDetail;
+
+  /// No description provided for @accessEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone on Orion'**
+  String get accessEveryone;
+
+  /// No description provided for @accessEveryoneDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile is public'**
+  String get accessEveryoneDetail;
+
+  /// No description provided for @accessPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you'**
+  String get accessPrivate;
+
+  /// No description provided for @accessPrivateDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'And drivers you share it with below'**
+  String get accessPrivateDetail;
+
+  /// No description provided for @accessSharedSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with'**
+  String get accessSharedSection;
+
+  /// No description provided for @accessAddDriver.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with a driver'**
+  String get accessAddDriver;
+
+  /// No description provided for @accessAddDriverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with'**
+  String get accessAddDriverTitle;
+
+  /// No description provided for @accessShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get accessShare;
+
+  /// No description provided for @accessShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared'**
+  String get accessShared;
+
+  /// No description provided for @accessDriveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The roads around the start and end are hidden from everyone else.'**
+  String get accessDriveNote;
+
+  /// No description provided for @accessReadOnlyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Other drivers can look at a session. They can\'t change it, export it or see your car.'**
+  String get accessReadOnlyNote;
+
+  /// No description provided for @settingsProfileVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can see your profile'**
+  String get settingsProfileVisibility;
+
+  /// No description provided for @settingsProfilePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Only followers you accept'**
+  String get settingsProfilePrivate;
+
+  /// No description provided for @settingsProfilePrivateDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Others see your username, first name and last initial'**
+  String get settingsProfilePrivateDetail;
+
+  /// No description provided for @settingsProfilePublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone on Orion'**
+  String get settingsProfilePublic;
+
+  /// No description provided for @settingsProfilePublicDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone can follow you and see your sessions'**
+  String get settingsProfilePublicDetail;
+
+  /// No description provided for @settingsProfileVisibilityNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Private sessions stay private either way. Free drives start out private.'**
+  String get settingsProfileVisibilityNote;
+
+  /// No description provided for @settingsMakePublicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make your profile public?'**
+  String get settingsMakePublicTitle;
+
+  /// No description provided for @settingsMakePublicBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone on Orion will see your name, your photo and every session you haven\'t made private. Drivers waiting to follow you are accepted.'**
+  String get settingsMakePublicBody;
+
+  /// No description provided for @settingsMakePublicConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it public'**
+  String get settingsMakePublicConfirm;
+
+  /// No description provided for @settingsUsageSection.
+  ///
+  /// In en, this message translates to:
+  /// **'App reports'**
+  String get settingsUsageSection;
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {

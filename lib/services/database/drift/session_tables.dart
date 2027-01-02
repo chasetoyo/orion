@@ -35,6 +35,10 @@ class SessionRows extends Table {
   BoolColumn get isPersonalBest =>
       boolean().withDefault(const Constant(false))();
 
+  /// `profile` / `private`. Null on a row saved before sharing existed: see
+  /// `StoredSession.sharedVisibility`.
+  TextColumn get visibility => text().nullable()();
+
   /// `pending` / `processing` / `ready` / `failed`, denormalised for the same
   /// reason as [status]. This is what separates a session whose analysis is on
   /// its way from one that has none and never will — an absent summary alone

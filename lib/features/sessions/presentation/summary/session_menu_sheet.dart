@@ -15,7 +15,7 @@ import '../../../tracks/presentation/widgets/track_layout_mark.dart';
 import '../share_session_sheet.dart';
 import '../widgets/session_title.dart';
 
-enum SessionMenuChoice { share, export, delete }
+enum SessionMenuChoice { access, share, export, delete }
 
 /// The summary's overflow menu, headed by the session it acts on. Null when
 /// it is dismissed.
@@ -38,6 +38,12 @@ Future<SessionMenuChoice?> showSessionMenu({
             onTap: () =>
                 Navigator.of(sheetContext).pop(SessionMenuChoice.share),
           ),
+        RlListRow(
+          label: strings.accessTitle,
+          glyph: RlGlyphs.person,
+          showChevron: false,
+          onTap: () => Navigator.of(sheetContext).pop(SessionMenuChoice.access),
+        ),
         RlListRow(
           label: strings.summaryExport,
           glyph: RlGlyphs.fileDown,

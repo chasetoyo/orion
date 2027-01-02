@@ -12,7 +12,7 @@ import 'sessions_providers.dart';
 /// The screens show figures worked out from several answers, so the one to ask
 /// for again is a level below the provider that reported the error.
 Future<void> retrySavedSession(WidgetRef ref, String sessionId) async {
-  ref.read(savedSessionDataProvider).forgetFailures(sessionId);
+  ref.read(savedSessionDataFor(sessionId)).forgetFailures(sessionId);
 
   final List<Future<Object?>> answers = <Future<Object?>>[];
   void retry<T>(AutoDisposeStreamProvider<T> provider) {

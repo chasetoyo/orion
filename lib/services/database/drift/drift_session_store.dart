@@ -339,6 +339,7 @@ class DriftSessionStore implements SessionStore {
       status: SessionStatus.fromApi(session.status),
       sessionType: SessionType.fromApi(session.sessionType),
       isPersonalBest: session.isPersonalBest,
+      visibility: SessionVisibility.fromApi(session.visibility),
       summaryStatus: SummaryStatus.fromApi(session.summaryStatus),
       summaryAttempts: session.summaryAttempts,
       // SQLite has no timezone; drift hands back local time.
@@ -401,6 +402,7 @@ class DriftSessionStore implements SessionStore {
       status: Value<String?>(session.status?.apiValue),
       sessionType: Value<String?>(session.sessionType?.apiValue),
       isPersonalBest: Value<bool>(session.isPersonalBest),
+      visibility: Value<String?>(session.visibility?.apiValue),
       summaryStatus: Value<String?>(session.summaryStatus?.apiValue),
       summaryAttempts: Value<int?>(session.summaryAttempts),
       startedAt: Value<DateTime?>(session.startedAt),

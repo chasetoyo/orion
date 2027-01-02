@@ -10,6 +10,7 @@ import '../../../../core/units/lap_time.dart';
 import '../../../../core/units/measurement_labels.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/driver_history.dart';
+import '../../../../services/api/shared_session_id.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../history/application/history_providers.dart';
 import '../../application/pace_days.dart';
@@ -33,7 +34,10 @@ class PaceDrilldown extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final String? configId = session.trackConfigId;
+    // The history is this driver's own, and so no measure of someone else's.
+    final String? configId = SharedSessionId.matches(session.id)
+        ? null
+        : session.trackConfigId;
     // Every vehicle: absent and empty are different queries, and this screen
     // has no car to narrow to.
     final ApiProgress? progress = configId == null

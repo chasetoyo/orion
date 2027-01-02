@@ -9,6 +9,7 @@ import '../../../../services/api/models/api_profile.dart';
 import '../../../../services/app_info/app_info_providers.dart';
 import '../../../../services/app_info/app_info_service.dart';
 import '../../../../widgets/rl_avatar.dart';
+import '../../../../widgets/rl_count_badge.dart';
 import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_logo.dart';
@@ -20,6 +21,8 @@ import '../../../profile/application/profile_providers.dart';
 import '../../../profile/presentation/profile_screen.dart';
 import '../../../settings/presentation/devices_settings_screen.dart';
 import '../../../settings/presentation/settings_screen.dart';
+import '../../../sharing/application/social_counts.dart';
+import '../../../sharing/presentation/shared_feed_screen.dart';
 
 /// The hamburger menu.
 ///
@@ -87,7 +90,14 @@ class AppDrawer extends ConsumerWidget {
               _MenuRow(
                 label: strings.menuProfile,
                 glyph: RlGlyphs.person,
+                count: ref.watch(waitingRequestsProvider),
                 onTap: () => _open(context, ProfileScreen.route()),
+              ),
+              const _MenuDivider(),
+              _MenuRow(
+                label: strings.menuShared,
+                glyph: RlGlyphs.route,
+                onTap: () => _open(context, SharedFeedScreen.route()),
               ),
               const _MenuDivider(),
               _MenuRow(
@@ -128,6 +138,7 @@ class _MenuRow extends StatelessWidget {
     required this.onTap,
     this.tone,
     this.showChevron = true,
+    this.count = 0,
   });
 
   final String label;
@@ -135,6 +146,9 @@ class _MenuRow extends StatelessWidget {
   final VoidCallback onTap;
   final Color? tone;
   final bool showChevron;
+
+  /// How many things behind the row are waiting for an answer.
+  final int count;
 
   @override
   Widget build(BuildContext context) {
@@ -149,6 +163,7 @@ class _MenuRow extends StatelessWidget {
       ),
       tone: tone,
       showChevron: showChevron,
+      trailing: count == 0 ? null : RlCountBadge(count: count),
       onTap: onTap,
     );
   }

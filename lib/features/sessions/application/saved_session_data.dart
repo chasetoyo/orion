@@ -9,9 +9,11 @@ import '../../../services/api/models/api_session.dart';
 import '../../../services/api/models/driver_history.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../services/api/sessions_api.dart';
+import '../../../services/api/shared_session_id.dart';
 import '../../../services/database/database_providers.dart';
 import '../../../services/database/session_store.dart';
 import '../../../services/database/stored_session.dart';
+import '../../sharing/application/shared_session.dart';
 import 'session_sync_controller.dart';
 import 'sessions_providers.dart';
 
@@ -147,10 +149,13 @@ T Function(String, Object?) _object<T>(
 /// The phone's copy is always shown first. The network is asked only for an
 /// answer that is missing or that the server has worked out again since.
 class SavedSessionData {
-  SavedSessionData(this._store, this._api);
+  SavedSessionData(this._store, this._api, {this.onMissing});
 
-  final SessionStore _store;
+  final SavedSessions _store;
   final SessionsApi _api;
+
+  /// Told when the server says that something about a session isn't there.
+  final void Function(String ownerId)? onMissing;
 
   /// Requests under way, so a screen and [download] wanting the same answer
   /// share one.
@@ -283,6 +288,9 @@ class SavedSessionData {
       if (failure is! ConnectionFailure) {
         _refused[(ownerId, piece.key)] = (DateTime.now(), failure);
       }
+      if (failure is NotFoundFailure || failure.cause is NotFoundFailure) {
+        onMissing?.call(ownerId);
+      }
       return Err<Object?>(failure);
     }
     // Deleted, or signed out of, while the answer was on its way.
@@ -308,6 +316,28 @@ final Provider<SavedSessionData> savedSessionDataProvider =
       ),
       name: 'savedSessionData',
     );
+
+/// The same for other drivers' sessions, over a copy that is only in memory.
+final Provider<SavedSessionData> _sharedSessionDataProvider =
+    Provider<SavedSessionData>(
+      (Ref ref) => SavedSessionData(
+        ref.watch(sharedSessionCacheProvider),
+        ref.watch(sessionsApiProvider),
+        // A piece can be missing on its own. Only the session's own answer says
+        // whether it can still be opened.
+        onMissing: (String id) {
+          if (!ref.exists(sharedSessionProvider(id))) return;
+          unawaited(ref.read(sharedSessionProvider(id).notifier).check());
+        },
+      ),
+      name: 'sharedSessionData',
+    );
+
+/// Where [sessionId]'s answers are kept.
+Provider<SavedSessionData> savedSessionDataFor(String sessionId) =>
+    SharedSessionId.matches(sessionId)
+    ? _sharedSessionDataProvider
+    : savedSessionDataProvider;
 
 /// [piece] for a session, for a provider to return.
 ///
@@ -341,12 +371,12 @@ Stream<T> watchSaved<T>(Ref ref, String sessionId, SavedPiece<T> piece) {
           !after.isSyncing &&
           after.failure == null;
       if (failed && synced) {
-        ref.read(savedSessionDataProvider).forgetFailures(sessionId);
+        ref.read(savedSessionDataFor(sessionId)).forgetFailures(sessionId);
         ref.invalidateSelf();
       }
     });
   final Stream<T> answers = ref
-      .watch(savedSessionDataProvider)
+      .watch(savedSessionDataFor(sessionId))
       .watch(sessionId, piece);
   return answers.handleError((Object error, StackTrace stackTrace) {
     failed = true;
@@ -372,6 +402,8 @@ void holdSaved(Ref ref, List<ProviderListenable<Object?>> answers) {
 final AutoDisposeProviderFamily<void, String> sessionDownloadProvider = Provider
     .autoDispose
     .family<void, String>((Ref ref, String sessionId) {
+      // Another driver's is read as it is looked at, and never kept.
+      if (SharedSessionId.matches(sessionId)) return;
       final bool ready = ref.watch(
         sessionByIdProvider(sessionId).select(
           (AsyncValue<StoredSession?> s) =>

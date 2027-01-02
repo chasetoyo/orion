@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'api_driver.dart';
 import 'json.dart';
 
 /// `model.Profile` — the user-facing half of an account.
@@ -12,6 +13,7 @@ class ApiProfile {
     this.firstName,
     this.lastName,
     this.profilePhotoUrl,
+    this.visibility = ProfileVisibility.private,
   });
 
   factory ApiProfile.fromJson(Map<String, Object?> json) {
@@ -22,6 +24,7 @@ class ApiProfile {
       firstName: json.stringOrNull('first_name'),
       lastName: json.stringOrNull('last_name'),
       profilePhotoUrl: json.stringOrNull('profile_photo_url'),
+      visibility: ProfileVisibility.fromApi(json.stringOrNull('visibility')),
     );
   }
 
@@ -35,6 +38,8 @@ class ApiProfile {
   /// what makes it the key the photo is kept under on this device.
   final String? profilePhotoUrl;
 
+  final ProfileVisibility visibility;
+
   /// The wire shape, as the server would have sent it.
   ///
   /// Round-trips through [ApiProfile.fromJson] so the profile survives a
@@ -47,6 +52,7 @@ class ApiProfile {
     'first_name': firstName,
     'last_name': lastName,
     'profile_photo_url': profilePhotoUrl,
+    'visibility': visibility.apiValue,
   };
 
   /// Full name when we have one, otherwise the username.
@@ -59,7 +65,7 @@ class ApiProfile {
   }
 
   /// Value equality, because a background refresh that finds nothing changed
-  /// must not rebuild the screens watching this. Cheap: six scalar fields.
+  /// must not rebuild the screens watching this. Cheap: seven scalar fields.
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -69,11 +75,19 @@ class ApiProfile {
           other.username == username &&
           other.firstName == firstName &&
           other.lastName == lastName &&
-          other.profilePhotoUrl == profilePhotoUrl;
+          other.profilePhotoUrl == profilePhotoUrl &&
+          other.visibility == visibility;
 
   @override
-  int get hashCode =>
-      Object.hash(id, userId, username, firstName, lastName, profilePhotoUrl);
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    username,
+    firstName,
+    lastName,
+    profilePhotoUrl,
+    visibility,
+  );
 }
 
 /// `model.CreateProfileInput` / `model.UpdateProfileInput`.
@@ -82,15 +96,22 @@ class ApiProfile {
 /// class serves the POST (create) and PUT (partial update) endpoints.
 @immutable
 class ProfileInput {
-  const ProfileInput({this.username, this.firstName, this.lastName});
+  const ProfileInput({
+    this.username,
+    this.firstName,
+    this.lastName,
+    this.visibility,
+  });
 
   final String? username;
   final String? firstName;
   final String? lastName;
+  final ProfileVisibility? visibility;
 
   Map<String, Object?> toJson() => pruneNulls(<String, Object?>{
     'username': username,
     'first_name': firstName,
     'last_name': lastName,
+    'visibility': visibility?.apiValue,
   });
 }

@@ -40,6 +40,7 @@ class StoredSession {
     this.status,
     this.sessionType,
     this.isPersonalBest = false,
+    this.visibility,
     this.summaryStatus,
     this.summaryAttempts,
     this.startedAt,
@@ -75,6 +76,18 @@ class StoredSession {
   /// The server's flag for the driver's best session at this layout — see
   /// `ApiSession.isPersonalBest`.
   final bool isPersonalBest;
+
+  /// Null on a row saved before sharing existed. See [sharedVisibility].
+  final SessionVisibility? visibility;
+
+  /// Who can open this session. Where the phone wasn't told, it is what the
+  /// server gave every session it already had: a free drive was made private,
+  /// and the rest go with the profile.
+  SessionVisibility get sharedVisibility =>
+      visibility ??
+      (sessionType == SessionType.freeDrive
+          ? SessionVisibility.private
+          : SessionVisibility.profile);
 
   /// Whether this session was driven with lap timing at all. Null reads as
   /// yes — see [sessionType].
@@ -190,6 +203,60 @@ class StoredSessionSummary {
     this.traceChannels,
     this.computedAt,
   });
+
+  /// The whole analysis, as the detail route sends it.
+  factory StoredSessionSummary.fromApi(ApiSessionSummary summary) =>
+      StoredSessionSummary(
+        isDetailed: true,
+        bestLapMs: summary.bestLapMs,
+        avgLapMs: summary.avgLapMs,
+        lapCount: summary.lapCount,
+        totalTimeMs: summary.totalTimeMs,
+        topSpeedMph: summary.topSpeedMph,
+        topAccelG: summary.topAccelG,
+        totalDistanceM: summary.totalDistanceM,
+        durationMs: summary.durationMs,
+        avgSpeedMph: summary.avgSpeedMph,
+        maxLatG: summary.maxLatG,
+        maxLongG: summary.maxLongG,
+        peakG: summary.peakG,
+        scoreVersion: summary.scoreVersion,
+        scorePace: summary.scorePace,
+        scoreConsistency: summary.scoreConsistency,
+        scoreControl: summary.scoreControl,
+        controlGripScore: summary.controlGripScore,
+        controlSmoothScore: summary.controlSmoothScore,
+        scoreExecution: summary.scoreExecution,
+        scoreImprovement: summary.scoreImprovement,
+        scoreOverall: summary.scoreOverall,
+        scoreConfidence: summary.scoreConfidence,
+        scoreReasons: summary.scoreReasons,
+        paceReferenceMs: summary.paceReferenceMs,
+        paceReferenceSource: summary.paceReferenceSource,
+        theoreticalBestMs: summary.theoreticalBestMs,
+        cleanLapCount: summary.cleanLapCount,
+        segmentCount: summary.segmentCount,
+        segmentSource: summary.segmentSource,
+        cornerCount: summary.cornerCount,
+        traceChannels: summary.traceChannels,
+        computedAt: summary.computedAt,
+      );
+
+  /// The few figures a list row comes with.
+  factory StoredSessionSummary.fromBrief(ApiSessionSummaryBrief brief) =>
+      StoredSessionSummary(
+        bestLapMs: brief.bestLapMs,
+        lapCount: brief.lapCount,
+        totalTimeMs: brief.totalTimeMs,
+        topSpeedMph: brief.topSpeedMph,
+        scoreOverall: brief.scoreOverall,
+        scoreConfidence: brief.scoreConfidence,
+        scoreReasons: const ScoreReasons.empty().withOverall(
+          overall: brief.scoreOverall,
+          reason: brief.scoreOverallReason,
+        ),
+        computedAt: brief.computedAt,
+      );
 
   /// Whether the whole analysis is here, or only the list's card projection.
   ///

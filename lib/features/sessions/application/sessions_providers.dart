@@ -10,10 +10,13 @@ import '../../../core/storage/storage_providers.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../services/api/models/api_session.dart';
 import '../../../services/api/sessions_api.dart';
+import '../../../services/api/shared_session_id.dart';
 import '../../../services/database/database_providers.dart';
 import '../../../services/database/recorded_session.dart';
+import '../../../services/database/session_store.dart';
 import '../../../services/database/stored_session.dart';
 import '../../lap_timer/application/recording_upload_controller.dart';
+import '../../sharing/application/shared_session.dart';
 import '../../tracks/application/track_config_names.dart';
 import 'lap_analysis.dart';
 import 'saved_session_data.dart';
@@ -179,6 +182,16 @@ final Provider<AsyncValue<List<SessionListing>>> visibleSessionsProvider =
 final AutoDisposeFutureProviderFamily<StoredSession?, String>
 sessionByIdProvider = FutureProvider.autoDispose.family<StoredSession?, String>(
   (Ref ref, String id) {
+    if (SharedSessionId.matches(id)) {
+      final AsyncValue<SharedSession> shared = ref.watch(
+        sharedSessionProvider(id),
+      );
+      return shared.hasValue && !shared.hasError
+          ? shared.requireValue.session
+          : ref
+                .watch(sharedSessionProvider(id).future)
+                .then((SharedSession it) => it.session);
+    }
     // Re-resolves after a sync — or the on-demand summary fetch — writes.
     final List<StoredSession>? listed = ref
         .watch(storedSessionsProvider)
@@ -279,9 +292,13 @@ class SessionSummaryFetchController
   }
 
   Future<SessionSummaryFetch> _fetch() async {
-    final StoredSession? cached = await ref
-        .read(sessionStoreProvider)
-        .sessionById(arg);
+    final bool shared = SharedSessionId.matches(arg);
+    final SavedSessions store = shared
+        ? ref.read(sharedSessionCacheProvider)
+        : ref.read(sessionStoreProvider);
+    // The list row's figures aren't there yet when a link was followed in.
+    if (shared) await ref.read(sessionByIdProvider(arg).future);
+    final StoredSession? cached = await store.sessionById(arg);
     if (cached?.summary?.isDetailed ?? false) {
       return const SessionSummaryFetch();
     }
@@ -294,7 +311,7 @@ class SessionSummaryFetchController
     switch (result) {
       case Ok<ApiSessionSummary?>(value: final ApiSessionSummary? summary)
           when summary != null:
-        await ref.read(sessionStoreProvider).upsertSummary(arg, summary);
+        await store.upsertSummary(arg, summary);
         return const SessionSummaryFetch();
 
       case Ok<ApiSessionSummary?>():
@@ -306,6 +323,10 @@ class SessionSummaryFetchController
         return const SessionSummaryFetch(isComputing: true);
 
       case Err<ApiSessionSummary?>(failure: final NotFoundFailure failure):
+        if (shared) {
+          // It was there a moment ago, so ask whether it still can be opened.
+          unawaited(ref.read(sharedSessionProvider(arg).notifier).check());
+        }
         // A session the server still has open has no summary yet, which is the
         // same quiet state as one mid-scoring; anything else 404ing is a
         // session this account no longer has. Neither is polled — see the class
